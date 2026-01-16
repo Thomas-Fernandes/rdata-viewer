@@ -5,7 +5,8 @@ src/**
 node_modules/**
 *.ts
 tsconfig.json
-tsconfig.webview.json
 esbuild.js
 .gitignore
+.vscodeignore
+package-lock.json
 **/*.map

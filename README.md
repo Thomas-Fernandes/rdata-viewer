@@ -11,7 +11,7 @@ A VS Code extension to view `.rds` and `.RData` files directly in the editor usi
 - **View RDS files**: Open `.rds` files containing R data frames
 - **View RData files**: Open `.RData` files with multiple objects and switch between them
 - **Interactive grid**: Powered by [Perspective.js](https://perspective.finos.org/) - sort, filter, and explore your data
-- **No R installation required**: Uses [webR](https://webr.r-wasm.org/) (WebAssembly) to read R data files in the browser
+- **No R installation required**: Uses [webR](https://webr.r-wasm.org/) (WebAssembly) to read R data files
 - **Theme support**: Glassmorphism UI that adapts to your VS Code theme
 
 ## Usage
