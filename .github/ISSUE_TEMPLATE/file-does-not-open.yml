@@ -1,0 +1,44 @@
+name: A file does not open, or shows wrong values
+description: The viewer shows an error, nothing, or something different from R
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public. Do not attach private data**, and check that error messages and screenshots do not show any.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you see, what you expected, and the exact error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: R code that creates a similar file
+      description: The fastest way to a fix. Use made-up values, never your real data.
+      placeholder: |
+        x <- data.frame(day = as.Date("2024-02-29"))
+        saveRDS(x, "example.rds")
+      render: r
+  - type: textarea
+    id: structure
+    attributes:
+      label: Structure of the object
+      description: If you cannot write such code, the output of `class(x)` and `typeof(x)`. Avoid `str(x)`, which prints values.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: RData Viewer 0.1.1, VS Code 1.151, Windows 11, file written by R 4.5
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no private data
+          required: true

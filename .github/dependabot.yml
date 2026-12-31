@@ -1,0 +1,42 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Compromised releases are usually found within days.
+    cooldown:
+      default-days: 7
+    # "fix" cuts a release, "chore" does not: users never receive the tools.
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+    groups:
+      tools:
+        dependency-type: development
+        update-types: [minor, patch]
+        # They publish releases, and never merge by themselves.
+        exclude-patterns: [ovsx, '@vscode/vsce']
+    ignore:
+      # Has to match the oldest VS Code we support.
+      - dependency-name: '@types/vscode'
+      # Has to match WEBR_URL in the viewer.
+      - dependency-name: webr
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]

@@ -1,0 +1,74 @@
+name: Weekly check
+
+on:
+  schedule:
+    - cron: '23 5 * * 3'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  latest-versions:
+    name: Latest VS Code, R ${{ matrix.r }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        r: [latest, devel]
+    env:
+      E2E_FILES_DIR: ${{ github.workspace }}/r-files
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write files with R
+        env:
+          IMAGE: rocker/r-ver:${{ matrix.r }}
+        run: |
+          mkdir "$E2E_FILES_DIR"
+          docker run --rm --interactive --network none --user "$(id -u)" \
+            --volume "$E2E_FILES_DIR:/files" --workdir /files "$IMAGE" Rscript - <<'R'
+          print(R.version.string)
+          sample <- data.frame(
+            label = factor(c("low", "high", NA)),
+            day = as.Date("2024-02-28") + 0:2,
+            amount = c(0.0004, NA, 1e10)
+          )
+          numbers <- matrix(1:6, nrow = 2)
+          saveRDS(sample, "sample.rds")
+          save(sample, numbers, file = "sample.RData")
+          R
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e
+        env:
+          VSCODE_VERSION: stable
+
+  report:
+    needs: latest-versions
+    if: ${{ !cancelled() && needs.latest-versions.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or update the one already open
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="The viewer no longer passes its tests with the latest VS Code and files written by the latest R. See $RUN_URL"
+          gh label create weekly-check --description "The weekly check failed" --color d93f0b --force
+          issue=$(gh issue list --label weekly-check --state open --limit 1 --json number --jq '.[].number')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "Weekly check failed" --label weekly-check --body "$body"
+          fi
