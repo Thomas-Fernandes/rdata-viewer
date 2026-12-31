@@ -2,6 +2,8 @@
 
 **Goal:** the best way to open an R data file without R, wherever you are: VS Code, the browser, the terminal, Orca, or an AI agent. One engine, offline, never wrong.
 
+**For whom:** first the everyday analyst with small tables and lists, then researchers who share very large objects. See [how people use R data files](docs/research/how-people-use-r-files.md).
+
 **Out of scope:** SAS, SPSS, Stata and MATLAB formats; editing files; running R code.
 
 ## Principles
@@ -36,7 +38,7 @@ Each one gets a short decision record in `docs/decisions/`, with what would make
 | Choice | Alternative considered | Why |
 |---|---|---|
 | Engine in Rust, compiled to WebAssembly | TypeScript | Control over memory, no garbage collector, and the same code can run natively later. The TypeScript prototype is the baseline to beat: 30 million values (82 MB compressed) in 1.2 s |
-| Read as a stream | Decompress everything, then parse | That same prototype used 1.2 GB for 360 MB of values. Rust alone does not fix this, streaming does. WebAssembly stops at 4 GB, so a file that cannot fit is refused with a clear message |
+| Read as a stream | Decompress everything, then parse | That same prototype used 1.2 GB for 360 MB of values. Rust alone does not fix this, streaming does. WebAssembly stops at 4 GB, so large vectors are skipped at first and read only when shown |
 | Cargo and pnpm workspaces | npm workspaces | Undeclared imports fail, which enforces the architecture for free |
 | `regular-table` for the grid | Writing our own, Perspective, a React grid | No dependency, no framework, maintained, real HTML table. It asks for a window of text, which is what `explorer` returns |
 | Preact for the rest of the interface | React, Svelte, plain DOM | Small and familiar to contributors |
@@ -83,6 +85,7 @@ Owner only (accounts):
 | 1.3 | Decompression: gzip, bzip2, xz, and zstd (written by R 4.5 and later), with a memory limit | 1.1 |
 | 1.4 | Fixtures written by R 3.6, 4.4, 4.6 and R-devel in Docker, with the expected values exported by R | 0.2 |
 | 1.5 | Hostile files: truncated, corrupted, absurd lengths, deep nesting | 1.2, 1.3 |
+| 1.6 | Structure first: list what a file contains without keeping its large vectors, then load one on demand | 1.2 |
 
 **Done when** every fixture matches R, 1 million rows by 4 columns open in under a second, and peak memory stays under 1.5 times the size of the values (the prototype needs 3.4).
 
@@ -90,13 +93,13 @@ Owner only (accounts):
 
 | # | Task | Depends on |
 |---|---|---|
-| 2.1 | `explorer`: tree of any object, row windows, sort, filter, R-like formatting | 1.2 |
+| 2.1 | `explorer`: tree of any object, with vectors, matrices and uneven lists as first-class citizens (half of real files), variable labels, row windows, sort, filter, R-like formatting | 1.2 |
 | 2.2 | `ui`: virtualized grid and object tree, keyboard and screen reader support, themes | 2.1 contract |
 | 2.3 | `apps/vscode` on the new engine; remove webR and Perspective | 2.1, 2.2 |
 | 2.4 | Column profile: type, share of missing values, min and max, small histogram | 2.1 |
 | 2.5 | Export to CSV; copy the R code that reaches the selected element | 2.1 |
 
-**Done when** it works offline and on vscode.dev, with no row limit, and every file type refused by 0.1.1 opens.
+**Done when** it works offline and on vscode.dev, with no row limit, every file type refused by 0.1.1 opens, and a `.rds` file that is not an R file gets a clear message.
 
 ## Phase 3: the showcase website
 
