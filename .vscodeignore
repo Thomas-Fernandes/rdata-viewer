@@ -10,7 +10,6 @@ esbuild.js
 .vscodeignore
 package-lock.json
 **/*.map
-ROADMAP.md
 .github/**
 docs/**
 AGENTS.md
