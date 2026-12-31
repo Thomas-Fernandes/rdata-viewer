@@ -25,6 +25,9 @@ updates:
       - dependency-name: '@types/vscode'
       # Has to match WEBR_URL in the viewer.
       - dependency-name: webr
+      # VS Code runs an older Node: newer types would accept code that fails there.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
