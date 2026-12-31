@@ -10,3 +10,7 @@ esbuild.js
 .vscodeignore
 package-lock.json
 **/*.map
+.github/**
+docs/**
+AGENTS.md
+CLAUDE.md
