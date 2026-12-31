@@ -1,0 +1,4 @@
+files/** binary linguist-generated
+hostile/** binary linguist-generated
+expected/** text eol=lf linguist-generated
+manifest.json text eol=lf linguist-generated
