@@ -17,7 +17,7 @@ Measured on 31 December 2026, to decide what to build first.
 - **Half of the objects are not data frames.** 0.1.1 cannot show most of them.
 - **A third of the files use bzip2 or xz**, not gzip.
 - 23% of data frames have factors, 12% have row names, 6% have dates.
-- Survey files carry `haven` labels on most of their columns.
+- One column in five carries `haven` labels, which come from survey software.
 - A typical data frame is small: 312 rows by 8 columns. One in ten has more than 27,000 rows.
 
 ## How big they are
