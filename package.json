@@ -81,15 +81,30 @@
       }
     ]
   },
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "node esbuild.js",
     "watch": "node esbuild.js --watch",
-    "package": "vsce package"
+    "types": "tsc",
+    "lint": "node lint.js",
+    "format": "biome check --write .",
+    "test": "vitest run tests/unit",
+    "test:e2e": "vitest run tests/e2e",
+    "check": "pnpm types && pnpm lint && pnpm build && pnpm test && pnpm test:e2e",
+    "vscode:prepublish": "node esbuild.js",
+    "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@types/node": "^20.10.0",
-    "@types/vscode": "^1.85.0",
-    "esbuild": "^0.19.0",
-    "typescript": "^5.3.0"
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.85.0",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "ovsx": "^1.5.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "webr": "0.6.1"
   }
 }

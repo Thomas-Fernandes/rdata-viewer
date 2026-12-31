@@ -1,16 +1,8 @@
-.vscode/**
-.git/**
-.claude/**
-src/**
-node_modules/**
-*.ts
-tsconfig.json
-esbuild.js
-.gitignore
-.vscodeignore
-package-lock.json
-**/*.map
-.github/**
-docs/**
-AGENTS.md
-CLAUDE.md
+# Only what is listed here is shipped.
+**
+!dist/extension.js
+!icon.png
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
