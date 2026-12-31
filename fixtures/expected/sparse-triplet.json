@@ -1,0 +1,43 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["dgTMatrix"],
+   "dim": [3,4],
+   "length": 12,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [3,4]}},
+     {
+      "name": "Dimnames",
+      "value": {
+       "type": "list",
+       "length": 2,
+       "values": [
+        {"type": "character", "length": 3, "values": ["g1","g2","g3"]},
+        {"type": "NULL"}
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+       ],
+       "length": 1,
+       "values": ["dgTMatrix"]
+      }
+     },
+     {"name": "factors", "value": {"type": "list", "length": 0, "values": []}},
+     {"name": "i", "value": {"type": "integer", "length": 4, "values": [0,2,1,2]}},
+     {"name": "j", "value": {"type": "integer", "length": 4, "values": [0,0,2,3]}},
+     {"name": "x", "value": {"type": "double", "length": 4, "values": ["1.5","2","NA","-4"]}}
+    ]
+   }
+  }
+ ]
+}

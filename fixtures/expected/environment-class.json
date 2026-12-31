@@ -1,0 +1,21 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Counter","R6"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 2, "values": ["Counter","R6"]}}
+    ],
+    "enclosure": {"type": "environment", "special": "empty"},
+    "variables": [
+     {"name": "x", "value": {"type": "double", "length": 1, "values": ["1"]}}
+    ]
+   }
+  }
+ ]
+}

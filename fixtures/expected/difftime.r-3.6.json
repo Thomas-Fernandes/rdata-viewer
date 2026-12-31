@@ -1,0 +1,67 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 5, "values": ["secs","mins","hours","days","weeks"]}
+     }
+    ],
+    "length": 5,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["secs"]}}
+      ],
+      "length": 2,
+      "values": ["1.5","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["mins"]}}
+      ],
+      "length": 1,
+      "values": ["90"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["hours"]}}
+      ],
+      "length": 1,
+      "values": ["-1"]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["days"]}}
+      ],
+      "length": 1,
+      "values": [2]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["weeks"]}}
+      ],
+      "length": 1,
+      "values": ["3"]
+     }
+    ]
+   }
+  }
+ ]
+}

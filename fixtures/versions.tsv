@@ -1,0 +1,4 @@
+r-3.6	rocker/r-ver:3.6.3@sha256:9414f76c5f91f24617b5275b8fe4f4ff1313b3b10698a525cac0063c01f2ca6d	https://p3m.dev/cran/2020-04-24	-
+r-4.4	rocker/r-ver:4.4.3@sha256:3dae5d2eeddf74f10e0a81fb6b7ae350295e288000304f438b844b2c1e00fe2c	https://p3m.dev/cran/__linux__/noble/2025-04-10	https://p3m.dev/bioconductor/2025-04-10/packages/3.20/bioc
+r-4.6	rocker/r-ver:4.6.2@sha256:110cf95959f349835d9885b80772332a2bae4512c19afce99828d4a194ebe84c	https://p3m.dev/cran/__linux__/resolute/2026-12-22	https://p3m.dev/bioconductor/2026-12-22/packages/3.24/bioc
+r-devel	rocker/r-ver:devel@sha256:1981bbe96eeddd1441001c42b0cc3e4fccf1b54abd2dfa4f7779cc1201e3566c	https://p3m.dev/cran/2026-12-22	https://p3m.dev/bioconductor/2026-12-22/packages/3.25/bioc

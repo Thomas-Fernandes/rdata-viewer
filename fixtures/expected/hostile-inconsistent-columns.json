@@ -1,0 +1,23 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [3,2],
+   "length": 2,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {"name": "names", "value": {"type": "character", "length": 2, "values": ["a","b"]}},
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-3]}}
+    ],
+    "length": 2,
+    "values": [
+     {"type": "integer", "length": 3, "values": [5,7,9]},
+     {"type": "integer", "length": 2, "values": [11,12]}
+    ]
+   }
+  }
+ ]
+}

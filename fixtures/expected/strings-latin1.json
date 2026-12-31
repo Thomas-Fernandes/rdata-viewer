@@ -1,0 +1,15 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "character",
+    "length": 2,
+    "values": ["ascii",{"encoding":"latin1","bytes":"636166e9","text":"café"}]
+   }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["array"],
+   "dim": [2,3,2],
+   "length": 12,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {"name": "dim", "value": {"type": "integer", "length": 3, "values": [2,3,2]}},
+     {
+      "name": "dimnames",
+      "value": {
+       "type": "list",
+       "length": 3,
+       "values": [
+        {"type": "NULL"},
+        {"type": "character", "length": 3, "values": ["a","b","c"]},
+        {"type": "character", "length": 2, "values": ["u","v"]}
+       ]
+      }
+     }
+    ],
+    "length": 12,
+    "values": [1,2,3,4,5,6,7,8,9,10,11,12]
+   }
+  }
+ ]
+}

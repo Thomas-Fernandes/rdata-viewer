@@ -1,0 +1,70 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "formals": {
+     "type": "pairlist",
+     "tags": ["x"],
+     "values": [
+      {"type": "symbol", "name": ""}
+     ]
+    },
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "round"},
+      {"type": "symbol", "name": "x"},
+      {"type": "symbol", "name": "..."}
+     ]
+    },
+    "environment": {
+     "type": "environment",
+     "id": 1,
+     "enclosure": {"type": "environment", "special": "global"},
+     "variables": [
+      {
+       "name": "...",
+       "value": {
+        "type": "...",
+        "tags": ["digits"],
+        "values": [
+         {
+          "type": "promise",
+          "code": {
+           "type": "language",
+           "values": [
+            {"type": "symbol", "name": "+"},
+            {"type": "symbol", "name": "k"},
+            {"type": "double", "length": 1, "values": ["1"]}
+           ]
+          },
+          "environment": {
+           "type": "environment",
+           "id": 2,
+           "enclosure": {"type": "environment", "special": "global"},
+           "variables": [
+            {
+             "name": "k",
+             "value": {
+              "type": "promise",
+              "code": {"type": "double", "length": 1, "values": ["1"]},
+              "environment": {"type": "environment", "special": "global"}
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

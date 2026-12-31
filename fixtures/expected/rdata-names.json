@@ -1,0 +1,25 @@
+{
+ "objects": [
+  {
+   "name": "my variable",
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [1]}
+  },
+  {
+   "name": "café",
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [2]}
+  },
+  {
+   "name": ".hidden",
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [3]}
+  }
+ ]
+}

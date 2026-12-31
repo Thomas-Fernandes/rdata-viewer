@@ -1,0 +1,19 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["factor"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+     {"name": "levels", "value": {"type": "character", "length": 2, "values": ["u","v"]}}
+    ],
+    "length": 3,
+    "values": [1,99,2]
+   }
+  }
+ ]
+}

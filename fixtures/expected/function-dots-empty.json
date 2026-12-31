@@ -1,0 +1,36 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "formals": {
+     "type": "pairlist",
+     "tags": ["x"],
+     "values": [
+      {"type": "symbol", "name": ""}
+     ]
+    },
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "round"},
+      {"type": "symbol", "name": "x"},
+      {"type": "symbol", "name": "..."}
+     ]
+    },
+    "environment": {
+     "type": "environment",
+     "id": 1,
+     "enclosure": {"type": "environment", "special": "global"},
+     "variables": [
+      {"name": "...", "value": {"type": "symbol", "name": ""}}
+     ]
+    }
+   }
+  }
+ ]
+}

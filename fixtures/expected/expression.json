@@ -1,0 +1,27 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["expression"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "expression",
+    "length": 4,
+    "values": [
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "+"},
+       {"type": "symbol", "name": "a"},
+       {"type": "symbol", "name": "b"}
+      ]
+     },
+     {"type": "double", "length": 1, "values": ["1"]},
+     {"type": "symbol", "name": "sym"},
+     {"type": "character", "length": 1, "values": ["s"]}
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "formals": {
+     "type": "pairlist",
+     "tags": ["x","y"],
+     "values": [
+      {"type": "symbol", "name": ""},
+      {"type": "double", "length": 1, "values": ["1"]}
+     ]
+    },
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "{"},
+      {
+       "type": "language",
+       "values": [
+        {"type": "symbol", "name": "for"},
+        {"type": "symbol", "name": "i"},
+        {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "seq_len"},
+          {"type": "symbol", "name": "x"}
+         ]
+        },
+        {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "<-"},
+          {"type": "symbol", "name": "y"},
+          {
+           "type": "language",
+           "values": [
+            {"type": "symbol", "name": "*"},
+            {"type": "symbol", "name": "y"},
+            {"type": "symbol", "name": "i"}
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {"type": "symbol", "name": "y"}
+     ]
+    },
+    "environment": {"type": "environment", "special": "global"}
+   }
+  }
+ ]
+}

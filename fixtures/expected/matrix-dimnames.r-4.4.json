@@ -1,0 +1,32 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["matrix","array"],
+   "dim": [2,2],
+   "length": 4,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}},
+     {
+      "name": "dimnames",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 2, "values": ["row","col"]}}
+       ],
+       "length": 2,
+       "values": [
+        {"type": "character", "length": 2, "values": ["r1","r2"]},
+        {"type": "character", "length": 2, "values": ["c1","c2"]}
+       ]
+      }
+     }
+    ],
+    "length": 4,
+    "values": ["1.5","NA","3","4"]
+   }
+  }
+ ]
+}

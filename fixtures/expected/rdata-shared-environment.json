@@ -1,0 +1,31 @@
+{
+ "objects": [
+  {
+   "name": "one",
+   "class": ["environment"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "enclosure": {"type": "environment", "special": "empty"},
+    "variables": [
+     {"name": "value", "value": {"type": "integer", "length": 1, "values": [1]}}
+    ]
+   }
+  },
+  {
+   "name": "two",
+   "class": ["list"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "list",
+    "length": 1,
+    "values": [
+     {"type": "environment", "ref": 1}
+    ]
+   }
+  }
+ ]
+}

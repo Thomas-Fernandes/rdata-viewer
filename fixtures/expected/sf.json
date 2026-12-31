@@ -1,0 +1,129 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["sf","data.frame"],
+   "dim": [3,2],
+   "length": 2,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "agr",
+      "value": {
+       "type": "integer",
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+        {
+         "name": "levels",
+         "value": {"type": "character", "length": 3, "values": ["constant","aggregate","identity"]}
+        },
+        {"name": "names", "value": {"type": "character", "length": 1, "values": ["name"]}}
+       ],
+       "length": 1,
+       "values": [null]
+      }
+     },
+     {"name": "class", "value": {"type": "character", "length": 2, "values": ["sf","data.frame"]}},
+     {"name": "names", "value": {"type": "character", "length": 2, "values": ["name","geometry"]}},
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,3]}},
+     {"name": "sf_column", "value": {"type": "character", "length": 1, "values": ["geometry"]}}
+    ],
+    "length": 2,
+    "values": [
+     {"type": "character", "length": 3, "values": ["dot","square","nowhere"]},
+     {
+      "type": "list",
+      "attributes": [
+       {
+        "name": "bbox",
+        "value": {
+         "type": "double",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["bbox"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 4, "values": ["xmin","ymin","xmax","ymax"]}
+          }
+         ],
+         "length": 4,
+         "values": ["0","0","2.3500000000000001","48.850000000000001"]
+        }
+       },
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["sfc_GEOMETRY","sfc"]}
+       },
+       {
+        "name": "classes",
+        "value": {"type": "character", "length": 3, "values": ["POINT","POLYGON","POINT"]}
+       },
+       {
+        "name": "crs",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["crs"]}},
+          {"name": "names", "value": {"type": "character", "length": 2, "values": ["input","wkt"]}}
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 1, "values": [null]},
+          {"type": "character", "length": 1, "values": [null]}
+         ]
+        }
+       },
+       {"name": "n_empty", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {"name": "precision", "value": {"type": "double", "length": 1, "values": ["0"]}}
+      ],
+      "length": 3,
+      "values": [
+       {
+        "type": "double",
+        "attributes": [
+         {
+          "name": "class",
+          "value": {"type": "character", "length": 3, "values": ["XY","POINT","sfg"]}
+         }
+        ],
+        "length": 2,
+        "values": ["2.3500000000000001","48.850000000000001"]
+       },
+       {
+        "type": "list",
+        "attributes": [
+         {
+          "name": "class",
+          "value": {"type": "character", "length": 3, "values": ["XY","POLYGON","sfg"]}
+         }
+        ],
+        "length": 1,
+        "values": [
+         {
+          "type": "double",
+          "attributes": [
+           {"name": "dim", "value": {"type": "integer", "length": 2, "values": [4,2]}}
+          ],
+          "length": 8,
+          "values": ["0","1","1","0","0","0","1","0"]
+         }
+        ]
+       },
+       {
+        "type": "double",
+        "attributes": [
+         {
+          "name": "class",
+          "value": {"type": "character", "length": 3, "values": ["XY","POINT","sfg"]}
+         }
+        ],
+        "length": 2,
+        "values": ["NA","NA"]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

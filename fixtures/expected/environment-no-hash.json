@@ -1,0 +1,19 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["environment"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "enclosure": {"type": "environment", "special": "empty"},
+    "variables": [
+     {"name": "a", "value": {"type": "character", "length": 1, "values": ["x"]}},
+     {"name": "b", "value": {"type": "integer", "length": 1, "values": [1]}}
+    ]
+   }
+  }
+ ]
+}

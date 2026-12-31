@@ -1,0 +1,15 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["complex"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "complex",
+    "length": 5,
+    "values": [["1","-2.5"],["0.10000000000000001","0.33333333333333331"],["-0","Inf"],["NaN","0"],["NA","NA"]]
+   }
+  }
+ ]
+}

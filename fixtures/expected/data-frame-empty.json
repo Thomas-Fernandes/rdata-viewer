@@ -1,0 +1,20 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [0,0],
+   "length": 0,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {"name": "names", "value": {"type": "character", "length": 0, "values": []}},
+     {"name": "row.names", "value": {"type": "integer", "length": 0, "values": []}}
+    ],
+    "length": 0,
+    "values": []
+   }
+  }
+ ]
+}

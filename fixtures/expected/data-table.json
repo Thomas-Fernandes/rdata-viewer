@@ -1,0 +1,28 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.table","data.frame"],
+   "dim": [2,2],
+   "length": 2,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": ".internal.selfref", "value": {"type": "externalptr"}},
+     {
+      "name": "class",
+      "value": {"type": "character", "length": 2, "values": ["data.table","data.frame"]}
+     },
+     {"name": "names", "value": {"type": "character", "length": 2, "values": ["id","name"]}},
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}},
+     {"name": "sorted", "value": {"type": "character", "length": 1, "values": ["id"]}}
+    ],
+    "length": 2,
+    "values": [
+     {"type": "integer", "length": 2, "values": [10,20]},
+     {"type": "character", "length": 2, "values": ["a","b"]}
+    ]
+   }
+  }
+ ]
+}

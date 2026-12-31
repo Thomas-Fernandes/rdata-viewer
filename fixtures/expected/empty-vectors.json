@@ -1,0 +1,24 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 8,
+   "value": {
+    "type": "list",
+    "length": 8,
+    "values": [
+     {"type": "logical", "length": 0, "values": []},
+     {"type": "integer", "length": 0, "values": []},
+     {"type": "double", "length": 0, "values": []},
+     {"type": "complex", "length": 0, "values": []},
+     {"type": "character", "length": 0, "values": []},
+     {"type": "raw", "length": 0, "values": ""},
+     {"type": "list", "length": 0, "values": []},
+     {"type": "expression", "length": 0, "values": []}
+    ]
+   }
+  }
+ ]
+}

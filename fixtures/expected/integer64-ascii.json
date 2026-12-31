@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["integer64"],
+   "dim": null,
+   "length": 8,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["integer64"]}}
+    ],
+    "length": 8,
+    "integer64": ["0","1","9221120237041090560","9007199254740993","-9007199254740993","9221120237041090560","-9223372036854775807",null]
+   }
+  }
+ ]
+}

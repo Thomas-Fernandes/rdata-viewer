@@ -1,0 +1,35 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [2,2],
+   "length": 2,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {"name": "names", "value": {"type": "character", "length": 2, "values": ["id","inner"]}},
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+    ],
+    "length": 2,
+    "values": [
+     {"type": "integer", "length": 2, "values": [10,20]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["p","q"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+      ],
+      "length": 2,
+      "values": [
+       {"type": "character", "length": 2, "values": ["a","b"]},
+       {"type": "logical", "length": 2, "values": [true,false]}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

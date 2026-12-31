@@ -1,0 +1,11 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 6,
+   "value": {"type": "character", "length": 6, "values": ["café","日本語","😀","é"," ","﻿bom"]}
+  }
+ ]
+}

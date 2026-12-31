@@ -1,0 +1,11 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 3,
+   "value": {"type": "character", "length": 3, "values": ["3",null,"-2"]}
+  }
+ ]
+}

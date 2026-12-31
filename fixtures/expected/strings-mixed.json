@@ -1,0 +1,25 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "character",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 4,
+       "values": [{"encoding":"latin1","bytes":"e9","text":"é"},"é","e",""]
+      }
+     }
+    ],
+    "length": 4,
+    "values": ["café",{"encoding":"latin1","bytes":"636166e9","text":"café"},"cafe",null]
+   }
+  }
+ ]
+}

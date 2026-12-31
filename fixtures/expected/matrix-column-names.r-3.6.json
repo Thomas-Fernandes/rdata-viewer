@@ -1,0 +1,29 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["matrix"],
+   "dim": [1,2],
+   "length": 2,
+   "value": {
+    "type": "character",
+    "attributes": [
+     {"name": "dim", "value": {"type": "integer", "length": 2, "values": [1,2]}},
+     {
+      "name": "dimnames",
+      "value": {
+       "type": "list",
+       "length": 2,
+       "values": [
+        {"type": "NULL"},
+        {"type": "character", "length": 2, "values": ["x","y"]}
+       ]
+      }
+     }
+    ],
+    "length": 2,
+    "values": ["a","b"]
+   }
+  }
+ ]
+}

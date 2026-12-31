@@ -1,0 +1,323 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["lm"],
+   "dim": null,
+   "length": 12,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["lm"]}},
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 12,
+       "values": ["coefficients","residuals","effects","rank","fitted.values","assign","qr","df.residual","xlevels","call","terms","model"]
+      }
+     }
+    ],
+    "length": 12,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 2, "values": ["(Intercept)","height"]}
+       }
+      ],
+      "length": 2,
+      "values": ["-105.39000000000027","1.0340000000000016"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["2.2899999999999689","-2.049999999999959","-2.2199999999999829","1.6100000000000074","-1.7300000000000129","2.0999999999999797"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["(Intercept)","height","","","",""]}
+       }
+      ],
+      "length": 6,
+      "values": ["-168.19829567111159","29.849008917103625","-3.0525113312752583","0.3519316914279127","-3.8391822631657462","-0.43473924046257295"]
+     },
+     {"type": "integer", "length": 1, "values": [2]},
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["49.710000000000029","60.049999999999962","65.219999999999985","70.389999999999986","80.730000000000018","85.90000000000002"]
+     },
+     {"type": "integer", "length": 2, "values": [0,1]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["qr"]}},
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 5, "values": ["qr","qraux","pivot","tol","rank"]}
+       }
+      ],
+      "length": 5,
+      "values": [
+       {
+        "type": "double",
+        "attributes": [
+         {"name": "assign", "value": {"type": "integer", "length": 2, "values": [0,1]}},
+         {"name": "dim", "value": {"type": "integer", "length": 2, "values": [6,2]}},
+         {
+          "name": "dimnames",
+          "value": {
+           "type": "list",
+           "length": 2,
+           "values": [
+            {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]},
+            {"type": "character", "length": 2, "values": ["(Intercept)","height"]}
+           ]
+          }
+         }
+        ],
+        "length": 12,
+        "values": ["-2.4494897427831779","0.40824829046386307","0.40824829046386307","0.40824829046386307","0.40824829046386307","0.40824829046386307","-412.3307733685017","28.867513459481216","-0.068639870662436611","-0.24184495141932477","-0.58825511293310107","-0.76146019368998918"]
+       },
+       {"type": "double", "length": 2, "values": ["1.4082482904638631","1.1045652100944516"]},
+       {"type": "integer", "length": 2, "values": [1,2]},
+       {"type": "double", "length": 1, "values": ["9.9999999999999995e-08"]},
+       {"type": "integer", "length": 1, "values": [2]}
+      ]
+     },
+     {"type": "integer", "length": 1, "values": [4]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+      ],
+      "length": 0,
+      "values": []
+     },
+     {
+      "type": "language",
+      "tags": [null,"formula","data"],
+      "values": [
+       {"type": "symbol", "name": "lm"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "~"},
+         {"type": "symbol", "name": "weight"},
+         {"type": "symbol", "name": "height"}
+        ]
+       },
+       {
+        "type": "language",
+        "tags": [null,"height","weight"],
+        "values": [
+         {"type": "symbol", "name": "frame"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "c"},
+           {"type": "double", "length": 1, "values": ["150"]},
+           {"type": "double", "length": 1, "values": ["160"]},
+           {"type": "double", "length": 1, "values": ["165"]},
+           {"type": "double", "length": 1, "values": ["170"]},
+           {"type": "double", "length": 1, "values": ["180"]},
+           {"type": "double", "length": 1, "values": ["185"]}
+          ]
+         },
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "c"},
+           {"type": "double", "length": 1, "values": ["52"]},
+           {"type": "double", "length": 1, "values": ["58"]},
+           {"type": "double", "length": 1, "values": ["63"]},
+           {"type": "double", "length": 1, "values": ["72"]},
+           {"type": "double", "length": 1, "values": ["79"]},
+           {"type": "double", "length": 1, "values": ["88"]}
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "attributes": [
+       {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+       {"name": "class", "value": {"type": "character", "length": 2, "values": ["terms","formula"]}},
+       {
+        "name": "dataClasses",
+        "value": {
+         "type": "character",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 2, "values": ["weight","height"]}}
+         ],
+         "length": 2,
+         "values": ["numeric","numeric"]
+        }
+       },
+       {
+        "name": "factors",
+        "value": {
+         "type": "integer",
+         "attributes": [
+          {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,1]}},
+          {
+           "name": "dimnames",
+           "value": {
+            "type": "list",
+            "length": 2,
+            "values": [
+             {"type": "character", "length": 2, "values": ["weight","height"]},
+             {"type": "character", "length": 1, "values": ["height"]}
+            ]
+           }
+          }
+         ],
+         "length": 2,
+         "values": [0,1]
+        }
+       },
+       {"name": "intercept", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {"name": "order", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {
+        "name": "predvars",
+        "value": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "list"},
+          {"type": "symbol", "name": "weight"},
+          {"type": "symbol", "name": "height"}
+         ]
+        }
+       },
+       {"name": "response", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {"name": "term.labels", "value": {"type": "character", "length": 1, "values": ["height"]}},
+       {
+        "name": "variables",
+        "value": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "list"},
+          {"type": "symbol", "name": "weight"},
+          {"type": "symbol", "name": "height"}
+         ]
+        }
+       }
+      ],
+      "values": [
+       {"type": "symbol", "name": "~"},
+       {"type": "symbol", "name": "weight"},
+       {"type": "symbol", "name": "height"}
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["weight","height"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,6]}},
+       {
+        "name": "terms",
+        "value": {
+         "type": "language",
+         "attributes": [
+          {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+          {"name": "class", "value": {"type": "character", "length": 2, "values": ["terms","formula"]}},
+          {
+           "name": "dataClasses",
+           "value": {
+            "type": "character",
+            "attributes": [
+             {"name": "names", "value": {"type": "character", "length": 2, "values": ["weight","height"]}}
+            ],
+            "length": 2,
+            "values": ["numeric","numeric"]
+           }
+          },
+          {
+           "name": "factors",
+           "value": {
+            "type": "integer",
+            "attributes": [
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,1]}},
+             {
+              "name": "dimnames",
+              "value": {
+               "type": "list",
+               "length": 2,
+               "values": [
+                {"type": "character", "length": 2, "values": ["weight","height"]},
+                {"type": "character", "length": 1, "values": ["height"]}
+               ]
+              }
+             }
+            ],
+            "length": 2,
+            "values": [0,1]
+           }
+          },
+          {"name": "intercept", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {"name": "order", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {
+           "name": "predvars",
+           "value": {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "list"},
+             {"type": "symbol", "name": "weight"},
+             {"type": "symbol", "name": "height"}
+            ]
+           }
+          },
+          {"name": "response", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {"name": "term.labels", "value": {"type": "character", "length": 1, "values": ["height"]}},
+          {
+           "name": "variables",
+           "value": {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "list"},
+             {"type": "symbol", "name": "weight"},
+             {"type": "symbol", "name": "height"}
+            ]
+           }
+          }
+         ],
+         "values": [
+          {"type": "symbol", "name": "~"},
+          {"type": "symbol", "name": "weight"},
+          {"type": "symbol", "name": "height"}
+         ]
+        }
+       }
+      ],
+      "length": 2,
+      "values": [
+       {"type": "double", "length": 6, "values": ["52","58","63","72","79","88"]},
+       {"type": "double", "length": 6, "values": ["150","160","165","170","180","185"]}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

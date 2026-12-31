@@ -1,0 +1,33 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["table"],
+   "dim": [2,2],
+   "length": 4,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["table"]}},
+     {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}},
+     {
+      "name": "dimnames",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 2, "values": ["size","ok"]}}
+       ],
+       "length": 2,
+       "values": [
+        {"type": "character", "length": 2, "values": ["l","s"]},
+        {"type": "character", "length": 2, "values": ["FALSE","TRUE"]}
+       ]
+      }
+     }
+    ],
+    "length": 4,
+    "values": [0,1,1,1]
+   }
+  }
+ ]
+}

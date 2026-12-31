@@ -1,0 +1,36 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["call"],
+   "dim": null,
+   "length": 6,
+   "value": {
+    "type": "language",
+    "tags": [null,null,"n",null,null,null],
+    "values": [
+     {"type": "symbol", "name": "f"},
+     {"type": "symbol", "name": "x"},
+     {"type": "integer", "length": 1, "values": [1]},
+     {"type": "character", "length": 1, "values": ["s"]},
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "["},
+       {"type": "symbol", "name": "m"},
+       {"type": "double", "length": 1, "values": ["1"]},
+       {"type": "symbol", "name": ""}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "-"},
+       {"type": "symbol", "name": "y"}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

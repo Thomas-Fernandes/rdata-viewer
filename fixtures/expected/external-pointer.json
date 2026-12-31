@@ -1,0 +1,11 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["externalptr"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "externalptr"}
+  }
+ ]
+}

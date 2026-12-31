@@ -1,0 +1,44 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "formals": {"type": "NULL"},
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "{"},
+      {
+       "type": "language",
+       "values": [
+        {"type": "symbol", "name": "<<-"},
+        {"type": "symbol", "name": "count"},
+        {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "+"},
+          {"type": "symbol", "name": "count"},
+          {"type": "integer", "length": 1, "values": [1]}
+         ]
+        }
+       ]
+      },
+      {"type": "symbol", "name": "count"}
+     ]
+    },
+    "environment": {
+     "type": "environment",
+     "id": 1,
+     "enclosure": {"type": "environment", "special": "global"},
+     "variables": [
+      {"name": "count", "value": {"type": "integer", "length": 1, "values": [0]}}
+     ]
+    }
+   }
+  }
+ ]
+}

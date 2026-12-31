@@ -1,0 +1,40 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["POSIXlt","POSIXt"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "class",
+      "value": {"type": "character", "length": 2, "values": ["POSIXlt","POSIXt"]}
+     },
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 9,
+       "values": ["sec","min","hour","mday","mon","year","wday","yday","isdst"]
+      }
+     },
+     {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["UTC"]}}
+    ],
+    "length": 9,
+    "values": [
+     {"type": "double", "length": 5, "values": ["0","0","0.12345600128173828","58.5","NA"]},
+     {"type": "integer", "length": 5, "values": [0,0,0,59,null]},
+     {"type": "integer", "length": 5, "values": [0,1,2,23,null]},
+     {"type": "integer", "length": 5, "values": [1,31,31,31,null]},
+     {"type": "integer", "length": 5, "values": [0,2,2,11,null]},
+     {"type": "integer", "length": 5, "values": [70,124,124,69,null]},
+     {"type": "integer", "length": 5, "values": [4,0,0,3,null]},
+     {"type": "integer", "length": 5, "values": [0,90,90,364,null]},
+     {"type": "integer", "length": 5, "values": [0,0,0,0,-1]}
+    ]
+   }
+  }
+ ]
+}

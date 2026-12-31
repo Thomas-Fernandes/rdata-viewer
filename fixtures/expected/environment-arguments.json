@@ -1,0 +1,86 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["environment"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "enclosure": {"type": "environment", "special": "global"},
+    "variables": [
+     {
+      "name": "...",
+      "value": {
+       "type": "...",
+       "tags": [null,"n",null],
+       "values": [
+        {
+         "type": "promise",
+         "code": {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "+"},
+           {"type": "double", "length": 1, "values": ["20"]},
+           {"type": "double", "length": 1, "values": ["2"]}
+          ]
+         },
+         "environment": {"type": "environment", "special": "global"}
+        },
+        {
+         "type": "promise",
+         "code": {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "+"},
+           {"type": "double", "length": 1, "values": ["30"]},
+           {"type": "double", "length": 1, "values": ["3"]}
+          ]
+         },
+         "value": {"type": "double", "length": 1, "values": ["33"]}
+        },
+        {
+         "type": "promise",
+         "code": {"type": "character", "length": 1, "values": ["text"]},
+         "environment": {"type": "environment", "special": "global"}
+        }
+       ]
+      }
+     },
+     {"name": "absent", "value": {"type": "symbol", "name": ""}},
+     {
+      "name": "default",
+      "value": {
+       "type": "promise",
+       "code": {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "+"},
+         {"type": "double", "length": 1, "values": ["1"]},
+         {"type": "double", "length": 1, "values": ["1"]}
+        ]
+       },
+       "environment": {"type": "environment", "ref": 1}
+      }
+     },
+     {
+      "name": "given",
+      "value": {
+       "type": "promise",
+       "code": {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "+"},
+         {"type": "double", "length": 1, "values": ["10"]},
+         {"type": "double", "length": 1, "values": ["1"]}
+        ]
+       },
+       "environment": {"type": "environment", "special": "global"}
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
