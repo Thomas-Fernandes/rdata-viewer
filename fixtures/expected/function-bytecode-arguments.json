@@ -1,0 +1,38 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "formals": {
+     "type": "pairlist",
+     "tags": ["x"],
+     "values": [
+      {"type": "symbol", "name": ""}
+     ]
+    },
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "{"},
+      {
+       "type": "language",
+       "tags": [null,null,null,"sep","collapse"],
+       "values": [
+        {"type": "symbol", "name": "paste"},
+        {"type": "symbol", "name": "x"},
+        {"type": "character", "length": 1, "values": ["b"]},
+        {"type": "character", "length": 1, "values": ["-"]},
+        {"type": "NULL"}
+       ]
+      }
+     ]
+    },
+    "environment": {"type": "environment", "special": "global"}
+   }
+  }
+ ]
+}

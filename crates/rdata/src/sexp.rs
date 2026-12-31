@@ -1,8 +1,12 @@
 //! R object model produced by the parser.
 
+use std::rc::Rc;
+
+use crate::on_demand::Skipped;
+use crate::text::{Name, Native, Strings};
+
 /// SEXPTYPE codes as written in R's serialization stream (see R's `serialize.c`).
 pub mod sexptype {
-    pub const NIL: u8 = 0;
     pub const SYM: u8 = 1;
     pub const LIST: u8 = 2;
     pub const CLO: u8 = 3;
@@ -33,7 +37,6 @@ pub mod sexptype {
     pub const ATTRLANG: u8 = 240;
     pub const BASEENV: u8 = 241;
     pub const EMPTYENV: u8 = 242;
-    pub const PERSIST: u8 = 247;
     pub const PACKAGE: u8 = 248;
     pub const NAMESPACE: u8 = 249;
     pub const BASENAMESPACE: u8 = 250;
@@ -44,68 +47,41 @@ pub mod sexptype {
     pub const REF: u8 = 255;
 }
 
-use sexptype::*;
-
-/// Short R-style name for a SEXPTYPE.
-pub fn type_name(t: u8) -> &'static str {
-    match t {
-        NIL | NILVALUE => "NULL",
-        SYM => "sym",
-        LIST => "pairlist",
-        CLO => "closure",
-        ENV => "env",
-        PROM => "promise",
-        LANG => "call",
-        SPECIAL => "special",
-        BUILTIN => "builtin",
-        CHAR => "char",
-        LGL => "lgl",
-        INT => "int",
-        REAL => "dbl",
-        CPLX => "cplx",
-        STR => "chr",
-        DOT => "dots",
-        VEC => "list",
-        EXPR => "expr",
-        BCODE => "bytecode",
-        EXTPTR => "extptr",
-        WEAKREF => "weakref",
-        RAW => "raw",
-        S4 => "S4",
-        BASEENV => "baseenv",
-        EMPTYENV => "emptyenv",
-        GLOBALENV => "globalenv",
-        BASENAMESPACE => "basenamespace",
-        MISSINGARG => "missingarg",
-        UNBOUNDVALUE => "unbound",
-        PACKAGE => "package",
-        NAMESPACE => "namespace",
-        PERSIST => "persist",
-        _ => "?",
-    }
-}
-
 /// R's integer/logical NA.
 pub const NA_INTEGER: i32 = i32::MIN;
 /// R's `NA_real_`: a NaN whose low word is 1954.
 pub const NA_REAL: f64 = f64::from_bits(0x7ff0_0000_0000_07a2);
 
-#[derive(Debug, Clone, PartialEq)]
+/// Cloned only where the file refers to something again: names and
+/// environments, whose copies share their content.
+#[derive(Debug, Clone)]
 pub enum Value {
     Null,
-    Symbol(String),
-    /// Pairlist-like nodes: pairlists, calls, closures, promises, `...`.
+    Symbol(Rc<Name>),
+    /// Pairlists, calls and `...`.
     Pairlist {
         sexptype: u8,
-        items: Vec<(Option<String>, RObject)>,
+        items: Vec<Cell>,
     },
+    Closure {
+        environment: Box<RObject>,
+        formals: Box<RObject>,
+        body: Box<RObject>,
+    },
+    /// Without an environment once its value is known.
+    Promise {
+        environment: Option<Box<RObject>>,
+        value: Box<RObject>,
+        code: Box<RObject>,
+    },
+    /// `NA` is `i32::MIN`, here and in integers. Any other number but 0 is `TRUE`.
     Logical(Vec<i32>),
     Integer(Vec<i32>),
+    /// `NA` is a NaN whose lower 32 bits are 1954. The others are `NaN`.
     Real(Vec<f64>),
     Complex(Vec<[f64; 2]>),
     Raw(Vec<u8>),
-    /// `None` is `NA_character_`.
-    Character(Vec<Option<String>>),
+    Character(Strings),
     List(Vec<RObject>),
     Expression(Vec<RObject>),
     /// S4 object; its slots are the attributes.
@@ -120,41 +96,35 @@ pub enum Value {
     WeakReference,
     /// Singleton environments and markers (globalenv, baseenv, missing arg, ...).
     Singleton(u8),
-    /// Byte-compiled code: the instruction vector and the constant pool (which
-    /// holds the original expressions).
-    Bytecode {
-        code: Box<RObject>,
-        consts: Vec<RObject>,
-    },
-    /// Package/namespace/persistent references, identified by a character vector.
+    /// Byte-compiled code: the constant pool, which holds the original
+    /// expression first.
+    Bytecode(Vec<Rc<RObject>>),
+    /// The environment of a package or its namespace, identified by its name and
+    /// maybe its version.
     Reference {
         sexptype: u8,
-        info: Vec<Option<String>>,
+        info: Rc<Strings>,
     },
-    /// An ALTREP class this crate does not expand; `state` is its serialized state.
-    AltRep {
-        class: String,
-        state: Box<RObject>,
-    },
-    /// A vector the policy chose not to load.
-    Skipped {
-        sexptype: u8,
-        len: u64,
-    },
-    /// A vector streamed to a [`crate::policy::Sink`]; `target` is the label
-    /// the sink returned.
-    Streamed {
-        sexptype: u8,
-        len: u64,
-        target: String,
-    },
+    /// A vector longer than what the caller wanted.
+    Skipped(Box<Skipped>),
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct RObject {
     pub value: Value,
-    pub attributes: Vec<(String, RObject)>,
-    pub is_object: bool,
+    pub attributes: Vec<(Rc<Name>, Rc<RObject>)>,
+    /// Marked as an S4 object, whatever its type.
+    pub is_s4: bool,
+}
+
+/// One node of a pairlist. Compiled code can use the same value many times.
+#[derive(Debug, Clone)]
+pub struct Cell {
+    pub tag: Option<Rc<Name>>,
+    pub value: Rc<RObject>,
+    /// For the variables of an environment.
+    pub locked: bool,
+    pub active: bool,
 }
 
 impl RObject {
@@ -162,112 +132,18 @@ impl RObject {
         RObject {
             value,
             attributes: Vec::new(),
-            is_object: false,
+            is_s4: false,
         }
     }
 
     pub fn null() -> Self {
         Self::new(Value::Null)
     }
-
-    pub fn attr(&self, name: &str) -> Option<&RObject> {
-        self.attributes
-            .iter()
-            .find(|(k, _)| k == name)
-            .map(|(_, v)| v)
-    }
-
-    /// Value of the `class` attribute, if any.
-    pub fn classes(&self) -> Vec<&str> {
-        match self.attr("class").map(|c| &c.value) {
-            Some(Value::Character(v)) => v.iter().flatten().map(String::as_str).collect(),
-            _ => Vec::new(),
-        }
-    }
-
-    pub fn inherits(&self, class: &str) -> bool {
-        self.classes().contains(&class)
-    }
-
-    /// Value of the `names` attribute, if it is a character vector.
-    pub fn names(&self) -> Option<&[Option<String>]> {
-        match self.attr("names").map(|c| &c.value) {
-            Some(Value::Character(v)) => Some(v),
-            _ => None,
-        }
-    }
-
-    /// Element of a named list (or tagged pairlist) by name.
-    pub fn get(&self, name: &str) -> Option<&RObject> {
-        match &self.value {
-            Value::List(items) | Value::Expression(items) => {
-                let names = self.names()?;
-                names
-                    .iter()
-                    .position(|n| n.as_deref() == Some(name))
-                    .and_then(|i| items.get(i))
-            }
-            Value::Pairlist { items, .. } => items
-                .iter()
-                .find(|(k, _)| k.as_deref() == Some(name))
-                .map(|(_, v)| v),
-            _ => None,
-        }
-    }
-
-    /// SEXPTYPE this value was serialized as (best effort for expanded ALTREP).
-    pub fn sexptype(&self) -> u8 {
-        match &self.value {
-            Value::Null => NILVALUE,
-            Value::Symbol(_) => SYM,
-            Value::Pairlist { sexptype, .. } => *sexptype,
-            Value::Logical(_) => LGL,
-            Value::Integer(_) => INT,
-            Value::Real(_) => REAL,
-            Value::Complex(_) => CPLX,
-            Value::Raw(_) => RAW,
-            Value::Character(_) => STR,
-            Value::List(_) => VEC,
-            Value::Expression(_) => EXPR,
-            Value::S4 => S4,
-            Value::Environment(_) => ENV,
-            Value::Builtin { special: true, .. } => SPECIAL,
-            Value::Builtin { special: false, .. } => BUILTIN,
-            Value::Bytecode { .. } => BCODE,
-            Value::ExternalPointer => EXTPTR,
-            Value::WeakReference => WEAKREF,
-            Value::Singleton(t) => *t,
-            Value::Reference { sexptype, .. } => *sexptype,
-            Value::AltRep { .. } => ALTREP,
-            Value::Skipped { sexptype, .. } | Value::Streamed { sexptype, .. } => *sexptype,
-        }
-    }
-
-    /// True for zero-length vectors and NULL.
-    pub fn is_empty(&self) -> bool {
-        self.len() == Some(0)
-    }
-
-    /// Length of a vector-like value (`None` for non-vectors).
-    pub fn len(&self) -> Option<u64> {
-        Some(match &self.value {
-            Value::Null => 0,
-            Value::Logical(v) | Value::Integer(v) => v.len() as u64,
-            Value::Real(v) => v.len() as u64,
-            Value::Complex(v) => v.len() as u64,
-            Value::Raw(v) => v.len() as u64,
-            Value::Character(v) => v.len() as u64,
-            Value::List(v) | Value::Expression(v) => v.len() as u64,
-            Value::Pairlist { items, .. } => items.len() as u64,
-            Value::Skipped { len, .. } | Value::Streamed { len, .. } => *len,
-            _ => return None,
-        })
-    }
 }
 
 /// An environment read from the stream. Environments can reference themselves,
 /// so objects point to them by index instead of owning them.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub struct Environment {
     pub locked: bool,
     pub enclosure: RObject,
@@ -278,7 +154,7 @@ pub struct Environment {
 
 /// How the stream encodes numbers and strings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Encoding {
+pub(crate) enum Encoding {
     /// Big-endian binary, R's default.
     Xdr,
     /// `ascii = TRUE` (decimal) or `ascii = NA` (hexadecimal doubles).
@@ -291,35 +167,17 @@ pub enum Encoding {
 pub enum Format {
     /// `saveRDS()`: a single object.
     Rds,
-    /// `save()` (`.RData`, `.rda`, `.Robj`): a tagged pairlist of named objects.
+    /// `save()` (`.RData`, `.rda`, `.Robj`): `NULL` or a pairlist of named
+    /// objects, without those that `load()` replaces by another of the same name.
     RData,
 }
 
 /// Result of parsing one stream.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Document {
     pub format: Format,
-    pub encoding: Encoding,
-    /// Serialization format version (2 or 3).
-    pub version: i32,
-    /// R version that wrote the stream, as (major, minor, patch).
-    pub writer_version: (u32, u32, u32),
-    pub native_encoding: Option<String>,
     pub root: RObject,
     pub environments: Vec<Environment>,
-    /// Decompressed bytes consumed.
-    pub bytes_read: u64,
-}
-
-impl Document {
-    /// Named objects of an RData file, or `("", root)` for an RDS file.
-    pub fn objects(&self) -> Vec<(&str, &RObject)> {
-        match (&self.format, &self.root.value) {
-            (Format::RData, Value::Pairlist { items, .. }) => items
-                .iter()
-                .map(|(k, v)| (k.as_deref().unwrap_or(""), v))
-                .collect(),
-            _ => vec![("", &self.root)],
-        }
-    }
+    pub(crate) encoding: Encoding,
+    pub(crate) native: Native,
 }

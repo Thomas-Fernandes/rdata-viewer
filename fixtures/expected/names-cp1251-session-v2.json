@@ -1,0 +1,33 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 1, "values": [{"encoding":"unknown","bytes":"e2e5f1"}]}
+     },
+     {
+      "name": {"encoding":"unknown","bytes":"e2e5f1"},
+      "value": {
+       "type": "pairlist",
+       "tags": [{"encoding":"unknown","bytes":"e2e5f1"}],
+       "values": [
+        {"type": "integer", "length": 1, "values": [1]}
+       ]
+      }
+     }
+    ],
+    "length": 1,
+    "values": [
+     {"type": "symbol", "name": {"encoding":"unknown","bytes":"e2e5f1"}}
+    ]
+   }
+  }
+ ]
+}

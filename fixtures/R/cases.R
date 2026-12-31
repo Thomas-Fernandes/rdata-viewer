@@ -4,6 +4,8 @@
 # It must be sourced in the global environment: formulas and functions created
 # here then refer to it, and it is never written to a file.
 
+source("R/internals.R") # for weak_reference and empty_pointer
+
 cases <- list()
 
 # `holds` is a word that must be in the file, for forms R could avoid silently.
@@ -236,6 +238,9 @@ add("function-bytecode", compiler::cmpfun(eval(quote(function(x, y = 1) {
   for (i in seq_len(x)) y <- y * i
   y
 }))))
+add("function-bytecode-arguments", compiler::cmpfun(eval(quote(function(x) {
+  paste(x, "b", sep = "-", collapse = NULL)
+}))))
 add("function-closure", local({
   count <- 0L
   function() {
@@ -306,7 +311,23 @@ add("environment-special", list(
   globalenv(), baseenv(), emptyenv(), .BaseNamespaceEnv, asNamespace("stats"),
   as.environment("package:stats")
 ))
-add("external-pointer", methods::new("externalptr"))
+add("external-pointer", empty_pointer())
+
+# A file numbers what it can refer to again. If the first object does not count,
+# the last two are wrong.
+referred_again <- function(x) {
+  env <- environment_of(value = 1L)
+  list(x, env, x, env)
+}
+with_described <- function(create) {
+  x <- create()
+  attributes(x) <- list(class = "handle", note = list("described"))
+  list(create(), asS4(x))
+}
+add("reference-namespace", referred_again(asNamespace("stats")))
+add("reference-package", referred_again(as.environment("package:stats")))
+add("reference-external-pointer", referred_again(with_described(empty_pointer)))
+add("reference-weak-reference", referred_again(with_described(weak_reference)))
 
 # Models -----------------------------------------------------------------------
 
@@ -339,6 +360,7 @@ add("s4-nested", new(
   "Employee",
   name = "Bo", age = 40, note = "x", boss = new("Person", name = "Ana", age = 31)
 ))
+add("s4-mark-language", list(asS4(quote(f(x))), asS4(pairlist(a = 1L))))
 add("s4-contains-numeric", new("Celsius", c(20.5, NA), place = "Paris"))
 # What S7 0.2.0 and S7 1.0.1 make, by hand: S7 itself would put its own code in
 # the file. The first keeps the class of an object as a function, the second in
@@ -455,7 +477,7 @@ add("altrep-long-double-sequence", 2147483648:2147483657, holds = "compact_reals
 add("altrep-sorted-integers", sort(c(5L, 3L, 9L, 1L)), holds = "wrap_integer")
 add("altrep-sorted-doubles", sort(c(2.5, 1 / 3, -1)), holds = "wrap_real")
 add("altrep-in-data-frame", frame(id = 1:5, label = as.character(1:5)), holds = "deferred_string")
-add("altrep-strings-from-integers", as.character(c(3L, NA, -2L)), holds = "deferred_string")
+add("altrep-strings-from-integers", as.character(c(3L, NA, -2L, 100000L)), holds = "deferred_string")
 # The file holds the numbers, so a reader has to write them as R does. `scipen`
 # is in the file too: it is how much R prefers 100000 to 1e+05.
 to_format <- c(
@@ -463,9 +485,16 @@ to_format <- c(
   -0, -1.5, NA, NaN, Inf, -Inf
 )
 add("altrep-strings-from-doubles", as.character(to_format), holds = "deferred_string")
-add("altrep-strings-from-doubles-scipen", holds = "deferred_string", {
-  options(scipen = 20)
-  x <- as.character(to_format)
-  options(scipen = 0)
-  x
-})
+with_scipen <- function(scipen, numbers) {
+  options(scipen = scipen)
+  on.exit(options(scipen = 0))
+  as.character(numbers)
+}
+add("altrep-strings-from-doubles-fixed", with_scipen(20, to_format), holds = "deferred_string")
+add(
+  "altrep-strings-from-doubles-scientific", with_scipen(-9, to_format),
+  holds = "deferred_string"
+)
+# R does not round these like the exact numbers, and writes a space before 1e24.
+doubtful <- c(0x1.3a5825d249053p+16, 0x1.864566f037515p+20, 0x1.841c3171c8f3bp-29, 1e24)
+add("altrep-strings-from-doubles-doubtful", with_scipen(20, doubtful), holds = "deferred_string")

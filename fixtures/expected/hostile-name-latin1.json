@@ -1,0 +1,21 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {
+      "name": {"encoding":"unknown","bytes":"636166c3a9e282ac3c38313e","text":"café€<81>"},
+      "value": {"type": "integer", "length": 1, "values": [5]}
+     }
+    ],
+    "length": 1,
+    "values": [7]
+   }
+  }
+ ]
+}

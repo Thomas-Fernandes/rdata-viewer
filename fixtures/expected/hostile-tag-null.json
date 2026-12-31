@@ -1,0 +1,16 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["pairlist"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "pairlist",
+    "values": [
+     {"type": "integer", "length": 1, "values": [5]}
+    ]
+   }
+  }
+ ]
+}

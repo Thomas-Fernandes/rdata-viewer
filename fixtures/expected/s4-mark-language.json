@@ -1,0 +1,32 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "list",
+    "length": 2,
+    "values": [
+     {
+      "type": "language",
+      "s4": true,
+      "values": [
+       {"type": "symbol", "name": "f"},
+       {"type": "symbol", "name": "x"}
+      ]
+     },
+     {
+      "type": "pairlist",
+      "s4": true,
+      "tags": ["a"],
+      "values": [
+       {"type": "integer", "length": 1, "values": [1]}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

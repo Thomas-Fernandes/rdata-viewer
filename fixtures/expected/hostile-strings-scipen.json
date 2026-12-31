@@ -1,0 +1,24 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "list",
+    "length": 4,
+    "values": [
+     {"type": "character", "length": 4, "values": ["1e+05","1.23456e+05","0e+00","1e-20"]},
+     {"type": "character", "length": 4, "values": ["1e+05","1.23456e+05","0e+00","1e-20"]},
+     {
+      "type": "character",
+      "length": 4,
+      "values": ["100000","1.23456e+05","0","0.00000000000000000001"]
+     },
+     {"type": "character", "length": 4, "values": ["100000","123456","0","0.00000000000000000001"]}
+    ]
+   }
+  }
+ ]
+}

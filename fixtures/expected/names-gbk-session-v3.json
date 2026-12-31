@@ -1,0 +1,30 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "names", "value": {"type": "character", "length": 1, "values": ["茅"]}},
+     {
+      "name": "茅",
+      "value": {
+       "type": "pairlist",
+       "tags": ["茅"],
+       "values": [
+        {"type": "integer", "length": 1, "values": [1]}
+       ]
+      }
+     }
+    ],
+    "length": 1,
+    "values": [
+     {"type": "symbol", "name": "茅"}
+    ]
+   }
+  }
+ ]
+}

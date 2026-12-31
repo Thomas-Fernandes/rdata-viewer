@@ -1,0 +1,30 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "café",
+      "value": {
+       "type": "pairlist",
+       "tags": ["café"],
+       "values": [
+        {"type": "integer", "length": 1, "values": [1]}
+       ]
+      }
+     },
+     {"name": "names", "value": {"type": "character", "length": 1, "values": ["café"]}}
+    ],
+    "length": 1,
+    "values": [
+     {"type": "symbol", "name": "café"}
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {"name": "NA", "value": {"type": "integer", "length": 1, "values": [5]}}
+    ],
+    "length": 1,
+    "values": [7]
+   }
+  }
+ ]
+}

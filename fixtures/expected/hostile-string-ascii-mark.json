@@ -1,0 +1,15 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "character",
+    "length": 1,
+    "values": [{"encoding":"unknown","bytes":"c3a9","text":"é"}]
+   }
+  }
+ ]
+}

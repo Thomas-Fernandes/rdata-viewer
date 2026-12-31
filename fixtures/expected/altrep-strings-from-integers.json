@@ -4,8 +4,8 @@
    "name": null,
    "class": ["character"],
    "dim": null,
-   "length": 3,
-   "value": {"type": "character", "length": 3, "values": ["3",null,"-2"]}
+   "length": 4,
+   "value": {"type": "character", "length": 4, "values": ["3",null,"-2","100000"]}
   }
  ]
 }

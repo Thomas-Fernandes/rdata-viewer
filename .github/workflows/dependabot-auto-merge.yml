@@ -16,14 +16,15 @@ jobs:
       - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         id: update
       # Left to a human: GitHub Actions, which the workflow token cannot merge,
-      # and the publishing tools, which the required check never runs although
-      # they reach the publishing credentials.
+      # the publishing tools, which the required check never runs although they
+      # reach the publishing credentials, and the Rust toolchain, whose new lints
+      # can ask for changes in the code.
       #
       # "gh pr merge --auto" merges at once when no check is required on main.
       # This call fails instead, so nothing is merged untested.
       - name: Merge once the required checks pass
         if: >-
-          steps.update.outputs.package-ecosystem == 'npm_and_yarn' &&
+          contains(fromJSON('["npm_and_yarn", "cargo"]'), steps.update.outputs.package-ecosystem) &&
           !contains(steps.update.outputs.dependency-names, 'ovsx') &&
           !contains(steps.update.outputs.dependency-names, '@vscode/vsce') &&
           contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor"]'), steps.update.outputs.update-type)

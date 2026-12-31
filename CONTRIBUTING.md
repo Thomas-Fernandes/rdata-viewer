@@ -19,10 +19,20 @@ pnpm test    # quick tests
 pnpm check   # everything a pull request must pass, including a real VS Code
 ```
 
+## The reader of R files
+
+`crates/rdata` is written in Rust, and the extension does not use it yet. Install [rustup](https://rustup.rs): it downloads the right version of Rust by itself. The second command needs Node.js.
+
+```sh
+cargo test                                      # compares it with R on every file of fixtures/
+cargo test --release --target wasm32-wasip1     # the same in WebAssembly, and the memory it needs
+cargo fmt && cargo clippy --all-targets         # format and common mistakes
+```
+
 ## Open a pull request
 
 - Follow the rules in [AGENTS.md](AGENTS.md). They apply to people too.
-- Start the title with what the change is: `fix:` and `feat:` reach users and go in the changelog; `docs:`, `test:`, `ci:` and `chore:` do not. The next version number is computed from it.
+- Start the title with what the change is: `fix:` and `feat:` reach users and go in the changelog; `docs:`, `test:`, `ci:`, `build:` and `chore:` do not. The next version number is computed from it.
 - Leave the version and `CHANGELOG.md` alone: both are updated by the release pull request.
 
 Never attach private data, to an issue or to a test. Use made-up values.
