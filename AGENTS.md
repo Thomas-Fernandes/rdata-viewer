@@ -8,3 +8,4 @@
 - Never send a user's file, or anything about it, over the network.
 - Never open an R file from the internet with R: loading one can run code.
 - Only commit what a user or a contributor needs. No plans, studies or working notes.
+- Leave no dead code, no warning and no debt: clean up in the same pull request.

@@ -1,11 +1,15 @@
+import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
-import { RDataDocument } from './rdataDocument';
 import { PREPARE_OBJECT_R } from './prepareObject';
 
 // Pinned: an upstream release must not change what users see.
 const WEBR_URL = 'https://webr.r-wasm.org/v0.6.1/webr.mjs';
 
-export type FileType = 'rds' | 'rdata';
+type FileType = 'rds' | 'rdata';
+
+interface RDataDocument extends vscode.CustomDocument {
+  readonly data: Uint8Array;
+}
 
 export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<RDataDocument> {
   private static readonly viewTypeRds = 'rdataViewer.rdsEditor';
@@ -21,45 +25,33 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
     const rdataProvider = new RDataEditorProvider(context, 'rdata');
 
     return [
-      vscode.window.registerCustomEditorProvider(
-        RDataEditorProvider.viewTypeRds,
-        rdsProvider,
-        {
-          webviewOptions: { retainContextWhenHidden: true },
-          supportsMultipleEditorsPerDocument: false,
-        }
-      ),
-      vscode.window.registerCustomEditorProvider(
-        RDataEditorProvider.viewTypeRData,
-        rdataProvider,
-        {
-          webviewOptions: { retainContextWhenHidden: true },
-          supportsMultipleEditorsPerDocument: false,
-        }
-      ),
+      vscode.window.registerCustomEditorProvider(RDataEditorProvider.viewTypeRds, rdsProvider, {
+        webviewOptions: { retainContextWhenHidden: true },
+        supportsMultipleEditorsPerDocument: false,
+      }),
+      vscode.window.registerCustomEditorProvider(RDataEditorProvider.viewTypeRData, rdataProvider, {
+        webviewOptions: { retainContextWhenHidden: true },
+        supportsMultipleEditorsPerDocument: false,
+      }),
     ];
   }
 
-  async openCustomDocument(
-    uri: vscode.Uri,
-    _openContext: vscode.CustomDocumentOpenContext,
-    _token: vscode.CancellationToken
-  ): Promise<RDataDocument> {
-    return RDataDocument.create(uri);
+  async openCustomDocument(uri: vscode.Uri): Promise<RDataDocument> {
+    // A plain copy: VS Code returns a Node Buffer, which webviews do not receive as bytes.
+    const data = new Uint8Array(await vscode.workspace.fs.readFile(uri));
+    return { uri, data, dispose() {} };
   }
 
   async resolveCustomEditor(
     document: RDataDocument,
-    webviewPanel: vscode.WebviewPanel,
-    _token: vscode.CancellationToken
+    webviewPanel: vscode.WebviewPanel
   ): Promise<void> {
     webviewPanel.webview.options = {
       enableScripts: true,
     };
 
-    webviewPanel.webview.html = this.getHtmlForWebview(webviewPanel.webview);
+    webviewPanel.webview.html = this.getHtmlForWebview();
 
-    // Send file data to webview once it's ready
     webviewPanel.webview.onDidReceiveMessage(
       (message) => {
         if (message.type === 'ready') {
@@ -67,7 +59,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
             type: 'loadFile',
             fileName: document.uri.fsPath.split(/[/\\]/).pop() || 'unknown',
             fileType: this.fileType,
-            data: document.dataBase64,
+            data: document.data,
           });
         }
       },
@@ -76,8 +68,8 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
     );
   }
 
-  private getHtmlForWebview(webview: vscode.Webview): string {
-    const nonce = getNonce();
+  private getHtmlForWebview(): string {
+    const nonce = randomBytes(16).toString('base64');
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -296,10 +288,8 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
     </div>
   </div>
   <script nonce="${nonce}" type="module">
-    // Message handling
     const vscode = acquireVsCodeApi();
 
-    // DOM elements
     const fileNameEl = document.getElementById('fileName');
     const statusEl = document.getElementById('status');
     const loadingOverlay = document.getElementById('loadingOverlay');
@@ -310,7 +300,6 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
     const objectSelect = document.getElementById('objectSelect');
     const viewer = document.getElementById('viewer');
 
-    // State
     let webR = null;
     let perspectiveWorker = null;
     let currentTable = null;
@@ -341,7 +330,6 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
       setLoading(false);
     }
 
-    // Initialize webR
     async function initWebR() {
       setLoading(true, 'Initializing webR...');
 
@@ -358,7 +346,6 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
       }
     }
 
-    // Initialize Perspective
     async function initPerspective() {
       setLoading(true, 'Initializing Perspective...');
 
@@ -403,7 +390,6 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
       }
     }
 
-    // Show one object of the R environment in the grid
     async function showObject(name) {
       setLoading(true, 'Loading data...');
 
@@ -425,7 +411,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
         }
         await webR.evalRVoid('rm(prepared)');
 
-        await displayData(schema, columns, shownRows);
+        await displayData(names, schema, columns, shownRows);
 
         const rows = shownRows < totalRows
           ? 'first ' + shownRows.toLocaleString() + ' of ' + count(totalRows, 'row')
@@ -440,7 +426,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
 
     // Load columns into the Perspective viewer. The schema is explicit so that
     // Perspective never guesses a type from the values.
-    async function displayData(schema, columns, rowCount) {
+    async function displayData(names, schema, columns, rowCount) {
       const previousTable = currentTable;
 
       currentTable = await perspectiveWorker.table(schema);
@@ -461,37 +447,27 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
           };
         }
       }
-      await viewer.restore({ columns_config: columnsConfig });
+      // JavaScript moves names such as "2024" to the front of an object.
+      await viewer.restore({ columns: names, columns_config: columnsConfig });
 
       if (previousTable) {
         await previousTable.delete();
       }
     }
 
-    // Handle object selection change
     objectSelect.addEventListener('change', () => {
       showObject(objectSelect.value);
     });
 
-    // Handle messages from extension
     window.addEventListener('message', async (event) => {
       const message = event.data;
 
       if (message.type === 'loadFile') {
         fileNameEl.textContent = message.fileName;
-
-        // Decode base64 to Uint8Array
-        const binary = atob(message.data);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-
-        await loadFile(bytes, message.fileType);
+        await loadFile(message.data, message.fileType);
       }
     });
 
-    // Initialize and notify extension we're ready
     async function init() {
       const webRReady = await initWebR();
       if (!webRReady) return;
@@ -512,13 +488,4 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
 /** Serializes a string as a JS literal that is safe inside a <script> tag. */
 function toScriptLiteral(value: string): string {
   return JSON.stringify(value).replace(/</g, '\\u003c');
-}
-
-function getNonce(): string {
-  let text = '';
-  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  for (let i = 0; i < 32; i++) {
-    text += possible.charAt(Math.floor(Math.random() * possible.length));
-  }
-  return text;
 }
