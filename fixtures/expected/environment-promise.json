@@ -1,0 +1,64 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["environment"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "enclosure": {"type": "environment", "special": "empty"},
+    "variables": [
+     {
+      "name": "pending",
+      "value": {
+       "type": "promise",
+       "code": {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "+"},
+         {"type": "double", "length": 1, "values": ["40"]},
+         {"type": "double", "length": 1, "values": ["2"]}
+        ]
+       },
+       "environment": {"type": "environment", "special": "base"}
+      }
+     },
+     {
+      "name": "pending_constant",
+      "value": {
+       "type": "promise",
+       "code": {"type": "character", "length": 1, "values": ["a"]},
+       "environment": {"type": "environment", "special": "base"}
+      }
+     },
+     {"name": "ready", "value": {"type": "integer", "length": 1, "values": [1]}},
+     {
+      "name": "run",
+      "value": {
+       "type": "promise",
+       "code": {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "+"},
+         {"type": "double", "length": 1, "values": ["40"]},
+         {"type": "double", "length": 1, "values": ["2"]}
+        ]
+       },
+       "value": {"type": "double", "length": 1, "values": ["42"]}
+      }
+     },
+     {
+      "name": "run_constant",
+      "value": {
+       "type": "promise",
+       "code": {"type": "character", "length": 1, "values": ["a"]},
+       "value": {"type": "character", "length": 1, "values": ["a"]}
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

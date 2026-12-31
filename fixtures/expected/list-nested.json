@@ -1,0 +1,44 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "names", "value": {"type": "character", "length": 5, "values": ["a","b","","",""]}}
+    ],
+    "length": 5,
+    "values": [
+     {"type": "integer", "length": 1, "values": [1]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["c","d"]}}
+      ],
+      "length": 2,
+      "values": [
+       {"type": "character", "length": 1, "values": ["x"]},
+       {
+        "type": "list",
+        "attributes": [
+         {"name": "names", "value": {"type": "character", "length": 2, "values": ["e",""]}}
+        ],
+        "length": 2,
+        "values": [
+         {"type": "logical", "length": 1, "values": [true]},
+         {"type": "NULL"}
+        ]
+       }
+      ]
+     },
+     {"type": "NULL"},
+     {"type": "list", "length": 0, "values": []},
+     {"type": "integer", "length": 3, "values": [3,2,1]}
+    ]
+   }
+  }
+ ]
+}

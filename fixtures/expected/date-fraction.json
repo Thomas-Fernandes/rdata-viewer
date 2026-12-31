@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Date"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["Date"]}}
+    ],
+    "length": 2,
+    "values": ["0.5","-0.5"]
+   }
+  }
+ ]
+}

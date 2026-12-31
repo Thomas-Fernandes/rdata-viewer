@@ -1,0 +1,41 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["ddiMatrix"],
+   "dim": [3,3],
+   "length": 9,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [3,3]}},
+     {
+      "name": "Dimnames",
+      "value": {
+       "type": "list",
+       "length": 2,
+       "values": [
+        {"type": "NULL"},
+        {"type": "NULL"}
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+       ],
+       "length": 1,
+       "values": ["ddiMatrix"]
+      }
+     },
+     {"name": "diag", "value": {"type": "character", "length": 1, "values": ["U"]}},
+     {"name": "x", "value": {"type": "double", "length": 0, "values": []}}
+    ]
+   }
+  }
+ ]
+}

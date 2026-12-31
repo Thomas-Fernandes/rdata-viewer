@@ -1,0 +1,39 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["numeric"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {
+      "name": "nested",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 2, "values": ["a","b"]}}
+       ],
+       "length": 2,
+       "values": [
+        {"type": "integer", "length": 1, "values": [1]},
+        {
+         "type": "character",
+         "attributes": [
+          {"name": "deeper", "value": {"type": "logical", "length": 1, "values": [true]}}
+         ],
+         "length": 1,
+         "values": ["x"]
+        }
+       ]
+      }
+     },
+     {"name": "unit", "value": {"type": "character", "length": 1, "values": ["kg"]}}
+    ],
+    "length": 2,
+    "values": ["1.5","2.5"]
+   }
+  }
+ ]
+}

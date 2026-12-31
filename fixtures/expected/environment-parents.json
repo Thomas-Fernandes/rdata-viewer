@@ -1,0 +1,25 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["environment"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "enclosure": {
+     "type": "environment",
+     "id": 2,
+     "enclosure": {"type": "environment", "special": "global"},
+     "variables": [
+      {"name": "outer", "value": {"type": "logical", "length": 1, "values": [true]}}
+     ]
+    },
+    "variables": [
+     {"name": "inner", "value": {"type": "logical", "length": 1, "values": [true]}}
+    ]
+   }
+  }
+ ]
+}

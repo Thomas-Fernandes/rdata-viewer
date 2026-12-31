@@ -1,0 +1,30 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Celsius"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "double",
+    "s4": true,
+    "attributes": [
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": [".GlobalEnv"]}}
+       ],
+       "length": 1,
+       "values": ["Celsius"]
+      }
+     },
+     {"name": "place", "value": {"type": "character", "length": 1, "values": ["Paris"]}}
+    ],
+    "length": 2,
+    "values": ["20.5","NA"]
+   }
+  }
+ ]
+}

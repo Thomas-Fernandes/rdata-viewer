@@ -1,0 +1,11 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "character", "length": 1, "values": [{"encoding":"latin1","bytes":"80","text":"€"}]}
+  }
+ ]
+}

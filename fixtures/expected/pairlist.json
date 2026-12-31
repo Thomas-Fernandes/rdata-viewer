@@ -1,0 +1,19 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["pairlist"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "pairlist",
+    "tags": ["a",null,"b"],
+    "values": [
+     {"type": "integer", "length": 1, "values": [1]},
+     {"type": "character", "length": 1, "values": ["no tag"]},
+     {"type": "NULL"}
+    ]
+   }
+  }
+ ]
+}

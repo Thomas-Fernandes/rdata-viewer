@@ -1,0 +1,72 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [2,10],
+   "length": 10,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 10,
+       "values": ["lgl","int","dbl","cpl","chr","fct","day","time","span","byte"]
+      }
+     },
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+    ],
+    "length": 10,
+    "values": [
+     {"type": "logical", "length": 2, "values": [true,null]},
+     {"type": "integer", "length": 2, "values": [1,null]},
+     {"type": "double", "length": 2, "values": ["0.10000000000000001","NaN"]},
+     {"type": "complex", "length": 2, "values": [["0","1"],["NA","0"]]},
+     {"type": "character", "length": 2, "values": ["a",null]},
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+       {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+      ],
+      "length": 2,
+      "values": [1,null]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["Date"]}}
+      ],
+      "length": 2,
+      "values": ["19723","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["UTC"]}}
+      ],
+      "length": 2,
+      "values": ["0","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["hours"]}}
+      ],
+      "length": 2,
+      "values": ["1","NA"]
+     },
+     {"type": "raw", "length": 2, "values": "0102"}
+    ]
+   }
+  }
+ ]
+}

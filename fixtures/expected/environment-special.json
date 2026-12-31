@@ -1,0 +1,22 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 6,
+   "value": {
+    "type": "list",
+    "length": 6,
+    "values": [
+     {"type": "environment", "special": "global"},
+     {"type": "environment", "special": "base"},
+     {"type": "environment", "special": "empty"},
+     {"type": "environment", "special": "namespace:base"},
+     {"type": "environment", "special": "namespace:stats"},
+     {"type": "environment", "special": "package:stats"}
+    ]
+   }
+  }
+ ]
+}

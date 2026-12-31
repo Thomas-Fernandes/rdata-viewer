@@ -1,0 +1,784 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["SingleCellExperiment"],
+   "dim": [3,4],
+   "length": 3,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "NAMES", "value": {"type": "NULL"}},
+     {
+      "name": "assays",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {
+            "name": "package",
+            "value": {"type": "character", "length": 1, "values": ["SummarizedExperiment"]}
+           }
+          ],
+          "length": 1,
+          "values": ["SimpleAssays"]
+         }
+        },
+        {
+         "name": "data",
+         "value": {
+          "type": "S4",
+          "s4": true,
+          "attributes": [
+           {
+            "name": "class",
+            "value": {
+             "type": "character",
+             "attributes": [
+              {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+             ],
+             "length": 1,
+             "values": ["SimpleList"]
+            }
+           },
+           {"name": "elementMetadata", "value": {"type": "NULL"}},
+           {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+           {
+            "name": "listData",
+            "value": {
+             "type": "list",
+             "attributes": [
+              {
+               "name": "names",
+               "value": {"type": "character", "length": 2, "values": ["counts","logcounts"]}
+              }
+             ],
+             "length": 2,
+             "values": [
+              {
+               "type": "S4",
+               "s4": true,
+               "attributes": [
+                {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [3,4]}},
+                {
+                 "name": "Dimnames",
+                 "value": {
+                  "type": "list",
+                  "length": 2,
+                  "values": [
+                   {"type": "character", "length": 3, "values": ["gene1","gene2","gene3"]},
+                   {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]}
+                  ]
+                 }
+                },
+                {
+                 "name": "class",
+                 "value": {
+                  "type": "character",
+                  "attributes": [
+                   {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+                  ],
+                  "length": 1,
+                  "values": ["dgCMatrix"]
+                 }
+                },
+                {"name": "factors", "value": {"type": "list", "length": 0, "values": []}},
+                {"name": "i", "value": {"type": "integer", "length": 4, "values": [0,2,1,2]}},
+                {"name": "p", "value": {"type": "integer", "length": 5, "values": [0,2,2,3,4]}},
+                {"name": "x", "value": {"type": "double", "length": 4, "values": ["1","2","5","4"]}}
+               ]
+              },
+              {
+               "type": "S4",
+               "s4": true,
+               "attributes": [
+                {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [3,4]}},
+                {
+                 "name": "Dimnames",
+                 "value": {
+                  "type": "list",
+                  "length": 2,
+                  "values": [
+                   {"type": "character", "length": 3, "values": ["gene1","gene2","gene3"]},
+                   {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]}
+                  ]
+                 }
+                },
+                {
+                 "name": "class",
+                 "value": {
+                  "type": "character",
+                  "attributes": [
+                   {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+                  ],
+                  "length": 1,
+                  "values": ["dgCMatrix"]
+                 }
+                },
+                {"name": "factors", "value": {"type": "list", "length": 0, "values": []}},
+                {"name": "i", "value": {"type": "integer", "length": 4, "values": [0,2,1,2]}},
+                {"name": "p", "value": {"type": "integer", "length": 5, "values": [0,2,2,3,4]}},
+                {
+                 "name": "x",
+                 "value": {
+                  "type": "double",
+                  "length": 4,
+                  "values": ["0.69314718055994529","1.0986122886681096","1.791759469228055","1.6094379124341003"]
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           },
+           {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}}
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {
+         "name": "package",
+         "value": {"type": "character", "length": 1, "values": ["SingleCellExperiment"]}
+        }
+       ],
+       "length": 1,
+       "values": ["SingleCellExperiment"]
+      }
+     },
+     {
+      "name": "colData",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+          ],
+          "length": 1,
+          "values": ["DFrame"]
+         }
+        },
+        {"name": "elementMetadata", "value": {"type": "NULL"}},
+        {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+        {
+         "name": "listData",
+         "value": {
+          "type": "list",
+          "attributes": [
+           {"name": "names", "value": {"type": "character", "length": 2, "values": ["cluster","depth"]}}
+          ],
+          "length": 2,
+          "values": [
+           {
+            "type": "integer",
+            "attributes": [
+             {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+             {"name": "levels", "value": {"type": "character", "length": 2, "values": ["a","b"]}}
+            ],
+            "length": 4,
+            "values": [1,2,1,2]
+           },
+           {"type": "double", "length": 4, "values": ["3","0","5","4"]}
+          ]
+         }
+        },
+        {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+        {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [4]}},
+        {
+         "name": "rownames",
+         "value": {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]}
+        }
+       ]
+      }
+     },
+     {
+      "name": "elementMetadata",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+          ],
+          "length": 1,
+          "values": ["DFrame"]
+         }
+        },
+        {"name": "elementMetadata", "value": {"type": "NULL"}},
+        {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+        {
+         "name": "listData",
+         "value": {
+          "type": "list",
+          "attributes": [
+           {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+          ],
+          "length": 0,
+          "values": []
+         }
+        },
+        {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+        {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [3]}},
+        {"name": "rownames", "value": {"type": "NULL"}}
+       ]
+      }
+     },
+     {
+      "name": "int_colData",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+          ],
+          "length": 1,
+          "values": ["DFrame"]
+         }
+        },
+        {"name": "elementMetadata", "value": {"type": "NULL"}},
+        {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+        {
+         "name": "listData",
+         "value": {
+          "type": "list",
+          "attributes": [
+           {
+            "name": "names",
+            "value": {"type": "character", "length": 3, "values": ["reducedDims","altExps","colPairs"]}
+           }
+          ],
+          "length": 3,
+          "values": [
+           {
+            "type": "S4",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+               ],
+               "length": 1,
+               "values": ["DFrame"]
+              }
+             },
+             {"name": "elementMetadata", "value": {"type": "NULL"}},
+             {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+             {
+              "name": "listData",
+              "value": {
+               "type": "list",
+               "attributes": [
+                {"name": "names", "value": {"type": "character", "length": 1, "values": ["UMAP"]}}
+               ],
+               "length": 1,
+               "values": [
+                {
+                 "type": "double",
+                 "attributes": [
+                  {"name": "dim", "value": {"type": "integer", "length": 2, "values": [4,2]}},
+                  {
+                   "name": "dimnames",
+                   "value": {
+                    "type": "list",
+                    "length": 2,
+                    "values": [
+                     {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]},
+                     {"type": "character", "length": 2, "values": ["UMAP1","UMAP2"]}
+                    ]
+                   }
+                  }
+                 ],
+                 "length": 8,
+                 "values": ["0.5","1.5","-1","2","3","1","0","-2"]
+                }
+               ]
+              }
+             },
+             {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+             {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [4]}},
+             {"name": "rownames", "value": {"type": "NULL"}}
+            ]
+           },
+           {
+            "type": "S4",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+               ],
+               "length": 1,
+               "values": ["DFrame"]
+              }
+             },
+             {"name": "elementMetadata", "value": {"type": "NULL"}},
+             {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+             {
+              "name": "listData",
+              "value": {
+               "type": "list",
+               "attributes": [
+                {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             },
+             {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+             {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [4]}},
+             {"name": "rownames", "value": {"type": "NULL"}}
+            ]
+           },
+           {
+            "type": "S4",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+               ],
+               "length": 1,
+               "values": ["DFrame"]
+              }
+             },
+             {"name": "elementMetadata", "value": {"type": "NULL"}},
+             {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+             {
+              "name": "listData",
+              "value": {
+               "type": "list",
+               "attributes": [
+                {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             },
+             {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+             {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [4]}},
+             {"name": "rownames", "value": {"type": "NULL"}}
+            ]
+           }
+          ]
+         }
+        },
+        {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+        {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [4]}},
+        {"name": "rownames", "value": {"type": "NULL"}}
+       ]
+      }
+     },
+     {
+      "name": "int_elementMetadata",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+          ],
+          "length": 1,
+          "values": ["DFrame"]
+         }
+        },
+        {"name": "elementMetadata", "value": {"type": "NULL"}},
+        {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+        {
+         "name": "listData",
+         "value": {
+          "type": "list",
+          "attributes": [
+           {"name": "names", "value": {"type": "character", "length": 1, "values": ["rowPairs"]}}
+          ],
+          "length": 1,
+          "values": [
+           {
+            "type": "S4",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+               ],
+               "length": 1,
+               "values": ["DFrame"]
+              }
+             },
+             {"name": "elementMetadata", "value": {"type": "NULL"}},
+             {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+             {
+              "name": "listData",
+              "value": {
+               "type": "list",
+               "attributes": [
+                {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             },
+             {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+             {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [3]}},
+             {"name": "rownames", "value": {"type": "NULL"}}
+            ]
+           }
+          ]
+         }
+        },
+        {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+        {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [3]}},
+        {"name": "rownames", "value": {"type": "NULL"}}
+       ]
+      }
+     },
+     {
+      "name": "int_metadata",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 1, "values": ["version"]}}
+       ],
+       "length": 1,
+       "values": [
+        {
+         "type": "list",
+         "attributes": [
+          {
+           "name": "class",
+           "value": {"type": "character", "length": 2, "values": ["package_version","numeric_version"]}
+          }
+         ],
+         "length": 1,
+         "values": [
+          {"type": "integer", "length": 3, "values": [1,37,1]}
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "name": "metadata",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 1, "values": ["study"]}}
+       ],
+       "length": 1,
+       "values": [
+        {"type": "character", "length": 1, "values": ["example"]}
+       ]
+      }
+     },
+     {
+      "name": "rowRanges",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {"name": "package", "value": {"type": "character", "length": 1, "values": ["GenomicRanges"]}}
+          ],
+          "length": 1,
+          "values": ["CompressedGRangesList"]
+         }
+        },
+        {
+         "name": "elementMetadata",
+         "value": {
+          "type": "S4",
+          "s4": true,
+          "attributes": [
+           {
+            "name": "class",
+            "value": {
+             "type": "character",
+             "attributes": [
+              {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+             ],
+             "length": 1,
+             "values": ["DFrame"]
+            }
+           },
+           {"name": "elementMetadata", "value": {"type": "NULL"}},
+           {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+           {
+            "name": "listData",
+            "value": {
+             "type": "list",
+             "attributes": [
+              {"name": "names", "value": {"type": "character", "length": 1, "values": ["symbol"]}}
+             ],
+             "length": 1,
+             "values": [
+              {"type": "character", "length": 3, "values": ["A","B","C"]}
+             ]
+            }
+           },
+           {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+           {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [3]}},
+           {"name": "rownames", "value": {"type": "NULL"}}
+          ]
+         }
+        },
+        {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["GRanges"]}},
+        {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+        {
+         "name": "partitioning",
+         "value": {
+          "type": "S4",
+          "s4": true,
+          "attributes": [
+           {
+            "name": "NAMES",
+            "value": {"type": "character", "length": 3, "values": ["gene1","gene2","gene3"]}
+           },
+           {
+            "name": "class",
+            "value": {
+             "type": "character",
+             "attributes": [
+              {"name": "package", "value": {"type": "character", "length": 1, "values": ["IRanges"]}}
+             ],
+             "length": 1,
+             "values": ["PartitioningByEnd"]
+            }
+           },
+           {"name": "elementMetadata", "value": {"type": "NULL"}},
+           {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+           {"name": "end", "value": {"type": "integer", "length": 3, "values": [0,0,0]}},
+           {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}}
+          ]
+         }
+        },
+        {
+         "name": "unlistData",
+         "value": {
+          "type": "S4",
+          "s4": true,
+          "attributes": [
+           {
+            "name": "class",
+            "value": {
+             "type": "character",
+             "attributes": [
+              {"name": "package", "value": {"type": "character", "length": 1, "values": ["GenomicRanges"]}}
+             ],
+             "length": 1,
+             "values": ["GRanges"]
+            }
+           },
+           {
+            "name": "elementMetadata",
+            "value": {
+             "type": "S4",
+             "s4": true,
+             "attributes": [
+              {
+               "name": "class",
+               "value": {
+                "type": "character",
+                "attributes": [
+                 {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+                ],
+                "length": 1,
+                "values": ["DFrame"]
+               }
+              },
+              {"name": "elementMetadata", "value": {"type": "NULL"}},
+              {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+              {
+               "name": "listData",
+               "value": {
+                "type": "list",
+                "attributes": [
+                 {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+                ],
+                "length": 0,
+                "values": []
+               }
+              },
+              {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+              {"name": "nrows", "value": {"type": "integer", "length": 1, "values": [0]}},
+              {"name": "rownames", "value": {"type": "NULL"}}
+             ]
+            }
+           },
+           {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+           {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+           {
+            "name": "ranges",
+            "value": {
+             "type": "S4",
+             "s4": true,
+             "attributes": [
+              {"name": "NAMES", "value": {"type": "NULL"}},
+              {
+               "name": "class",
+               "value": {
+                "type": "character",
+                "attributes": [
+                 {"name": "package", "value": {"type": "character", "length": 1, "values": ["IRanges"]}}
+                ],
+                "length": 1,
+                "values": ["IRanges"]
+               }
+              },
+              {"name": "elementMetadata", "value": {"type": "NULL"}},
+              {"name": "elementType", "value": {"type": "character", "length": 1, "values": ["ANY"]}},
+              {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+              {"name": "start", "value": {"type": "integer", "length": 0, "values": []}},
+              {"name": "width", "value": {"type": "integer", "length": 0, "values": []}}
+             ]
+            }
+           },
+           {
+            "name": "seqinfo",
+            "value": {
+             "type": "S4",
+             "s4": true,
+             "attributes": [
+              {
+               "name": "class",
+               "value": {
+                "type": "character",
+                "attributes": [
+                 {"name": "package", "value": {"type": "character", "length": 1, "values": ["Seqinfo"]}}
+                ],
+                "length": 1,
+                "values": ["Seqinfo"]
+               }
+              },
+              {"name": "genome", "value": {"type": "character", "length": 0, "values": []}},
+              {"name": "is_circular", "value": {"type": "logical", "length": 0, "values": []}},
+              {"name": "seqlengths", "value": {"type": "integer", "length": 0, "values": []}},
+              {"name": "seqnames", "value": {"type": "character", "length": 0, "values": []}}
+             ]
+            }
+           },
+           {
+            "name": "seqnames",
+            "value": {
+             "type": "S4",
+             "s4": true,
+             "attributes": [
+              {
+               "name": "class",
+               "value": {
+                "type": "character",
+                "attributes": [
+                 {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+                ],
+                "length": 1,
+                "values": ["Rle"]
+               }
+              },
+              {"name": "elementMetadata", "value": {"type": "NULL"}},
+              {"name": "lengths", "value": {"type": "integer", "length": 0, "values": []}},
+              {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+              {
+               "name": "values",
+               "value": {
+                "type": "integer",
+                "attributes": [
+                 {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+                 {"name": "levels", "value": {"type": "character", "length": 0, "values": []}}
+                ],
+                "length": 0,
+                "values": []
+               }
+              }
+             ]
+            }
+           },
+           {
+            "name": "strand",
+            "value": {
+             "type": "S4",
+             "s4": true,
+             "attributes": [
+              {
+               "name": "class",
+               "value": {
+                "type": "character",
+                "attributes": [
+                 {"name": "package", "value": {"type": "character", "length": 1, "values": ["S4Vectors"]}}
+                ],
+                "length": 1,
+                "values": ["Rle"]
+               }
+              },
+              {"name": "elementMetadata", "value": {"type": "NULL"}},
+              {"name": "lengths", "value": {"type": "integer", "length": 0, "values": []}},
+              {"name": "metadata", "value": {"type": "list", "length": 0, "values": []}},
+              {
+               "name": "values",
+               "value": {
+                "type": "integer",
+                "attributes": [
+                 {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+                 {"name": "levels", "value": {"type": "character", "length": 3, "values": ["+","-","*"]}}
+                ],
+                "length": 0,
+                "values": []
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

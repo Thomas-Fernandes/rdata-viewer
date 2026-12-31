@@ -1,0 +1,48 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["dgeMatrix"],
+   "dim": [3,4],
+   "length": 12,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [3,4]}},
+     {
+      "name": "Dimnames",
+      "value": {
+       "type": "list",
+       "length": 2,
+       "values": [
+        {"type": "character", "length": 3, "values": ["g1","g2","g3"]},
+        {"type": "NULL"}
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+       ],
+       "length": 1,
+       "values": ["dgeMatrix"]
+      }
+     },
+     {"name": "factors", "value": {"type": "list", "length": 0, "values": []}},
+     {
+      "name": "x",
+      "value": {
+       "type": "double",
+       "length": 12,
+       "values": ["1.5","0","2","0","0","0","0","NA","0","0","0","-4"]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

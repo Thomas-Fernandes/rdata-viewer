@@ -1,0 +1,35 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["formula"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "language",
+    "attributes": [
+     {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["formula"]}}
+    ],
+    "values": [
+     {"type": "symbol", "name": "~"},
+     {"type": "symbol", "name": "y"},
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "+"},
+       {"type": "symbol", "name": "x"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "log"},
+         {"type": "symbol", "name": "z"}
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,469 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Seurat"],
+   "dim": [5,4],
+   "length": 1,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "active.assay", "value": {"type": "character", "length": 1, "values": ["RNA"]}},
+     {
+      "name": "active.ident",
+      "value": {
+       "type": "integer",
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+        {"name": "levels", "value": {"type": "character", "length": 1, "values": ["example"]}},
+        {
+         "name": "names",
+         "value": {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]}
+        }
+       ],
+       "length": 4,
+       "values": [1,1,1,1]
+      }
+     },
+     {
+      "name": "assays",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 1, "values": ["RNA"]}}
+       ],
+       "length": 1,
+       "values": [
+        {
+         "type": "S4",
+         "s4": true,
+         "attributes": [
+          {"name": "assay.orig", "value": {"type": "character", "length": 0, "values": []}},
+          {
+           "name": "cells",
+           "value": {
+            "type": "logical",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["SeuratObject"]}}
+               ],
+               "length": 1,
+               "values": ["LogMap"]
+              }
+             },
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [4,2]}},
+             {
+              "name": "dimnames",
+              "value": {
+               "type": "list",
+               "length": 2,
+               "values": [
+                {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]},
+                {"type": "character", "length": 2, "values": ["counts","data"]}
+               ]
+              }
+             }
+            ],
+            "length": 8,
+            "values": [true,true,true,true,true,true,true,true]
+           }
+          },
+          {
+           "name": "class",
+           "value": {
+            "type": "character",
+            "attributes": [
+             {"name": "package", "value": {"type": "character", "length": 1, "values": ["SeuratObject"]}}
+            ],
+            "length": 1,
+            "values": ["Assay5"]
+           }
+          },
+          {"name": "default", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {
+           "name": "features",
+           "value": {
+            "type": "logical",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["SeuratObject"]}}
+               ],
+               "length": 1,
+               "values": ["LogMap"]
+              }
+             },
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [5,2]}},
+             {
+              "name": "dimnames",
+              "value": {
+               "type": "list",
+               "length": 2,
+               "values": [
+                {"type": "character", "length": 5, "values": ["gene1","gene2","gene3","gene4","gene5"]},
+                {"type": "character", "length": 2, "values": ["counts","data"]}
+               ]
+              }
+             }
+            ],
+            "length": 10,
+            "values": [true,true,true,true,true,true,true,true,true,true]
+           }
+          },
+          {"name": "key", "value": {"type": "character", "length": 1, "values": ["rna_"]}},
+          {
+           "name": "layers",
+           "value": {
+            "type": "list",
+            "attributes": [
+             {"name": "names", "value": {"type": "character", "length": 2, "values": ["counts","data"]}}
+            ],
+            "length": 2,
+            "values": [
+             {
+              "type": "S4",
+              "s4": true,
+              "attributes": [
+               {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [5,4]}},
+               {
+                "name": "Dimnames",
+                "value": {
+                 "type": "list",
+                 "length": 2,
+                 "values": [
+                  {"type": "NULL"},
+                  {"type": "NULL"}
+                 ]
+                }
+               },
+               {
+                "name": "class",
+                "value": {
+                 "type": "character",
+                 "attributes": [
+                  {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+                 ],
+                 "length": 1,
+                 "values": ["dgCMatrix"]
+                }
+               },
+               {"name": "factors", "value": {"type": "list", "length": 0, "values": []}},
+               {"name": "i", "value": {"type": "integer", "length": 6, "values": [0,2,1,2,4,3]}},
+               {"name": "p", "value": {"type": "integer", "length": 5, "values": [0,2,3,5,6]}},
+               {"name": "x", "value": {"type": "double", "length": 6, "values": ["1","2","5","4","1","3"]}}
+              ]
+             },
+             {
+              "type": "S4",
+              "s4": true,
+              "attributes": [
+               {"name": "Dim", "value": {"type": "integer", "length": 2, "values": [5,4]}},
+               {
+                "name": "Dimnames",
+                "value": {
+                 "type": "list",
+                 "length": 2,
+                 "values": [
+                  {"type": "NULL"},
+                  {"type": "NULL"}
+                 ]
+                }
+               },
+               {
+                "name": "class",
+                "value": {
+                 "type": "character",
+                 "attributes": [
+                  {"name": "package", "value": {"type": "character", "length": 1, "values": ["Matrix"]}}
+                 ],
+                 "length": 1,
+                 "values": ["dgCMatrix"]
+                }
+               },
+               {"name": "factors", "value": {"type": "list", "length": 0, "values": []}},
+               {"name": "i", "value": {"type": "integer", "length": 6, "values": [0,2,1,2,4,3]}},
+               {"name": "p", "value": {"type": "integer", "length": 5, "values": [0,2,3,5,6]}},
+               {
+                "name": "x",
+                "value": {
+                 "type": "double",
+                 "length": 6,
+                 "values": ["0.69314718055994529","1.0986122886681096","1.791759469228055","1.6094379124341003","0.69314718055994529","1.3862943611198906"]
+                }
+               }
+              ]
+             }
+            ]
+           }
+          },
+          {
+           "name": "meta.data",
+           "value": {
+            "type": "list",
+            "attributes": [
+             {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+             {
+              "name": "names",
+              "value": {"type": "character", "length": 2, "values": ["var.features","var.features.rank"]}
+             },
+             {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-5]}}
+            ],
+            "length": 2,
+            "values": [
+             {"type": "character", "length": 5, "values": ["gene1",null,"gene3",null,null]},
+             {"type": "integer", "length": 5, "values": [2,null,1,null,null]}
+            ]
+           }
+          },
+          {
+           "name": "misc",
+           "value": {
+            "type": "list",
+            "attributes": [
+             {"name": "names", "value": {"type": "character", "length": 0, "values": []}}
+            ],
+            "length": 0,
+            "values": []
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": ["SeuratObject"]}}
+       ],
+       "length": 1,
+       "values": ["Seurat"]
+      }
+     },
+     {"name": "commands", "value": {"type": "list", "length": 0, "values": []}},
+     {"name": "graphs", "value": {"type": "list", "length": 0, "values": []}},
+     {"name": "images", "value": {"type": "list", "length": 0, "values": []}},
+     {
+      "name": "meta.data",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+        {
+         "name": "names",
+         "value": {
+          "type": "character",
+          "length": 5,
+          "values": ["orig.ident","nCount_RNA","nFeature_RNA","cluster","score"]
+         }
+        },
+        {
+         "name": "row.names",
+         "value": {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]}
+        }
+       ],
+       "length": 5,
+       "values": [
+        {
+         "type": "integer",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+          {"name": "levels", "value": {"type": "character", "length": 1, "values": ["example"]}}
+         ],
+         "length": 4,
+         "values": [1,1,1,1]
+        },
+        {"type": "double", "length": 4, "values": ["3","5","5","3"]},
+        {"type": "integer", "length": 4, "values": [2,1,2,1]},
+        {
+         "type": "integer",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+          {"name": "levels", "value": {"type": "character", "length": 2, "values": ["a","b"]}}
+         ],
+         "length": 4,
+         "values": [1,2,1,2]
+        },
+        {"type": "double", "length": 4, "values": ["0.5","NA","1.5","2"]}
+       ]
+      }
+     },
+     {"name": "misc", "value": {"type": "list", "length": 0, "values": []}},
+     {"name": "neighbors", "value": {"type": "list", "length": 0, "values": []}},
+     {"name": "project.name", "value": {"type": "character", "length": 1, "values": ["example"]}},
+     {
+      "name": "reductions",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 1, "values": ["umap"]}}
+       ],
+       "length": 1,
+       "values": [
+        {
+         "type": "S4",
+         "s4": true,
+         "attributes": [
+          {"name": "assay.used", "value": {"type": "character", "length": 1, "values": ["RNA"]}},
+          {
+           "name": "cell.embeddings",
+           "value": {
+            "type": "double",
+            "attributes": [
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [4,2]}},
+             {
+              "name": "dimnames",
+              "value": {
+               "type": "list",
+               "length": 2,
+               "values": [
+                {"type": "character", "length": 4, "values": ["cell1","cell2","cell3","cell4"]},
+                {"type": "character", "length": 2, "values": ["umap_1","umap_2"]}
+               ]
+              }
+             }
+            ],
+            "length": 8,
+            "values": ["0.5","1.5","-1","2","3","1","0","-2"]
+           }
+          },
+          {
+           "name": "class",
+           "value": {
+            "type": "character",
+            "attributes": [
+             {"name": "package", "value": {"type": "character", "length": 1, "values": ["SeuratObject"]}}
+            ],
+            "length": 1,
+            "values": ["DimReduc"]
+           }
+          },
+          {
+           "name": "feature.loadings",
+           "value": {
+            "type": "double",
+            "attributes": [
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [0,0]}}
+            ],
+            "length": 0,
+            "values": []
+           }
+          },
+          {
+           "name": "feature.loadings.projected",
+           "value": {
+            "type": "double",
+            "attributes": [
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [0,0]}}
+            ],
+            "length": 0,
+            "values": []
+           }
+          },
+          {"name": "global", "value": {"type": "logical", "length": 1, "values": [false]}},
+          {
+           "name": "jackstraw",
+           "value": {
+            "type": "S4",
+            "s4": true,
+            "attributes": [
+             {
+              "name": "class",
+              "value": {
+               "type": "character",
+               "attributes": [
+                {"name": "package", "value": {"type": "character", "length": 1, "values": ["SeuratObject"]}}
+               ],
+               "length": 1,
+               "values": ["JackStrawData"]
+              }
+             },
+             {
+              "name": "empirical.p.values",
+              "value": {
+               "type": "double",
+               "attributes": [
+                {"name": "dim", "value": {"type": "integer", "length": 2, "values": [0,0]}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             },
+             {
+              "name": "empirical.p.values.full",
+              "value": {
+               "type": "double",
+               "attributes": [
+                {"name": "dim", "value": {"type": "integer", "length": 2, "values": [0,0]}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             },
+             {
+              "name": "fake.reduction.scores",
+              "value": {
+               "type": "double",
+               "attributes": [
+                {"name": "dim", "value": {"type": "integer", "length": 2, "values": [0,0]}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             },
+             {
+              "name": "overall.p.values",
+              "value": {
+               "type": "double",
+               "attributes": [
+                {"name": "dim", "value": {"type": "integer", "length": 2, "values": [0,0]}}
+               ],
+               "length": 0,
+               "values": []
+              }
+             }
+            ]
+           }
+          },
+          {"name": "key", "value": {"type": "character", "length": 1, "values": ["umap_"]}},
+          {"name": "misc", "value": {"type": "list", "length": 0, "values": []}},
+          {"name": "stdev", "value": {"type": "double", "length": 0, "values": []}}
+         ]
+        }
+       ]
+      }
+     },
+     {"name": "tools", "value": {"type": "list", "length": 0, "values": []}},
+     {
+      "name": "version",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {
+         "name": "class",
+         "value": {"type": "character", "length": 2, "values": ["package_version","numeric_version"]}
+        }
+       ],
+       "length": 1,
+       "values": [
+        {"type": "integer", "length": 3, "values": [5,4,0]}
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Person"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "age", "value": {"type": "double", "length": 1, "values": ["31"]}},
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": [".GlobalEnv"]}}
+       ],
+       "length": 1,
+       "values": ["Person"]
+      }
+     },
+     {"name": "name", "value": {"type": "character", "length": 1, "values": ["Ana"]}},
+     {"name": "note", "value": {"type": "NULL"}}
+    ]
+   }
+  }
+ ]
+}

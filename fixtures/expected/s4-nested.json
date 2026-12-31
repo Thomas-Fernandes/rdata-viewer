@@ -1,0 +1,53 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Employee"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "S4",
+    "s4": true,
+    "attributes": [
+     {"name": "age", "value": {"type": "double", "length": 1, "values": ["40"]}},
+     {
+      "name": "boss",
+      "value": {
+       "type": "S4",
+       "s4": true,
+       "attributes": [
+        {"name": "age", "value": {"type": "double", "length": 1, "values": ["31"]}},
+        {
+         "name": "class",
+         "value": {
+          "type": "character",
+          "attributes": [
+           {"name": "package", "value": {"type": "character", "length": 1, "values": [".GlobalEnv"]}}
+          ],
+          "length": 1,
+          "values": ["Person"]
+         }
+        },
+        {"name": "name", "value": {"type": "character", "length": 1, "values": ["Ana"]}},
+        {"name": "note", "value": {"type": "NULL"}}
+       ]
+      }
+     },
+     {
+      "name": "class",
+      "value": {
+       "type": "character",
+       "attributes": [
+        {"name": "package", "value": {"type": "character", "length": 1, "values": [".GlobalEnv"]}}
+       ],
+       "length": 1,
+       "values": ["Employee"]
+      }
+     },
+     {"name": "name", "value": {"type": "character", "length": 1, "values": ["Bo"]}},
+     {"name": "note", "value": {"type": "character", "length": 1, "values": ["x"]}}
+    ]
+   }
+  }
+ ]
+}

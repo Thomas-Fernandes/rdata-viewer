@@ -1,0 +1,22 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["POSIXct","POSIXt"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {
+      "name": "class",
+      "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+     },
+     {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["UTC"]}}
+    ],
+    "length": 5,
+    "values": ["0","1711846800","1711850400.123456","-1.5","NA"]
+   }
+  }
+ ]
+}

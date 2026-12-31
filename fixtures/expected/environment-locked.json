@@ -1,0 +1,20 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["environment"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "environment",
+    "id": 1,
+    "locked": true,
+    "enclosure": {"type": "environment", "special": "empty"},
+    "variables": [
+     {"name": "fixed", "locked": true, "value": {"type": "integer", "length": 1, "values": [1]}},
+     {"name": "free", "value": {"type": "integer", "length": 1, "values": [2]}}
+    ]
+   }
+  }
+ ]
+}

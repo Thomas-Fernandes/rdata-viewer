@@ -1,0 +1,45 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["POSIXlt","POSIXt"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "class",
+      "value": {"type": "character", "length": 2, "values": ["POSIXlt","POSIXt"]}
+     },
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 11,
+       "values": ["sec","min","hour","mday","mon","year","wday","yday","isdst","zone","gmtoff"]
+      }
+     },
+     {
+      "name": "tzone",
+      "value": {"type": "character", "length": 3, "values": ["Europe/Paris","CET","CEST"]}
+     }
+    ],
+    "length": 11,
+    "values": [
+     {"type": "double", "length": 5, "values": ["0","0","0.12345600128173828","58.5","NA"]},
+     {"type": "integer", "length": 5, "values": [0,0,0,59,null]},
+     {"type": "integer", "length": 5, "values": [1,3,4,0,null]},
+     {"type": "integer", "length": 5, "values": [1,31,31,1,null]},
+     {"type": "integer", "length": 5, "values": [0,2,2,0,null]},
+     {"type": "integer", "length": 5, "values": [70,124,124,70,null]},
+     {"type": "integer", "length": 5, "values": [4,0,0,4,null]},
+     {"type": "integer", "length": 5, "values": [0,90,90,0,null]},
+     {"type": "integer", "length": 5, "values": [0,1,1,0,-1]},
+     {"type": "character", "length": 5, "values": ["CET","CEST","CEST","CET",""]},
+     {"type": "integer", "length": 5, "values": [3600,7200,7200,3600,null]}
+    ]
+   }
+  }
+ ]
+}

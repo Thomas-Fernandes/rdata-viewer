@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["matrix","array"],
+   "dim": [2,3],
+   "length": 6,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,3]}}
+    ],
+    "length": 6,
+    "values": [1,2,3,4,5,6]
+   }
+  }
+ ]
+}

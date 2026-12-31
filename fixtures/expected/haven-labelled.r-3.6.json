@@ -1,0 +1,85 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [3,4],
+   "length": 4,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 4, "values": ["id","sex","city","answer"]}
+     },
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-3]}}
+    ],
+    "length": 4,
+    "values": [
+     {"type": "integer", "length": 3, "values": [1,2,3]},
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["haven_labelled"]}},
+       {"name": "label", "value": {"type": "character", "length": 1, "values": ["Sex"]}},
+       {
+        "name": "labels",
+        "value": {
+         "type": "double",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 2, "values": ["Male","Female"]}}
+         ],
+         "length": 2,
+         "values": ["1","2"]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1","2","NA"]
+     },
+     {
+      "type": "character",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["haven_labelled"]}},
+       {
+        "name": "labels",
+        "value": {
+         "type": "character",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 2, "values": ["Paris","Lyon"]}}
+         ],
+         "length": 2,
+         "values": ["P","L"]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["P","L","P"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["haven_labelled"]}},
+       {
+        "name": "labels",
+        "value": {
+         "type": "double",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 1, "values": ["Refused"]}}
+         ],
+         "length": 1,
+         "values": ["NA"],
+         "nan_bits": {"0":"7ff00061000007a2"}
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1","NA","NA"],
+      "nan_bits": {"1":"7ff00061000007a2"}
+     }
+    ]
+   }
+  }
+ ]
+}

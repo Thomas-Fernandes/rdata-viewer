@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "list",
+    "length": 2,
+    "values": [
+     {"type": "integer", "length": 4, "values": [5,7,9,16]},
+     {"type": "symbol", "name": "text"}
+    ]
+   }
+  }
+ ]
+}

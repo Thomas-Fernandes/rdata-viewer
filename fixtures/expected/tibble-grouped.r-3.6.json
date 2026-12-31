@@ -1,0 +1,53 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["grouped_df","tbl_df","tbl","data.frame"],
+   "dim": [3,2],
+   "length": 2,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "class",
+      "value": {"type": "character", "length": 4, "values": ["grouped_df","tbl_df","tbl","data.frame"]}
+     },
+     {
+      "name": "groups",
+      "value": {
+       "type": "list",
+       "attributes": [
+        {"name": ".drop", "value": {"type": "logical", "length": 1, "values": [true]}},
+        {
+         "name": "class",
+         "value": {"type": "character", "length": 3, "values": ["tbl_df","tbl","data.frame"]}
+        },
+        {"name": "names", "value": {"type": "character", "length": 2, "values": ["team",".rows"]}},
+        {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+       ],
+       "length": 2,
+       "values": [
+        {"type": "character", "length": 2, "values": ["a","b"]},
+        {
+         "type": "list",
+         "length": 2,
+         "values": [
+          {"type": "integer", "length": 2, "values": [1,3]},
+          {"type": "integer", "length": 1, "values": [2]}
+         ]
+        }
+       ]
+      }
+     },
+     {"name": "names", "value": {"type": "character", "length": 2, "values": ["team","score"]}},
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-3]}}
+    ],
+    "length": 2,
+    "values": [
+     {"type": "character", "length": 3, "values": ["a","b","a"]},
+     {"type": "double", "length": 3, "values": ["1.5","2","NA"]}
+    ]
+   }
+  }
+ ]
+}

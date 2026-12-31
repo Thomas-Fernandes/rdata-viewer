@@ -1,0 +1,215 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Dog","S7_object"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "object",
+    "attributes": [
+     {
+      "name": "_S7_class",
+      "value": {
+       "type": "environment",
+       "id": 1,
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["S7_class_ref"]}}
+       ],
+       "enclosure": {"type": "environment", "special": "empty"},
+       "variables": [
+        {
+         "name": "class",
+         "value": {
+          "type": "closure",
+          "attributes": [
+           {"name": "S7_class_name", "value": {"type": "character", "length": 1, "values": ["Dog"]}},
+           {
+            "name": "S7_dispatch",
+            "value": {"type": "character", "length": 2, "values": ["Dog","S7_object"]}
+           },
+           {"name": "S7_version", "value": {"type": "integer", "length": 1, "values": [1]}},
+           {"name": "abstract", "value": {"type": "logical", "length": 1, "values": [false]}},
+           {
+            "name": "class",
+            "value": {"type": "character", "length": 2, "values": ["S7_class","S7_object"]}
+           },
+           {
+            "name": "constructor",
+            "value": {
+             "type": "closure",
+             "attributes": [
+              {"name": "class", "value": {"type": "character", "length": 1, "values": ["S7_constructor"]}}
+             ],
+             "formals": {
+              "type": "pairlist",
+              "tags": ["..."],
+              "values": [
+               {"type": "symbol", "name": ""}
+              ]
+             },
+             "body": {"type": "NULL"},
+             "environment": {"type": "environment", "special": "global"}
+            }
+           },
+           {"name": "name", "value": {"type": "character", "length": 1, "values": ["Dog"]}},
+           {
+            "name": "parent",
+            "value": {
+             "type": "closure",
+             "attributes": [
+              {
+               "name": "S7_class_name",
+               "value": {"type": "character", "length": 1, "values": ["S7_object"]}
+              },
+              {"name": "S7_dispatch", "value": {"type": "character", "length": 1, "values": ["S7_object"]}},
+              {"name": "S7_version", "value": {"type": "integer", "length": 1, "values": [1]}},
+              {"name": "abstract", "value": {"type": "logical", "length": 1, "values": [false]}},
+              {
+               "name": "class",
+               "value": {"type": "character", "length": 2, "values": ["S7_class","S7_object"]}
+              },
+              {
+               "name": "constructor",
+               "value": {
+                "type": "closure",
+                "formals": {
+                 "type": "pairlist",
+                 "tags": ["..."],
+                 "values": [
+                  {"type": "symbol", "name": ""}
+                 ]
+                },
+                "body": {"type": "NULL"},
+                "environment": {"type": "environment", "special": "global"}
+               }
+              },
+              {"name": "name", "value": {"type": "character", "length": 1, "values": ["S7_object"]}},
+              {"name": "properties", "value": {"type": "list", "length": 0, "values": []}},
+              {
+               "name": "validator",
+               "value": {
+                "type": "closure",
+                "formals": {
+                 "type": "pairlist",
+                 "tags": ["..."],
+                 "values": [
+                  {"type": "symbol", "name": ""}
+                 ]
+                },
+                "body": {"type": "NULL"},
+                "environment": {"type": "environment", "special": "global"}
+               }
+              }
+             ],
+             "formals": {
+              "type": "pairlist",
+              "tags": ["..."],
+              "values": [
+               {"type": "symbol", "name": ""}
+              ]
+             },
+             "body": {"type": "NULL"},
+             "environment": {"type": "environment", "special": "global"}
+            }
+           },
+           {
+            "name": "properties",
+            "value": {
+             "type": "list",
+             "attributes": [
+              {"name": "names", "value": {"type": "character", "length": 1, "values": ["name"]}}
+             ],
+             "length": 1,
+             "values": [
+              {
+               "type": "list",
+               "attributes": [
+                {"name": "class", "value": {"type": "character", "length": 1, "values": ["S7_property"]}},
+                {
+                 "name": "names",
+                 "value": {
+                  "type": "character",
+                  "length": 6,
+                  "values": ["name","class","getter","setter","validator","default"]
+                 }
+                }
+               ],
+               "length": 6,
+               "values": [
+                {"type": "character", "length": 1, "values": ["name"]},
+                {
+                 "type": "list",
+                 "attributes": [
+                  {"name": "class", "value": {"type": "character", "length": 1, "values": ["S7_base_class"]}},
+                  {
+                   "name": "names",
+                   "value": {
+                    "type": "character",
+                    "length": 4,
+                    "values": ["class","constructor_name","constructor","validator"]
+                   }
+                  }
+                 ],
+                 "length": 4,
+                 "values": [
+                  {"type": "character", "length": 1, "values": ["character"]},
+                  {"type": "character", "length": 1, "values": ["character"]},
+                  {
+                   "type": "closure",
+                   "formals": {
+                    "type": "pairlist",
+                    "tags": ["..."],
+                    "values": [
+                     {"type": "symbol", "name": ""}
+                    ]
+                   },
+                   "body": {"type": "NULL"},
+                   "environment": {"type": "environment", "special": "global"}
+                  },
+                  {
+                   "type": "closure",
+                   "formals": {
+                    "type": "pairlist",
+                    "tags": ["..."],
+                    "values": [
+                     {"type": "symbol", "name": ""}
+                    ]
+                   },
+                   "body": {"type": "NULL"},
+                   "environment": {"type": "environment", "special": "global"}
+                  }
+                 ]
+                },
+                {"type": "NULL"},
+                {"type": "NULL"},
+                {"type": "NULL"},
+                {"type": "NULL"}
+               ]
+              }
+             ]
+            }
+           }
+          ],
+          "formals": {
+           "type": "pairlist",
+           "tags": ["..."],
+           "values": [
+            {"type": "symbol", "name": ""}
+           ]
+          },
+          "body": {"type": "NULL"},
+          "environment": {"type": "environment", "special": "global"}
+         }
+        }
+       ]
+      }
+     },
+     {"name": "_S7_version", "value": {"type": "integer", "length": 1, "values": [1]}},
+     {"name": "class", "value": {"type": "character", "length": 2, "values": ["Dog","S7_object"]}},
+     {"name": "name", "value": {"type": "character", "length": 1, "values": ["Rex"]}}
+    ]
+   }
+  }
+ ]
+}

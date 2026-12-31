@@ -1,0 +1,23 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["matrix"],
+   "dim": [2,2],
+   "length": 4,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}}
+    ],
+    "length": 4,
+    "values": [
+     {"type": "integer", "length": 1, "values": [1]},
+     {"type": "character", "length": 1, "values": ["a"]},
+     {"type": "NULL"},
+     {"type": "integer", "length": 2, "values": [2,3]}
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "attributes": [
+     {
+      "name": "srcref",
+      "value": {
+       "type": "integer",
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["srcref"]}},
+        {
+         "name": "srcfile",
+         "value": {
+          "type": "environment",
+          "id": 1,
+          "attributes": [
+           {
+            "name": "class",
+            "value": {"type": "character", "length": 2, "values": ["srcfilecopy","srcfile"]}
+           }
+          ],
+          "enclosure": {"type": "environment", "special": "empty"},
+          "variables": [
+           {"name": "Enc", "value": {"type": "character", "length": 1, "values": ["unknown"]}},
+           {"name": "filename", "value": {"type": "character", "length": 1, "values": ["example.R"]}},
+           {"name": "fixedNewlines", "value": {"type": "logical", "length": 1, "values": [true]}},
+           {"name": "isFile", "value": {"type": "logical", "length": 1, "values": [false]}},
+           {
+            "name": "lines",
+            "value": {"type": "character", "length": 3, "values": ["function(x) {","  x + 1 # add one","}"]}
+           },
+           {
+            "name": "parseData",
+            "value": {
+             "type": "integer",
+             "attributes": [
+              {"name": "class", "value": {"type": "character", "length": 1, "values": ["parseData"]}},
+              {"name": "dim", "value": {"type": "integer", "length": 2, "values": [8,15]}},
+              {
+               "name": "text",
+               "value": {
+                "type": "character",
+                "length": 15,
+                "values": ["function","(","x",")","{","x","+","","1","","# add one","","}","",""]
+               }
+              },
+              {
+               "name": "tokens",
+               "value": {
+                "type": "character",
+                "length": 15,
+                "values": ["FUNCTION","'('","SYMBOL_FORMALS","')'","'{'","SYMBOL","'+'","expr","NUM_CONST","expr","COMMENT","expr","'}'","expr","expr"]
+               }
+              }
+             ],
+             "length": 120,
+             "values": [1,1,1,8,1,264,1,23,1,9,1,9,1,40,2,23,1,10,1,10,1,292,3,23,1,11,1,11,1,41,4,23,1,13,1,13,1,123,6,20,2,3,2,3,1,263,8,10,2,5,2,5,1,43,9,15,2,3,2,3,0,79,10,15,2,7,2,7,1,261,11,12,2,7,2,7,0,79,12,15,2,9,2,17,1,290,13,20,2,3,2,7,0,79,15,20,3,1,3,1,1,125,18,20,1,13,3,1,0,79,20,23,1,1,3,1,0,79,23,0]
+            }
+           },
+           {
+            "name": "timestamp",
+            "value": {
+             "type": "double",
+             "attributes": [
+              {
+               "name": "class",
+               "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+              }
+             ],
+             "length": 1,
+             "values": ["0"]
+            }
+           },
+           {"name": "wd", "value": {"type": "character", "length": 1, "values": ["/home/user"]}}
+          ]
+         }
+        }
+       ],
+       "length": 8,
+       "values": [1,1,3,1,1,1,1,3]
+      }
+     }
+    ],
+    "formals": {
+     "type": "pairlist",
+     "tags": ["x"],
+     "values": [
+      {"type": "symbol", "name": ""}
+     ]
+    },
+    "body": {
+     "type": "language",
+     "attributes": [
+      {"name": "srcfile", "value": {"type": "environment", "ref": 1}},
+      {
+       "name": "srcref",
+       "value": {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["srcref"]}},
+           {"name": "srcfile", "value": {"type": "environment", "ref": 1}}
+          ],
+          "length": 8,
+          "values": [1,13,1,13,13,13,1,1]
+         },
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["srcref"]}},
+           {"name": "srcfile", "value": {"type": "environment", "ref": 1}}
+          ],
+          "length": 8,
+          "values": [2,3,2,7,3,7,2,2]
+         }
+        ]
+       }
+      },
+      {
+       "name": "wholeSrcref",
+       "value": {
+        "type": "integer",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["srcref"]}},
+         {"name": "srcfile", "value": {"type": "environment", "ref": 1}}
+        ],
+        "length": 8,
+        "values": [1,0,3,1,0,1,1,3]
+       }
+      }
+     ],
+     "values": [
+      {"type": "symbol", "name": "{"},
+      {
+       "type": "language",
+       "values": [
+        {"type": "symbol", "name": "+"},
+        {"type": "symbol", "name": "x"},
+        {"type": "double", "length": 1, "values": ["1"]}
+       ]
+      }
+     ]
+    },
+    "environment": {"type": "environment", "special": "global"}
+   }
+  }
+ ]
+}

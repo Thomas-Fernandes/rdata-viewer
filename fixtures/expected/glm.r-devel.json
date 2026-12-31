@@ -1,0 +1,698 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["glm","lm"],
+   "dim": null,
+   "length": 30,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 2, "values": ["glm","lm"]}},
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 30,
+       "values": ["coefficients","residuals","fitted.values","effects","R","rank","qr","family","linear.predictors","deviance","aic","null.deviance","iter","weights","prior.weights","df.residual","df.null","y","converged","boundary","model","call","formula","terms","data","offset","control","method","contrasts","xlevels"]
+      }
+     }
+    ],
+    "length": 30,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 3, "values": ["(Intercept)","groupb","groupc"]}
+       }
+      ],
+      "length": 3,
+      "values": ["1.2527629684953681","0.76214005204689639","1.0986122886681098"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["0.14285714285714285","-0.066666666666666111","-0.14285714285714315","-0.14285714285714285","0.066666666666667304","0.14285714285714246"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["3.5","7.4999999999999956","10.500000000000004","3.5","7.4999999999999956","10.500000000000004"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["(Intercept)","groupb","groupc","","",""]}
+       }
+      ],
+      "length": 6,
+      "values": ["-13.476568055532649","0.19320285410811106","-2.5172369949404167","-0.52548156634385257","0.24649926151671836","0.5488191630314383"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [3,3]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 3, "values": ["(Intercept)","groupb","groupc"]},
+          {"type": "character", "length": 3, "values": ["(Intercept)","groupb","groupc"]}
+         ]
+        }
+       }
+      ],
+      "length": 9,
+      "values": ["-6.5574385313889376","0","0","-2.2874785525893713","-3.1252906859873013","0","-3.2024699781600399","2.3439680101431066","-2.2912878555110288"]
+     },
+     {"type": "integer", "length": 1, "values": [3]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["qr"]}},
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 5, "values": ["qr","rank","qraux","pivot","tol"]}
+       }
+      ],
+      "length": 5,
+      "values": [
+       {
+        "type": "double",
+        "attributes": [
+         {"name": "dim", "value": {"type": "integer", "length": 2, "values": [6,3]}},
+         {
+          "name": "dimnames",
+          "value": {
+           "type": "list",
+           "length": 2,
+           "values": [
+            {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]},
+            {"type": "character", "length": 3, "values": ["(Intercept)","groupb","groupc"]}
+           ]
+          }
+         }
+        ],
+        "length": 18,
+        "values": ["-6.5574385313889376","0.41763453434753806","0.49415184542541507","0.28529870203520324","0.41763453434753806","0.49415184542541507","-2.2874785525893713","-3.1252906859873013","-0.28139926955075978","-0.16246594462754782","0.63844879161483103","-0.28139926955075978","-3.2024699781600399","2.3439680101431066","-2.2912878555110288","-0.45671320326910048","0.1214437294217612","0.62316308882338789"]
+       },
+       {"type": "integer", "length": 1, "values": [3]},
+       {
+        "type": "double",
+        "length": 3,
+        "values": ["1.2852987020352034","1.6384487916148309","1.6231630888233879"]
+       },
+       {"type": "integer", "length": 3, "values": [1,2,3]},
+       {"type": "double", "length": 1, "values": ["1.0000000000000001e-11"]}
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["family"]}},
+       {
+        "name": "names",
+        "value": {
+         "type": "character",
+         "length": 9,
+         "values": ["family","link","linkfun","linkinv","mu.eta","variance","dev.resids","aic","initialize"]
+        }
+       }
+      ],
+      "length": 9,
+      "values": [
+       {"type": "character", "length": 1, "values": ["counting"]},
+       {"type": "character", "length": 1, "values": ["log"]},
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["mu"],
+         "values": [
+          {"type": "symbol", "name": ""}
+         ]
+        },
+        "body": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "log"},
+          {"type": "symbol", "name": "mu"}
+         ]
+        },
+        "environment": {
+         "type": "environment",
+         "id": 1,
+         "enclosure": {"type": "environment", "special": "global"},
+         "variables": [
+          {
+           "name": "link",
+           "value": {
+            "type": "promise",
+            "code": {"type": "character", "length": 1, "values": ["log"]},
+            "value": {"type": "character", "length": 1, "values": ["log"]}
+           }
+          }
+         ]
+        }
+       },
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["eta"],
+         "values": [
+          {"type": "symbol", "name": ""}
+         ]
+        },
+        "body": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "exp"},
+          {"type": "symbol", "name": "eta"}
+         ]
+        },
+        "environment": {"type": "environment", "ref": 1}
+       },
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["eta"],
+         "values": [
+          {"type": "symbol", "name": ""}
+         ]
+        },
+        "body": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "exp"},
+          {"type": "symbol", "name": "eta"}
+         ]
+        },
+        "environment": {"type": "environment", "ref": 1}
+       },
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["mu"],
+         "values": [
+          {"type": "symbol", "name": ""}
+         ]
+        },
+        "body": {"type": "symbol", "name": "mu"},
+        "environment": {"type": "environment", "ref": 1}
+       },
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["y","mu","wt"],
+         "values": [
+          {"type": "symbol", "name": ""},
+          {"type": "symbol", "name": ""},
+          {"type": "symbol", "name": ""}
+         ]
+        },
+        "body": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "*"},
+          {
+           "type": "language",
+           "values": [
+            {"type": "symbol", "name": "*"},
+            {"type": "double", "length": 1, "values": ["2"]},
+            {"type": "symbol", "name": "wt"}
+           ]
+          },
+          {
+           "type": "language",
+           "values": [
+            {"type": "symbol", "name": "("},
+            {
+             "type": "language",
+             "values": [
+              {"type": "symbol", "name": "+"},
+              {
+               "type": "language",
+               "values": [
+                {"type": "symbol", "name": "-"},
+                {
+                 "type": "language",
+                 "values": [
+                  {"type": "symbol", "name": "*"},
+                  {"type": "symbol", "name": "y"},
+                  {
+                   "type": "language",
+                   "values": [
+                    {"type": "symbol", "name": "log"},
+                    {
+                     "type": "language",
+                     "values": [
+                      {"type": "symbol", "name": "/"},
+                      {"type": "symbol", "name": "y"},
+                      {"type": "symbol", "name": "mu"}
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {"type": "symbol", "name": "y"}
+               ]
+              },
+              {"type": "symbol", "name": "mu"}
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        "environment": {"type": "environment", "ref": 1}
+       },
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["y","n","mu","wt","dev"],
+         "values": [
+          {"type": "symbol", "name": ""},
+          {"type": "symbol", "name": ""},
+          {"type": "symbol", "name": ""},
+          {"type": "symbol", "name": ""},
+          {"type": "symbol", "name": ""}
+         ]
+        },
+        "body": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "sum"},
+          {"type": "symbol", "name": "dev"}
+         ]
+        },
+        "environment": {"type": "environment", "ref": 1}
+       },
+       {
+        "type": "expression",
+        "length": 2,
+        "values": [
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "<-"},
+           {"type": "symbol", "name": "n"},
+           {"type": "double", "length": 1, "values": ["1"]}
+          ]
+         },
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "<-"},
+           {"type": "symbol", "name": "mustart"},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "+"},
+             {"type": "symbol", "name": "y"},
+             {"type": "double", "length": 1, "values": ["0.5"]}
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["1.2527629684953681","2.0149030205422642","2.3513752571634781","1.2527629684953681","2.0149030205422642","2.3513752571634781"]
+     },
+     {"type": "double", "length": 1, "values": ["0.64010438551434667"]},
+     {"type": "double", "length": 1, "values": ["6.6401043855143467"]},
+     {"type": "double", "length": 1, "values": ["8.0117417655498642"]},
+     {"type": "integer", "length": 1, "values": [4]},
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["3.500000031033017","7.5000000002376703","10.500000015201465","3.500000031033017","7.5000000002376703","10.500000015201465"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["1","1","1","1","1","1"]
+     },
+     {"type": "integer", "length": 1, "values": [3]},
+     {"type": "integer", "length": 1, "values": [5]},
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 6, "values": ["1","2","3","4","5","6"]}
+       }
+      ],
+      "length": 6,
+      "values": ["4","7","9","3","8","12"]
+     },
+     {"type": "logical", "length": 1, "values": [true]},
+     {"type": "logical", "length": 1, "values": [false]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["count","group"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,6]}},
+       {
+        "name": "terms",
+        "value": {
+         "type": "language",
+         "attributes": [
+          {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+          {"name": "class", "value": {"type": "character", "length": 2, "values": ["terms","formula"]}},
+          {
+           "name": "dataClasses",
+           "value": {
+            "type": "character",
+            "attributes": [
+             {"name": "names", "value": {"type": "character", "length": 2, "values": ["count","group"]}}
+            ],
+            "length": 2,
+            "values": ["numeric","factor"]
+           }
+          },
+          {
+           "name": "factors",
+           "value": {
+            "type": "integer",
+            "attributes": [
+             {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,1]}},
+             {
+              "name": "dimnames",
+              "value": {
+               "type": "list",
+               "length": 2,
+               "values": [
+                {"type": "character", "length": 2, "values": ["count","group"]},
+                {"type": "character", "length": 1, "values": ["group"]}
+               ]
+              }
+             }
+            ],
+            "length": 2,
+            "values": [0,1]
+           }
+          },
+          {"name": "intercept", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {"name": "order", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {
+           "name": "predvars",
+           "value": {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "list"},
+             {"type": "symbol", "name": "count"},
+             {"type": "symbol", "name": "group"}
+            ]
+           }
+          },
+          {"name": "response", "value": {"type": "integer", "length": 1, "values": [1]}},
+          {"name": "term.labels", "value": {"type": "character", "length": 1, "values": ["group"]}},
+          {
+           "name": "variables",
+           "value": {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "list"},
+             {"type": "symbol", "name": "count"},
+             {"type": "symbol", "name": "group"}
+            ]
+           }
+          }
+         ],
+         "values": [
+          {"type": "symbol", "name": "~"},
+          {"type": "symbol", "name": "count"},
+          {"type": "symbol", "name": "group"}
+         ]
+        }
+       }
+      ],
+      "length": 2,
+      "values": [
+       {"type": "double", "length": 6, "values": ["4","7","9","3","8","12"]},
+       {
+        "type": "integer",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+         {"name": "levels", "value": {"type": "character", "length": 3, "values": ["a","b","c"]}}
+        ],
+        "length": 6,
+        "values": [1,2,3,1,2,3]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "tags": [null,"formula","family","data"],
+      "values": [
+       {"type": "symbol", "name": "glm"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "~"},
+         {"type": "symbol", "name": "count"},
+         {"type": "symbol", "name": "group"}
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "counting"}
+        ]
+       },
+       {
+        "type": "language",
+        "tags": [null,"count","group"],
+        "values": [
+         {"type": "symbol", "name": "frame"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "c"},
+           {"type": "double", "length": 1, "values": ["4"]},
+           {"type": "double", "length": 1, "values": ["7"]},
+           {"type": "double", "length": 1, "values": ["9"]},
+           {"type": "double", "length": 1, "values": ["3"]},
+           {"type": "double", "length": 1, "values": ["8"]},
+           {"type": "double", "length": 1, "values": ["12"]}
+          ]
+         },
+         {
+          "type": "language",
+          "tags": [null,null,null,null,"labels"],
+          "values": [
+           {"type": "symbol", "name": "gl"},
+           {"type": "double", "length": 1, "values": ["3"]},
+           {"type": "double", "length": 1, "values": ["1"]},
+           {"type": "double", "length": 1, "values": ["6"]},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "c"},
+             {"type": "character", "length": 1, "values": ["a"]},
+             {"type": "character", "length": 1, "values": ["b"]},
+             {"type": "character", "length": 1, "values": ["c"]}
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "attributes": [
+       {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["formula"]}}
+      ],
+      "values": [
+       {"type": "symbol", "name": "~"},
+       {"type": "symbol", "name": "count"},
+       {"type": "symbol", "name": "group"}
+      ]
+     },
+     {
+      "type": "language",
+      "attributes": [
+       {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+       {"name": "class", "value": {"type": "character", "length": 2, "values": ["terms","formula"]}},
+       {
+        "name": "dataClasses",
+        "value": {
+         "type": "character",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 2, "values": ["count","group"]}}
+         ],
+         "length": 2,
+         "values": ["numeric","factor"]
+        }
+       },
+       {
+        "name": "factors",
+        "value": {
+         "type": "integer",
+         "attributes": [
+          {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,1]}},
+          {
+           "name": "dimnames",
+           "value": {
+            "type": "list",
+            "length": 2,
+            "values": [
+             {"type": "character", "length": 2, "values": ["count","group"]},
+             {"type": "character", "length": 1, "values": ["group"]}
+            ]
+           }
+          }
+         ],
+         "length": 2,
+         "values": [0,1]
+        }
+       },
+       {"name": "intercept", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {"name": "order", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {
+        "name": "predvars",
+        "value": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "list"},
+          {"type": "symbol", "name": "count"},
+          {"type": "symbol", "name": "group"}
+         ]
+        }
+       },
+       {"name": "response", "value": {"type": "integer", "length": 1, "values": [1]}},
+       {"name": "term.labels", "value": {"type": "character", "length": 1, "values": ["group"]}},
+       {
+        "name": "variables",
+        "value": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "list"},
+          {"type": "symbol", "name": "count"},
+          {"type": "symbol", "name": "group"}
+         ]
+        }
+       }
+      ],
+      "values": [
+       {"type": "symbol", "name": "~"},
+       {"type": "symbol", "name": "count"},
+       {"type": "symbol", "name": "group"}
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["count","group"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-6]}}
+      ],
+      "length": 2,
+      "values": [
+       {"type": "double", "length": 6, "values": ["4","7","9","3","8","12"]},
+       {
+        "type": "integer",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+         {"name": "levels", "value": {"type": "character", "length": 3, "values": ["a","b","c"]}}
+        ],
+        "length": 6,
+        "values": [1,2,3,1,2,3]
+       }
+      ]
+     },
+     {"type": "NULL"},
+     {
+      "type": "list",
+      "attributes": [
+       {
+        "name": "names",
+        "value": {"type": "character", "length": 5, "values": ["epsilon","maxit","trace","tol","wtol"]}
+       }
+      ],
+      "length": 5,
+      "values": [
+       {"type": "double", "length": 1, "values": ["1e-08"]},
+       {"type": "double", "length": 1, "values": ["25"]},
+       {"type": "logical", "length": 1, "values": [false]},
+       {"type": "double", "length": 1, "values": ["1.0000000000000001e-11"]},
+       {"type": "double", "length": 1, "values": ["0"]}
+      ]
+     },
+     {"type": "character", "length": 1, "values": ["glm.fit"]},
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "names", "value": {"type": "character", "length": 1, "values": ["group"]}}
+      ],
+      "length": 1,
+      "values": [
+       {"type": "character", "length": 1, "values": ["contr.treatment"]}
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "names", "value": {"type": "character", "length": 1, "values": ["group"]}}
+      ],
+      "length": 1,
+      "values": [
+       {"type": "character", "length": 3, "values": ["a","b","c"]}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

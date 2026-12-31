@@ -1,0 +1,28 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["array"],
+   "dim": [2],
+   "length": 2,
+   "value": {
+    "type": "integer",
+    "attributes": [
+     {"name": "dim", "value": {"type": "integer", "length": 1, "values": [2]}},
+     {
+      "name": "dimnames",
+      "value": {
+       "type": "list",
+       "length": 1,
+       "values": [
+        {"type": "character", "length": 2, "values": ["a","b"]}
+       ]
+      }
+     }
+    ],
+    "length": 2,
+    "values": [1,2]
+   }
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "list",
+    "length": 1,
+    "values": [
+     {"type": "NULL"}
+    ]
+   }
+  }
+ ]
+}

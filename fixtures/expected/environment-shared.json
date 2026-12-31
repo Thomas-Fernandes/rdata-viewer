@@ -1,0 +1,39 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 3, "values": ["first","second","copy"]}
+     }
+    ],
+    "length": 3,
+    "values": [
+     {
+      "type": "environment",
+      "id": 1,
+      "enclosure": {"type": "environment", "special": "empty"},
+      "variables": [
+       {"name": "value", "value": {"type": "integer", "length": 1, "values": [1]}}
+      ]
+     },
+     {"type": "environment", "ref": 1},
+     {
+      "type": "environment",
+      "id": 2,
+      "enclosure": {"type": "environment", "special": "empty"},
+      "variables": [
+       {"name": "value", "value": {"type": "integer", "length": 1, "values": [1]}}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

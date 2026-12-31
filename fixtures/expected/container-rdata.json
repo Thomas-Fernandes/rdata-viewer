@@ -1,0 +1,46 @@
+{
+ "objects": [
+  {
+   "name": "numbers",
+   "class": ["numeric"],
+   "dim": null,
+   "length": 6,
+   "value": {
+    "type": "double",
+    "length": 6,
+    "values": ["1","0.30000000000000004","0.33333333333333331","NA","NaN","-Inf"]
+   }
+  },
+  {
+   "name": "people",
+   "class": ["data.frame"],
+   "dim": [3,3],
+   "length": 3,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 3, "values": ["name","age","level"]}
+     },
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-3]}}
+    ],
+    "length": 3,
+    "values": [
+     {"type": "character", "length": 3, "values": ["Ana","Zoë",null]},
+     {"type": "integer", "length": 3, "values": [31,null,58]},
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+       {"name": "levels", "value": {"type": "character", "length": 2, "values": ["a","b"]}}
+      ],
+      "length": 3,
+      "values": [1,2,1]
+     }
+    ]
+   }
+  }
+ ]
+}

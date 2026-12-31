@@ -1,0 +1,22 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["ts"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["ts"]}},
+     {
+      "name": "tsp",
+      "value": {"type": "double", "length": 3, "values": ["2024.25","2024.75","4"]}
+     }
+    ],
+    "length": 3,
+    "values": ["1.5","2.5","3.5"]
+   }
+  }
+ ]
+}
