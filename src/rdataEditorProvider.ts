@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
 import { RDataDocument } from './rdataDocument';
+import { PREPARE_OBJECT_R } from './prepareObject';
+
+// Pinned: an upstream release must not change what users see.
+const WEBR_URL = 'https://webr.r-wasm.org/v0.6.1/webr.mjs';
 
 export type FileType = 'rds' | 'rdata';
 
@@ -80,7 +84,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}' https://webr.r-wasm.org https://cdn.jsdelivr.net 'unsafe-eval'; style-src 'unsafe-inline'; connect-src https://webr.r-wasm.org https://repo.r-wasm.org https://cdn.jsdelivr.net blob:; worker-src blob: https://cdn.jsdelivr.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}' https://webr.r-wasm.org https://cdn.jsdelivr.net 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src https://webr.r-wasm.org https://repo.r-wasm.org https://cdn.jsdelivr.net blob:; worker-src blob: https://cdn.jsdelivr.net;">
   <title>RData Viewer</title>
   <style>
     :root {
@@ -199,6 +203,11 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
       bottom: 0;
     }
 
+    /* Never leave a previous object's data on screen next to an error. */
+    .error-message.visible ~ perspective-viewer {
+      visibility: hidden;
+    }
+
     .loading-overlay {
       position: absolute;
       top: 0;
@@ -305,7 +314,13 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
     let webR = null;
     let perspectiveWorker = null;
     let currentTable = null;
-    let rdataObjects = {};
+
+    const PREPARE_OBJECT_R = ${toScriptLiteral(PREPARE_OBJECT_R)};
+    const MAX_ROWS = 100000;
+
+    function count(n, noun) {
+      return n.toLocaleString() + ' ' + noun + (n === 1 ? '' : 's');
+    }
 
     function setStatus(text, isError = false) {
       statusEl.textContent = text;
@@ -314,12 +329,15 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
 
     function setLoading(show, text = '') {
       loadingOverlay.classList.toggle('hidden', !show);
+      objectSelect.disabled = show;
+      if (show) errorMessage.classList.remove('visible');
       if (text) loadingText.textContent = text;
     }
 
     function showError(message) {
       errorMessage.classList.add('visible');
-      errorText.textContent = message;
+      errorText.textContent = message.replace(/^Error in unknown source: /, '');
+      setStatus('Error', true);
       setLoading(false);
     }
 
@@ -328,7 +346,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
       setLoading(true, 'Initializing webR...');
 
       try {
-        const { WebR } = await import('https://webr.r-wasm.org/latest/webr.mjs');
+        const { WebR } = await import('${WEBR_URL}');
         webR = new WebR();
         await webR.init();
         setStatus('webR ready');
@@ -359,170 +377,100 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
       }
     }
 
-    // Load RDS file
-    async function loadRdsFile(data) {
-      setLoading(true, 'Reading RDS file...');
+    // Read the file into the R environment "env" and show its first object
+    async function loadFile(data, fileType) {
+      setLoading(true, 'Reading file...');
 
       try {
-        // Write file to webR filesystem
-        await webR.FS.writeFile('/tmp/data.rds', data);
+        await webR.FS.writeFile('/tmp/data', data);
+        await webR.evalRVoid(fileType === 'rds'
+          ? 'env <- new.env(); env$object <- readRDS("/tmp/data")'
+          : 'env <- new.env(); load("/tmp/data", envir = env)');
+        await webR.FS.unlink('/tmp/data');
 
-        // Read the RDS file
-        await webR.evalRVoid('data <- readRDS("/tmp/data.rds")');
-
-        // Check if it's a data.frame
-        const isDataFrame = await webR.evalRBoolean('is.data.frame(data)');
-
-        if (!isDataFrame) {
-          // Try to convert to data.frame
-          const canConvert = await webR.evalRBoolean('is.matrix(data) || is.list(data)');
-          if (canConvert) {
-            await webR.evalRVoid('data <- as.data.frame(data)');
-          } else {
-            throw new Error('Object is not a data.frame and cannot be converted');
-          }
+        const names = await (await webR.evalR('ls(env)')).toArray();
+        if (names.length === 0) {
+          throw new Error('No objects found in this file');
         }
 
-        // Get row count
-        const nrow = await webR.evalRNumber('nrow(data)');
-        const ncol = await webR.evalRNumber('ncol(data)');
+        objectSelect.replaceChildren(...names.map((name) => new Option(name, name)));
+        objectSelector.classList.toggle('visible', names.length > 1);
 
-        // Limit rows for large files
-        const maxRows = 100000;
-        if (nrow > maxRows) {
-          await webR.evalRVoid(\`data <- head(data, \${maxRows})\`);
-          setStatus(\`Showing \${maxRows.toLocaleString()} of \${nrow.toLocaleString()} rows\`);
-        } else {
-          setStatus(\`\${nrow.toLocaleString()} rows, \${ncol} columns\`);
-        }
-
-        // Convert to JSON
-        const result = await webR.evalR('data');
-        const jsonData = await result.toD3();
-
-        await displayData(jsonData);
+        await showObject(names[0]);
       } catch (err) {
-        console.error('Load RDS error:', err);
-        showError('Failed to load RDS file: ' + err.message);
+        console.error('Load file error:', err);
+        showError(err.message);
       }
     }
 
-    // Load RData file
-    async function loadRDataFile(data) {
-      setLoading(true, 'Reading RData file...');
+    // Show one object of the R environment in the grid
+    async function showObject(name) {
+      setLoading(true, 'Loading data...');
 
       try {
-        // Write file to webR filesystem
-        await webR.FS.writeFile('/tmp/data.RData', data);
+        await webR.objs.globalEnv.bind('object_name', name);
+        await webR.objs.globalEnv.bind('max_rows', MAX_ROWS);
+        await webR.evalRVoid('prepared <- (' + PREPARE_OBJECT_R + ')(env[[object_name]], max_rows)');
 
-        // Create a new environment and load data into it
-        await webR.evalRVoid('env <- new.env(); load("/tmp/data.RData", envir=env)');
+        const names = await (await webR.evalR('prepared$names')).toArray();
+        const types = await (await webR.evalR('prepared$types')).toArray();
+        const totalRows = await webR.evalRNumber('prepared$total_rows');
+        const shownRows = await webR.evalRNumber('prepared$shown_rows');
 
-        // Get list of objects
-        const objectsResult = await webR.evalR('ls(envir=env)');
-        const objects = await objectsResult.toArray();
-
-        if (objects.length === 0) {
-          throw new Error('No objects found in RData file');
+        const schema = {};
+        const columns = {};
+        for (const [i, column] of names.entries()) {
+          schema[column] = types[i];
+          columns[column] = await (await webR.evalR('prepared$columns[[' + (i + 1) + ']]')).toArray();
         }
+        await webR.evalRVoid('rm(prepared)');
 
-        // Store object names
-        rdataObjects = {};
-        for (const name of objects) {
-          rdataObjects[name] = true;
-        }
+        await displayData(schema, columns, shownRows);
 
-        // Populate object selector
-        objectSelect.innerHTML = '';
-        for (const name of objects) {
-          const option = document.createElement('option');
-          option.value = name;
-          option.textContent = name;
-          objectSelect.appendChild(option);
-        }
-
-        if (objects.length > 1) {
-          objectSelector.classList.add('visible');
-        }
-
-        // Load first object
-        await loadRDataObject(objects[0]);
-      } catch (err) {
-        console.error('Load RData error:', err);
-        showError('Failed to load RData file: ' + err.message);
-      }
-    }
-
-    // Load specific object from RData
-    async function loadRDataObject(objectName) {
-      setLoading(true, \`Loading \${objectName}...\`);
-
-      try {
-        // Check if it's a data.frame
-        const isDataFrame = await webR.evalRBoolean(\`is.data.frame(env[[\${JSON.stringify(objectName)}]])\`);
-
-        if (!isDataFrame) {
-          // Try to convert
-          const canConvert = await webR.evalRBoolean(\`is.matrix(env[[\${JSON.stringify(objectName)}]]) || is.list(env[[\${JSON.stringify(objectName)}]])\`);
-          if (canConvert) {
-            await webR.evalRVoid(\`env[[\${JSON.stringify(objectName)}]] <- as.data.frame(env[[\${JSON.stringify(objectName)}]])\`);
-          } else {
-            showError(\`Object "\${objectName}" is not a data.frame and cannot be converted\`);
-            return;
-          }
-        }
-
-        // Get row count
-        const nrow = await webR.evalRNumber(\`nrow(env[[\${JSON.stringify(objectName)}]])\`);
-        const ncol = await webR.evalRNumber(\`ncol(env[[\${JSON.stringify(objectName)}]])\`);
-
-        // Limit rows
-        const maxRows = 100000;
-        let dataExpr = \`env[[\${JSON.stringify(objectName)}]]\`;
-        if (nrow > maxRows) {
-          dataExpr = \`head(env[[\${JSON.stringify(objectName)}]], \${maxRows})\`;
-          setStatus(\`\${objectName}: \${maxRows.toLocaleString()} of \${nrow.toLocaleString()} rows\`);
-        } else {
-          setStatus(\`\${objectName}: \${nrow.toLocaleString()} rows, \${ncol} columns\`);
-        }
-
-        // Convert to JSON
-        const result = await webR.evalR(dataExpr);
-        const jsonData = await result.toD3();
-
-        await displayData(jsonData);
-      } catch (err) {
-        console.error('Load object error:', err);
-        showError(\`Failed to load object "\${objectName}": \` + err.message);
-      }
-    }
-
-    // Display data in Perspective viewer
-    async function displayData(jsonData) {
-      setLoading(true, 'Rendering data...');
-
-      try {
-        // Clean up previous table
-        if (currentTable) {
-          await currentTable.delete();
-        }
-
-        // Create new table
-        currentTable = await perspectiveWorker.table(jsonData);
-
-        // Load into viewer
-        await viewer.load(currentTable);
-
+        const rows = shownRows < totalRows
+          ? 'first ' + shownRows.toLocaleString() + ' of ' + count(totalRows, 'row')
+          : count(totalRows, 'row');
+        setStatus(rows + ', ' + count(names.length, 'column'));
         setLoading(false);
       } catch (err) {
-        console.error('Display error:', err);
-        showError('Failed to display data: ' + err.message);
+        console.error('Show object error:', err);
+        showError(err.message);
+      }
+    }
+
+    // Load columns into the Perspective viewer. The schema is explicit so that
+    // Perspective never guesses a type from the values.
+    async function displayData(schema, columns, rowCount) {
+      const previousTable = currentTable;
+
+      currentTable = await perspectiveWorker.table(schema);
+      if (rowCount > 0) await currentTable.update(columns);
+      await viewer.load(currentTable);
+
+      // Perspective shows 2 decimals by default, which turns 0.0004 into 0.00.
+      // Like R: 7 significant digits, but never round the integer part.
+      const columnsConfig = {};
+      for (const [column, type] of Object.entries(schema)) {
+        if (type === 'float') {
+          columnsConfig[column] = {
+            number_format: {
+              maximumFractionDigits: 0,
+              maximumSignificantDigits: 7,
+              roundingPriority: 'morePrecision',
+            },
+          };
+        }
+      }
+      await viewer.restore({ columns_config: columnsConfig });
+
+      if (previousTable) {
+        await previousTable.delete();
       }
     }
 
     // Handle object selection change
     objectSelect.addEventListener('change', () => {
-      loadRDataObject(objectSelect.value);
+      showObject(objectSelect.value);
     });
 
     // Handle messages from extension
@@ -539,11 +487,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
           bytes[i] = binary.charCodeAt(i);
         }
 
-        if (message.fileType === 'rds') {
-          await loadRdsFile(bytes);
-        } else {
-          await loadRDataFile(bytes);
-        }
+        await loadFile(bytes, message.fileType);
       }
     });
 
@@ -563,6 +507,11 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
 </body>
 </html>`;
   }
+}
+
+/** Serializes a string as a JS literal that is safe inside a <script> tag. */
+function toScriptLiteral(value: string): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
 function getNonce(): string {
