@@ -411,7 +411,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
         }
         await webR.evalRVoid('rm(prepared)');
 
-        await displayData(schema, columns, shownRows);
+        await displayData(names, schema, columns, shownRows);
 
         const rows = shownRows < totalRows
           ? 'first ' + shownRows.toLocaleString() + ' of ' + count(totalRows, 'row')
@@ -426,7 +426,7 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
 
     // Load columns into the Perspective viewer. The schema is explicit so that
     // Perspective never guesses a type from the values.
-    async function displayData(schema, columns, rowCount) {
+    async function displayData(names, schema, columns, rowCount) {
       const previousTable = currentTable;
 
       currentTable = await perspectiveWorker.table(schema);
@@ -447,7 +447,8 @@ export class RDataEditorProvider implements vscode.CustomReadonlyEditorProvider<
           };
         }
       }
-      await viewer.restore({ columns_config: columnsConfig });
+      // JavaScript moves names such as "2024" to the front of an object.
+      await viewer.restore({ columns: names, columns_config: columnsConfig });
 
       if (previousTable) {
         await previousTable.delete();

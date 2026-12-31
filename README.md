@@ -30,7 +30,7 @@ Open R data files (`.rds`, `.RData`, `.rda`) as interactive tables in VS Code. N
 
 - Data frames (displayed as interactive grid)
 - Tibbles, data.tables and other data frame subclasses
-- Matrices, and lists of equal-length columns (converted to a data frame)
+- Matrices, contingency tables, and lists of equal-length columns
 
 For `.RData` and `.rda` files with multiple objects, use the dropdown in the toolbar to switch between them.
 
@@ -39,6 +39,7 @@ For `.RData` and `.rda` files with multiple objects, use the dropdown in the too
 - Only the first 100,000 rows are shown
 - Vectors, models and lists that do not form a table cannot be displayed yet
 - `NA`, `NaN` and infinite numbers all appear as `-`
+- Columns of a type defined by a package may show what is stored instead of what the package prints, such as the codes of `haven` labels
 - Opening a file may take a few seconds while webR initializes
 
 ## Requirements
