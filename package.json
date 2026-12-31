@@ -1,8 +1,8 @@
 {
   "name": "rdata-viewer",
   "displayName": "RData Viewer",
-  "description": "View .rds and .RData files using webR and Perspective.js",
-  "version": "0.1.0",
+  "description": "Open R data files (.rds, .RData, .rda) as interactive tables. No R installation required.",
+  "version": "0.1.1",
   "publisher": "Thomas-Fernandes",
   "icon": "icon.png",
   "repository": {
@@ -16,6 +16,18 @@
   "categories": [
     "Data Science",
     "Visualization"
+  ],
+  "keywords": [
+    "r",
+    "rstats",
+    "rds",
+    "rdata",
+    "rda",
+    "readrds",
+    "data frame",
+    "data viewer",
+    "dataset",
+    "table"
   ],
   "activationEvents": [],
   "main": "./dist/extension.js",
@@ -31,14 +43,14 @@
       "editor/title": [
         {
           "command": "rdataViewer.openWithViewer",
-          "when": "resourceExtname =~ /\\.(rds|RDS|Rds|RData|RDATA|rdata|Rdata)$/",
+          "when": "resourceExtname =~ /^\\.(rds|rdata|rda)$/i",
           "group": "navigation"
         }
       ],
       "explorer/context": [
         {
           "command": "rdataViewer.openWithViewer",
-          "when": "resourceExtname =~ /\\.(rds|RDS|Rds|RData|RDATA|rdata|Rdata)$/",
+          "when": "resourceExtname =~ /^\\.(rds|rdata|rda)$/i",
           "group": "navigation"
         }
       ]
@@ -50,12 +62,6 @@
         "selector": [
           {
             "filenamePattern": "*.rds"
-          },
-          {
-            "filenamePattern": "*.RDS"
-          },
-          {
-            "filenamePattern": "*.Rds"
           }
         ],
         "priority": "default"
@@ -65,16 +71,10 @@
         "displayName": "RData Viewer",
         "selector": [
           {
-            "filenamePattern": "*.RData"
-          },
-          {
-            "filenamePattern": "*.RDATA"
-          },
-          {
             "filenamePattern": "*.rdata"
           },
           {
-            "filenamePattern": "*.Rdata"
+            "filenamePattern": "*.rda"
           }
         ],
         "priority": "default"

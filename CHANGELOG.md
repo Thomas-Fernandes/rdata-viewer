@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - Unreleased
+
+### Fixed
+
+- No more "There are multiple default editors available" warning when opening a file
+- Factors show their labels instead of their internal integer codes
+- `Date` and `POSIXct` columns show dates instead of numbers of days or seconds
+- `integer64` columns show their actual values
+- Row names are displayed
+- Numbers are no longer rounded to 2 decimals (`0.0004` was shown as `0.00`)
+- Matrix and data frame columns are split into one column each
+- Data frames without rows open as an empty table
+- Switching to an object that cannot be displayed no longer leaves the previous object's data on screen, and the error goes away when switching back
+
+### Added
+
+- Support for `.rda` files
+
+### Changed
+
+- webR is pinned to 0.6.1 instead of following the latest release
+
 ## [0.1.0] - 2026-01-16
 
 ### Added
