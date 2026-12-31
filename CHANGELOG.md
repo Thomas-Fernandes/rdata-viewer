@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1](https://github.com/Thomas-Fernandes/rdata-viewer/compare/v0.1.0...v0.1.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* never show values that are not in the file ([e75f475](https://github.com/Thomas-Fernandes/rdata-viewer/commit/e75f4758d4c9ee50fc1db41105e863cfa5ffe811))
+* show R values instead of internal codes ([8de8ec8](https://github.com/Thomas-Fernandes/rdata-viewer/commit/8de8ec81faf5130fd296f2b8f02b9f0f96119552))
+
 ### 0.1.1 in detail
 
 #### Fixed
