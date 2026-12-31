@@ -1,4 +1,5 @@
-/* Looks at variables without running promises, which R code cannot do. */
+/* What R code cannot do: look at variables without running promises, and make a
+   weak reference. */
 
 #define ENABLE_LEGACY_NONAPI /* recent versions hide these functions */
 #include <Rinternals.h>
@@ -42,4 +43,8 @@ SEXP describe_dots(SEXP dots) {
   Rf_setAttrib(out, R_NamesSymbol, names);
   UNPROTECT(2);
   return out;
+}
+
+SEXP weak_reference(void) {
+  return R_MakeWeakRef(R_NilValue, R_NilValue, R_NilValue, FALSE);
 }

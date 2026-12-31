@@ -17,7 +17,7 @@ This needs Docker only. The first run also needs the network, to install R packa
 | `expected/` | The JSON. Versions share one when they agree. Otherwise it is named after the first version that gives that answer: `matrix.r-3.6.json`, `matrix.r-4.4.json` |
 | `hostile/` | Damaged or abusive files. In the manifest, `r` is what R does: `opens`, or its error |
 
-For a hostile file that R opens, `expected` is what R sees, or `null` when that would be too large or too deep. Refusing a hostile file is fine. Crashing, or showing other values, is not.
+For a hostile file that R opens, `expected` is what R sees, or `null` when that would be too large or too deep. A reader must never crash on them or show other values. Refusing one that R opens needs a reason, which is in the test of the reader.
 
 ## JSON format
 
@@ -34,7 +34,7 @@ A node always has a `type`, the result of `typeof()`. It may also have:
 
 | `type` | Fields |
 |---|---|
-| `NULL`, `S4`, `object`, `externalptr` | None |
+| `NULL`, `S4`, `object`, `externalptr`, `weakref` | None |
 | `logical` | `length`, `values`: `true`, `false` or `null` for `NA` |
 | `integer` | `length`, `values`: numbers, or `null` for `NA` |
 | `double` | `length`, `values`: strings, see below |
@@ -43,7 +43,7 @@ A node always has a `type`, the result of `typeof()`. It may also have:
 | `raw` | `length`, `values`: one string, two hexadecimal digits per byte |
 | `list`, `expression` | `length`, `values`: nodes |
 | `pairlist`, `language`, `...` | `values`: nodes. `tags`: their names, `null` where there is none |
-| `symbol` | `name`, empty for a missing argument |
+| `symbol` | `name`: a string, see below, empty for a missing argument |
 | `closure` | `formals`, `body`, `environment`: nodes. A compiled function has the same form |
 | `builtin`, `special` | `name` |
 | `promise` | See below |
@@ -53,7 +53,7 @@ A node always has a `type`, the result of `typeof()`. It may also have:
 
 **64-bit integers** are doubles of class `integer64`. They have `integer64` instead of `values`: decimal strings, or `null` for `NA`.
 
-**Strings** that are ASCII or valid UTF-8 marked as such are plain JSON strings. Others are `{"encoding", "bytes", "text"}`: the encoding is the one R reports, the bytes are hexadecimal, and `text` is absent when R cannot convert them. R reads `latin1` as Windows-1252, so the byte `80` is `€`. In a version 3 file, text without a mark is in the encoding named by the header, and R converts it: `strings-latin1-session-v3` gives plain strings. A version 2 file does not name it, so R reports `unknown`.
+**Strings** that are ASCII or valid UTF-8 marked as such are plain JSON strings. Others are `{"encoding", "bytes", "text"}`: the encoding is the one R reports, the bytes are hexadecimal, and `text` is absent when R cannot convert them. R reads `latin1` as Windows-1252, so the byte `80` is `€`. In a version 3 file, text without a mark is in the encoding named by the header, and R converts it: `strings-latin1-session-v3` gives plain strings. A version 2 file does not name it, so R reports `unknown`. All this is true of names as well.
 
 **Row names** are kept as stored: `[null, -3]` means automatic names from 1 to 3.
 
@@ -70,5 +70,5 @@ The files in `large/` have a shorter JSON: for each vector, its `length`, its `f
 ## Good to know
 
 - Decimal ASCII files keep 16 significant digits, so R itself reads back slightly different doubles, and other numbers for `integer64`. The JSON holds what R reads back.
-- A lazy string (`altrep-strings-from-*`) is stored as the number it comes from. The reader has to write it as R does, with up to 15 significant digits and the `scipen` option that is in the file.
+- A lazy string (`altrep-strings-from-*`) is stored as the number it comes from. The reader has to write it as R does, with up to 15 significant digits and the `scipen` option that is in the file. For the few numbers of `altrep-strings-from-doubles-doubtful`, the 15th digit depends on how R computes it: a reader can say that it does not know the text.
 - `class` is `matrix` before R 4.0, and `matrix`, `array` since.

@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": "b",
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [2]}
+  },
+  {
+   "name": {"encoding":"unknown","bytes":"61e9"},
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [3]}
+  }
+ ]
+}

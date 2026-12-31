@@ -42,9 +42,9 @@ for (package in packages) {
   }
 }
 
-source <- file.path(tempdir(), "promises.c")
-file.copy("R/promises.c", source)
-library <- file.path(dirname(library_dir), "promises.so")
+source <- file.path(tempdir(), "internals.c")
+file.copy("R/internals.c", source)
+library <- file.path(dirname(library_dir), "internals.so")
 if (system2(file.path(R.home("bin"), "R"), c("CMD", "SHLIB", "-o", library, source)) != 0) {
-  stop("promises.c could not be compiled", call. = FALSE)
+  stop("internals.c could not be compiled", call. = FALSE)
 }

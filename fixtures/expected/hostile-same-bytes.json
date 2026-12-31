@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": "茅",
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [1]}
+  },
+  {
+   "name": "é",
+   "class": ["integer"],
+   "dim": null,
+   "length": 1,
+   "value": {"type": "integer", "length": 1, "values": [2]}
+  }
+ ]
+}

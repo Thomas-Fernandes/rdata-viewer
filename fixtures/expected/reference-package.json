@@ -1,0 +1,27 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "list",
+    "length": 4,
+    "values": [
+     {"type": "environment", "special": "package:stats"},
+     {
+      "type": "environment",
+      "id": 1,
+      "enclosure": {"type": "environment", "special": "empty"},
+      "variables": [
+       {"name": "value", "value": {"type": "integer", "length": 1, "values": [1]}}
+      ]
+     },
+     {"type": "environment", "special": "package:stats"},
+     {"type": "environment", "ref": 1}
+    ]
+   }
+  }
+ ]
+}

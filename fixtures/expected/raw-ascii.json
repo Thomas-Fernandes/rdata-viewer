@@ -1,0 +1,11 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["raw"],
+   "dim": null,
+   "length": 3,
+   "value": {"type": "raw", "length": 3, "values": "000aff"}
+  }
+ ]
+}

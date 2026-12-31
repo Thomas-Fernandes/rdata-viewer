@@ -1,0 +1,6 @@
+# Objects inside each other use the stack, and WebAssembly gives 1 MB by default.
+[target.'cfg(target_arch = "wasm32")']
+rustflags = ["-Clink-arg=-zstack-size=4194304"]
+
+[target.wasm32-wasip1]
+runner = "node tests/wasi.mjs"

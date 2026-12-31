@@ -22,6 +22,9 @@ case "$#:${1:-}" in
 esac
 
 main_version=r-4.6
+sessions="latin1 en_US ISO-8859-1
+cp1251 ru_RU CP1251
+gbk zh_CN GBK"
 labels=$(cut -f1 versions.tsv)
 
 # r <version> <command>... runs a command in a throwaway container.
@@ -64,17 +67,18 @@ install() {
 write() {
   mkdir -p "$stage/files/$1" "$stage/json/$1"
   r "$1" Rscript R/write.R "$stage/files/$1" "$stage/index/$1.tsv"
-  r "$1" bash -c '
-    localedef -f ISO-8859-1 -i en_US /tmp/en_US.ISO-8859-1 &&
-    LOCPATH=/tmp LC_ALL=en_US.ISO-8859-1 Rscript R/write.R "$@"
-  ' bash "$stage/files/$1" "$stage/index/$1-latin1.tsv"
-  r "$1" Rscript R/export.R "$stage/files/$1" "$stage/json/$1" \
-    "$stage/index/$1.tsv" "$stage/index/$1-latin1.tsv"
+  # shellcheck disable=SC2016
+  r "$1" bash -ec '
+    while read -r session language charset; do
+      localedef -f "$charset" -i "$language" "/tmp/$language.$charset"
+      LOCPATH=/tmp LC_ALL=$language.$charset Rscript R/write.R "$1" "$2-$session.tsv" "$session"
+    done <<<"$3"
+  ' bash "$stage/files/$1" "$stage/index/$1" "$sessions"
+  r "$1" Rscript R/export.R "$stage/files/$1" "$stage/json/$1" "$stage/index/$1"*.tsv
 }
 
 check() {
-  r "$1" Rscript R/check.R "$stage/files/$1" "$stage/json/$1" \
-    "$stage/index/$1.tsv" "$stage/index/$1-latin1.tsv"
+  r "$1" Rscript R/check.R "$stage/files/$1" "$stage/json/$1" "$stage/index/$1"*.tsv
 }
 
 for label in $labels; do mkdir -p ".cache/$label"; done

@@ -1,7 +1,7 @@
 # Turns R objects into the JSON described in README.md. It uses no package, so
 # that the same code runs in every version.
 
-source("R/promises.R")
+source("R/internals.R")
 
 NULL_SLOT <- as.name("\001NULL\001") # how R stores a slot that holds NULL
 
@@ -144,7 +144,8 @@ new_exporter <- function() {
   attributes_to_json <- function(values, pad) {
     if (length(values) == 0) return("")
     # R gives no meaning to their order, and it changes between versions.
-    values <- values[order(names(values), method = "radix")]
+    bytes <- vapply(names(values), function(name) hex(charToRaw(name)), "")
+    values <- values[order(bytes, method = "radix")]
     items <- vapply(seq_along(values), function(i) {
       value <- values[[i]]
       if (identical(value, NULL_SLOT)) value <- NULL
@@ -242,7 +243,8 @@ new_exporter <- function() {
       },
       S4 = ,
       object = ,
-      externalptr = NULL,
+      externalptr = ,
+      weakref = NULL,
       stop("No JSON form for an object of type ", type, call. = FALSE)
     )
     object(fields[fields != ""], pad)

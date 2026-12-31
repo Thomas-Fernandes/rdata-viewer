@@ -2,7 +2,7 @@
 # that is not ours, and compares it with the object R reads from the fixture.
 # Usage: Rscript check.R <folder of the fixtures> <folder of the JSON> <index file>...
 
-source("R/to-json.R") # for NULL_SLOT, is_empty_symbol and the promises
+source("R/to-json.R") # for NULL_SLOT, is_empty_symbol and the internals
 source("R/read.R")
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -113,7 +113,8 @@ new_builder <- function() {
     s4 <- isTRUE(json$s4)
     if (json$type == "environment") return(build_environment(json))
     if (json$type == "symbol") {
-      return(if (json$name == "") quote(expr = ) else as.name(to_string(json$name)))
+      name <- to_string(json$name)
+      return(if (name == "") quote(expr = ) else as.name(name))
     }
     # Same order as in the JSON: an environment is described where it first appears.
     values <- build_attributes(json$attributes, s4)
@@ -144,7 +145,8 @@ new_builder <- function() {
       },
       builtin = ,
       special = get(json$name, baseenv()),
-      externalptr = methods::new("externalptr"),
+      externalptr = empty_pointer(),
+      weakref = weak_reference(),
       S4 = ,
       object = {
         x <- getClass("numeric") # any S4 object, emptied
@@ -224,7 +226,8 @@ new_comparer <- function() {
         same(formals(a), formals(b)) && same(body(a), body(b)) &&
           same(environment(a), environment(b))
       ),
-      externalptr = return(TRUE),
+      externalptr = ,
+      weakref = return(TRUE),
       S4 = ,
       object = return(TRUE) # nothing but attributes
     )

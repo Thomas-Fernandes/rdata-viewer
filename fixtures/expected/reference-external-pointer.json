@@ -1,0 +1,73 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "list",
+    "length": 4,
+    "values": [
+     {
+      "type": "list",
+      "length": 2,
+      "values": [
+       {"type": "externalptr"},
+       {
+        "type": "externalptr",
+        "s4": true,
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["handle"]}},
+         {
+          "name": "note",
+          "value": {
+           "type": "list",
+           "length": 1,
+           "values": [
+            {"type": "character", "length": 1, "values": ["described"]}
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "environment",
+      "id": 1,
+      "enclosure": {"type": "environment", "special": "empty"},
+      "variables": [
+       {"name": "value", "value": {"type": "integer", "length": 1, "values": [1]}}
+      ]
+     },
+     {
+      "type": "list",
+      "length": 2,
+      "values": [
+       {"type": "externalptr"},
+       {
+        "type": "externalptr",
+        "s4": true,
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["handle"]}},
+         {
+          "name": "note",
+          "value": {
+           "type": "list",
+           "length": 1,
+           "values": [
+            {"type": "character", "length": 1, "values": ["described"]}
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {"type": "environment", "ref": 1}
+    ]
+   }
+  }
+ ]
+}

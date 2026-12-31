@@ -1,5 +1,5 @@
 # Writes the fixtures of the running R version, and an index of what was written.
-# Usage: Rscript write.R <output folder> <index file>
+# Usage: Rscript write.R <output folder> <index file> [<session>]
 
 args <- commandArgs(trailingOnly = TRUE)
 output <- args[1]
@@ -25,13 +25,23 @@ write_index <- function() {
   )
 }
 
-if (l10n_info()[["Latin-1"]]) {
-  # In a latin1 session, a string without a known encoding is latin1. Version 3
-  # files name the encoding of the session, version 2 files do not.
-  text <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xe9)))
-  for (version in 2:3) {
-    case <- paste0("strings-latin1-session-v", version)
-    saveRDS(text, record(paste0(case, ".rds"), case, version, "xdr", "gzip"), version = version)
+# In a session that is not in UTF-8, text without a mark is in the encoding of the
+# session. Version 3 files name this encoding, version 2 files do not.
+sessions <- list(
+  latin1 = c(0x63, 0x61, 0x66, 0xe9), cp1251 = c(0xe2, 0xe5, 0xf1),
+  gbk = c(0xc3, 0xa9) # one Chinese character, but also valid UTF-8
+)
+if (length(args) == 3) {
+  text <- rawToChar(as.raw(sessions[[args[3]]]))
+  stopifnot(!l10n_info()[["UTF-8"]], l10n_info()[["MBCS"]] == (args[3] == "gbk"))
+  named <- structure(list(as.name(text)), names = text)
+  attr(named, text) <- pairlist(1L)
+  names(attr(named, text)) <- text
+  objects <- list(strings = text, names = named)
+  for (name in names(objects)) for (version in 2:3) {
+    case <- paste0(name, "-", args[3], "-session-v", version)
+    path <- record(paste0(case, ".rds"), case, version, "xdr", "gzip")
+    saveRDS(objects[[name]], path, version = version)
   }
   write_index()
   quit()
@@ -113,6 +123,10 @@ if ("integer64" %in% names(cases)) {
   path <- record("integer64-ascii.rds", "integer64-ascii", 3, "ascii", "none", "bit64")
   saveRDS(cases[["integer64"]]$object, path, ascii = TRUE, compress = FALSE, version = 3)
 }
+
+saveRDS(as.raw(c(0, 10, 255)), ascii = TRUE, compress = FALSE, version = 3, file = record(
+  "raw-ascii.rds", "raw-ascii", 3, "ascii", "none"
+))
 
 save(list = character(), file = record("rdata-empty.RData", "rdata-empty", 3, "xdr", "gzip"))
 

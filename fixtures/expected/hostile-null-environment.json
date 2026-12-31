@@ -1,0 +1,34 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "list",
+    "length": 3,
+    "values": [
+     {
+      "type": "closure",
+      "formals": {"type": "NULL"},
+      "body": {"type": "NULL"},
+      "environment": {"type": "environment", "special": "base"}
+     },
+     {
+      "type": "closure",
+      "formals": {"type": "NULL"},
+      "body": {"type": "NULL"},
+      "environment": {"type": "environment", "special": "base"}
+     },
+     {
+      "type": "environment",
+      "id": 1,
+      "enclosure": {"type": "environment", "special": "empty"},
+      "variables": []
+     }
+    ]
+   }
+  }
+ ]
+}

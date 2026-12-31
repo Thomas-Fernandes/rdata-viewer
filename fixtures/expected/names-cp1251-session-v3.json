@@ -1,0 +1,30 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "names", "value": {"type": "character", "length": 1, "values": ["вес"]}},
+     {
+      "name": "вес",
+      "value": {
+       "type": "pairlist",
+       "tags": ["вес"],
+       "values": [
+        {"type": "integer", "length": 1, "values": [1]}
+       ]
+      }
+     }
+    ],
+    "length": 1,
+    "values": [
+     {"type": "symbol", "name": "вес"}
+    ]
+   }
+  }
+ ]
+}

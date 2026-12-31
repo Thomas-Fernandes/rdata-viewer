@@ -1,0 +1,19 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "list",
+    "length": 3,
+    "values": [
+     {"type": "externalptr"},
+     {"type": "symbol", "name": "b"},
+     {"type": "symbol", "name": "b"}
+    ]
+   }
+  }
+ ]
+}
