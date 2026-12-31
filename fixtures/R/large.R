@@ -12,7 +12,7 @@ md5 <- function(x) {
   if (is.character(x)) {
     writeLines(x, connection, sep = "\n", useBytes = TRUE)
   } else {
-    writeBin(as.vector(x), connection, endian = "little")
+    writeBin(as.vector(unclass(x)), connection, endian = "little")
   }
   close(connection)
   unname(tools::md5sum(path))
