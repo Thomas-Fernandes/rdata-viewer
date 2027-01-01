@@ -428,7 +428,7 @@ export function testFile(name: BrowserName): void {
 
     await show(tab, 'cut.rds', fixture('hostile/truncated-gzip.rds'));
     expect(await tab.locator('.message').innerText()).toMatch(
-      /^This file is incomplete\s+It ends after 4,039 bytes\. Download it or save it again\./
+      /^This file is incomplete\s+It ends after 4,216 bytes\. Download it or save it again\./
     );
     await tab.getByRole('button', { name: 'Try Again' }).click();
     expect(await tab.evaluate(() => page.calls)).toEqual(['read', 'openWith', 'read', 'read']);

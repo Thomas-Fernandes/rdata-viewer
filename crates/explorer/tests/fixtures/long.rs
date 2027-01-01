@@ -1,4 +1,5 @@
-//! Long vectors stay in the file until somebody looks at them.
+//! Long vectors that a screen starts with are kept while the file is read. The
+//! others stay in the file until somebody looks at them.
 
 use std::cell::Cell;
 use std::io::Cursor;
@@ -11,8 +12,8 @@ use crate::written::{self, doubles, frame, integers, list, logicals, strings, wi
 
 const ROWS: u64 = 30_000;
 
-/// A data frame: numbers, strings, and a factor whose levels are also many.
-fn file() -> Vec<u8> {
+/// Numbers, strings, and a factor whose levels are also many.
+fn columns() -> [String; 3] {
     let count = ROWS as i32;
     // The last one is the only one that needs decimals.
     let numbers = (0..count).map(|i| if i + 1 < count { i.into() } else { 0.125 });
@@ -20,12 +21,11 @@ fn file() -> Vec<u8> {
         ("levels", strings((0..count).map(|i| format!("level{i}")))),
         ("class", strings(["factor"])),
     ];
-    let columns = [
+    [
         doubles(numbers),
         strings((0..count).map(|i| format!("name{i}"))),
         with(&integers((0..count).map(|i| count - i)), attributes),
-    ];
-    written::file(&frame(count, columns))
+    ]
 }
 
 fn open(file: Vec<u8>) -> (Explorer, Rc<Cell<u32>>) {
@@ -46,58 +46,69 @@ fn texts(row: &Row) -> Vec<&str> {
 }
 
 #[test]
-fn a_window_reads_the_file_once() {
-    let (explorer, count) = open(file());
+fn the_file_is_read_once() {
+    let (explorer, count) = open(written::file(&frame(ROWS as i32, columns())));
     let path = Path::default();
     explorer.columns(&path, 0..3).expect("headers");
     let rows = |rows, columns| explorer.rows(&path, rows, columns).expect("rows");
     let first = rows(0..2, 0..2);
     assert_eq!(texts(&first[0]), ["1", "0.000", "name0"]);
-    assert_eq!(count.get(), 2, "once to open, once for two columns");
     let last = rows(ROWS - 1..ROWS + 10, 0..2);
     assert_eq!(last.len(), 1);
     assert_eq!(texts(&last[0]), ["30000", "0.125", "name29999"]);
-    assert_eq!(count.get(), 2, "the columns were kept");
     assert_eq!(texts(&rows(7..8, 2..9)[0]), ["8", "level29992"]);
-    assert_eq!(count.get(), 3, "a factor comes with its levels");
+    assert_eq!(count.get(), 1);
+
+    let (explorer, count) = open(written::file(&numbers()));
+    let rows = explorer.rows(&path, 5..6, 0..1).expect("rows");
+    assert_eq!((texts(&rows[0]), count.get()), (vec!["[6]", "5"], 1));
+
+    let lists = list(vec!["254\n".into(); ROWS as usize]);
+    let (explorer, count) = open(written::file(&frame(ROWS as i32, [lists, numbers()])));
+    let rows = explorer.rows(&path, 5..6, 0..2).expect("rows");
+    assert_eq!((texts(&rows[0]), count.get()), (vec!["6", "NULL", "5"], 1));
+}
+
+#[test]
+fn a_window_in_a_list_reads_the_file_once() {
+    let (explorer, count) = open(written::file(&list([numbers()])));
+    let path = "0".parse().expect("a path");
+    for row in [0, ROWS - 1] {
+        let rows = explorer.rows(&path, row..row + 1, 0..1).expect("rows");
+        assert_eq!(texts(&rows[0])[1], row.to_string());
+        assert_eq!(count.get(), 2, "once to open, once for the vector");
+    }
 }
 
 #[test]
 fn what_a_class_needs_is_read_together() {
-    let count = ROWS as i32;
-    let values = || doubles((0..count).map(f64::from));
+    let rows = ROWS as i32;
+    let values = || doubles((0..rows).map(f64::from));
     let labels = with(
         &values(),
-        [("names", strings((0..count).map(|i| format!("label{i}"))))],
+        [("names", strings((0..rows).map(|i| format!("label{i}"))))],
     );
     let class = strings(["haven_labelled"]);
     let labelled = with(&values(), [("labels", labels), ("class", class)]);
+    let (explorer, count) = open(written::file(&list([labelled.clone()])));
+    let path = "0".parse().expect("a path");
+    let window = explorer.rows(&path, 1..2, 0..1).expect("rows");
+    assert_eq!(texts(&window[0]), ["[2]", "1 [label1]"]);
+    assert_eq!(count.get(), 2, "once to open, once for the window");
     let fields = ["sec", "min", "hour", "mday", "mon", "year"];
     let times = with(
         &list(fields.map(|_| values())),
         [("names", strings(fields)), ("class", strings(["POSIXlt"]))],
     );
-    let (explorer, count) = open(written::file(&frame(count, [labelled, times])));
-    let path = Path::default();
-    let rows = explorer.rows(&path, 1..2, 0..2).expect("rows");
+    let (explorer, count) = open(written::file(&frame(rows, [labelled, times])));
+    let rows = explorer.rows(&Path::default(), 1..2, 0..2).expect("rows");
     assert_eq!(texts(&rows[0]), ["2", "1 [label1]", "1901-02-01 01:01:01"]);
-    assert_eq!(count.get(), 2, "once to open, once for the window");
-}
-
-/// The place of an object in memory says which values are its own.
-#[test]
-fn values_are_still_there_after_a_move() {
-    let (explorer, count) = open(written::file(&numbers()));
-    let rows = |explorer: &Explorer| explorer.rows(&Path::default(), 5..6, 0..1);
-    rows(&explorer).expect("rows");
-    let moved = Box::new(explorer);
-    assert_eq!(texts(&rows(&moved).expect("rows")[0]), ["[6]", "5"]);
-    assert_eq!(count.get(), 2);
+    assert_eq!(count.get(), 1);
 }
 
 #[test]
 fn the_tree_does_not_read_long_vectors() {
-    let (explorer, count) = open(file());
+    let (explorer, count) = open(written::file(&list(columns())));
     let columns = explorer.children(&Path::default(), 0..10).expect("columns");
     assert_eq!(columns[0].preview.text, "0, 1, 2, 3, 4, 5, 6, 7, 8, 9");
     assert_eq!(columns[0].preview.state, State::Cut);

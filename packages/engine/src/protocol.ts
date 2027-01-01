@@ -3,7 +3,8 @@ import type { Answer, Questions } from './contract';
 /** The first message. The worker answers it like a question. */
 export interface Start {
   module: WebAssembly.Module;
-  file: Uint8Array;
+  /** All of its buffer, which is emptied once the module has read everything. */
+  file: Uint8Array<ArrayBuffer>;
   zone: string;
 }
 

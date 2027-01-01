@@ -42,7 +42,7 @@ impl Memory {
         // A vector that grows gives its first place back.
         let overhead = if v.capacity() == 0 { OVERHEAD } else { 0 };
         self.take(bytes.saturating_add(overhead))?;
-        v.try_reserve_exact(more).map_err(|_| Error::TooLarge)
+        v.try_reserve_exact(more).map_err(|_| Error::OutOfMemory)
     }
 
     /// Makes room for at least one more element, when nobody knows how many

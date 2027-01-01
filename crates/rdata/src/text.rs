@@ -181,8 +181,11 @@ impl Strings {
         self.blocks.is_empty()
     }
 
+    /// Bytes that each string takes besides its text.
+    pub(crate) const EACH: usize = size_of::<usize>() + size_of::<Option<TextEncoding>>();
+
     /// Bytes of memory that the strings use, or a little less.
-    pub fn size(&self) -> usize {
+    pub(crate) fn size(&self) -> usize {
         let size = |block: &Block| {
             size_of_val(block.bytes.as_slice())
                 + size_of_val(block.ends.as_slice())
@@ -193,6 +196,12 @@ impl Strings {
 
     /// `None` for `NA`, and past the end.
     pub fn get(&self, i: usize) -> Option<Text<'_>> {
+        let (encoding, bytes) = self.stored(i)?;
+        Some(Text::new(encoding, bytes))
+    }
+
+    /// The same, as it is in the file.
+    fn stored(&self, i: usize) -> Option<(TextEncoding, &[u8])> {
         let block = self.blocks.get(i / BLOCK)?;
         let i = i % BLOCK;
         let encoding = (*block.encodings.get(i)?)?;
@@ -201,7 +210,16 @@ impl Strings {
             None => 0,
         };
         let bytes = block.bytes.get(start..*block.ends.get(i)?)?;
-        Some(Text::new(encoding, bytes))
+        Some((encoding, bytes))
+    }
+
+    /// A copy of the first `n` strings.
+    pub(crate) fn first(&self, n: usize, memory: &mut Memory) -> Result<Self> {
+        let mut first = Strings::default();
+        for i in 0..n.min(self.len()) {
+            first.push(self.stored(i), memory)?;
+        }
+        Ok(first)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = Option<Text<'_>>> {

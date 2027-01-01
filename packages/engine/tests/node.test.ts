@@ -22,6 +22,21 @@ test('a long table takes little more than its values', () => {
   expect(memory.buffer.byteLength).toBeLessThan(1.5 * 12 * rows);
 });
 
+test('a file that was read in full is forgotten', () => {
+  const answer = serve();
+  const file = longTable(20_000);
+  answer({ module, file, zone: 'UTC' });
+  expect(file.buffer.byteLength).toBe(0);
+  const row = answer({ name: 'rows', args: ['', 19_999, 20_000, 0, 2] });
+  expect(row).toMatchObject({ value: [{ cells: [{ text: '20000' }, { text: '10000.0' }] }] });
+});
+
+test('a file opens in a browser that cannot free it', () => {
+  const file = longTable(20_000);
+  Object.defineProperty(file.buffer, 'transfer', { value: undefined });
+  expect(serve()({ module, file, zone: 'UTC' })).toMatchObject({ ok: true });
+});
+
 test('a text that is too long for JavaScript does not stop the module', () => {
   const answer = serve();
   answer({ module, file: valid('data-frame.rds'), zone: 'UTC' });

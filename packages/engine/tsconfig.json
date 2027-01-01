@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "lib": ["ES2022", "DOM"], "types": [] },
+  "compilerOptions": { "lib": ["ES2022", "ES2024.ArrayBuffer", "DOM"], "types": [] },
   "include": ["src"]
 }

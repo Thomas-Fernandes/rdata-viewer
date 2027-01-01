@@ -14,7 +14,7 @@ const ROWS: u32 = 3_000_000;
 #[test]
 fn peak_is_at_most_one_and_a_half_times_the_values() {
     let start = memory();
-    let document = rdata::read(table(), 1000).expect("the table without its columns");
+    let document = rdata::read(|| Ok(table()), 1000, 0).expect("the table without its columns");
     drop(document);
     let used = memory() - start;
     assert!(used < 1 << 20, "{used} bytes to skip the columns");
@@ -22,7 +22,7 @@ fn peak_is_at_most_one_and_a_half_times_the_values() {
     let texts: usize = (0..ROWS).map(|row| text(row).len()).sum();
     // For each row: an integer, a double, a string and where it ends.
     let values = (4 + 8 + 4) * ROWS as usize + texts;
-    let document = rdata::read(table(), u64::MAX).expect("the table");
+    let document = rdata::read(|| Ok(table()), u64::MAX, 0).expect("the table");
     let peak = memory() as f64 / values as f64;
     drop(document);
     println!("peak: {peak:.2} times the values");
