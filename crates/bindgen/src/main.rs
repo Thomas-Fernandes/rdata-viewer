@@ -1,13 +1,14 @@
 //! Writes the JavaScript around a module, and the types of its answers:
 //! bindgen <module.wasm> <folder>
 
+use std::collections::BTreeMap;
 use std::env;
 use std::error::Error;
 use std::fs;
 use std::path::Path;
 
-use explorer::{Code, Column, Element, Kind, Origin, Role, Row, Shown, State, Table};
-use ts_rs::{Config, TS};
+use explorer::{Code, Column, Element, Kind, Row, Table};
+use ts_rs::{Config, TS, TypeVisitor};
 use wasm_bindgen_cli_support::Bindgen;
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -26,26 +27,33 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// A type that is not in this list is an error when TypeScript reads the others.
+/// What the module answers, and all that these types hold.
 fn answers() -> String {
-    let types = [
-        declare::<explorer::Path>(),
-        declare::<Shown>(),
-        declare::<State>(),
-        declare::<Element>(),
-        declare::<Role>(),
-        declare::<Table>(),
-        declare::<Column>(),
-        declare::<Row>(),
-        declare::<Code>(),
-        declare::<Origin>(),
-        declare::<Kind>(),
-    ];
-    types.concat()
+    let mut types = Types::default();
+    types.visit::<Element>();
+    types.visit::<Table>();
+    types.visit::<Column>();
+    types.visit::<Row>();
+    types.visit::<Code>();
+    types.visit::<Kind>();
+    types.0.into_values().collect()
 }
 
-fn declare<T: TS>() -> String {
-    let config = Config::new().with_large_int("number");
-    let docs = T::docs().unwrap_or_default();
-    format!("{docs}export {}\n", T::decl(&config))
+/// By name.
+#[derive(Default)]
+struct Types(BTreeMap<String, String>);
+
+impl TypeVisitor for Types {
+    fn visit<T: TS + 'static + ?Sized>(&mut self) {
+        let config = Config::new().with_large_int("number");
+        let name = T::ident(&config);
+        // Without a path, it is a type of the standard library.
+        if T::output_path().is_none() || self.0.contains_key(&name) {
+            return;
+        }
+        let docs = T::docs().unwrap_or_default();
+        let declaration = format!("{docs}export {}\n", T::decl(&config));
+        self.0.insert(name, declaration);
+        T::visit_dependencies(self);
+    }
 }

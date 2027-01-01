@@ -75,6 +75,13 @@ export function testPackage(name: BrowserName): void {
     expect(unwrap(await explorer.children('', 1, 2))).toMatchObject([{ path: '1' }]);
   });
 
+  test('questions asked together get their own answers', async () => {
+    const explorer = await openValid(valid('data-frame.rds'));
+    const questions = [0, 1, 2].map((row) => explorer.cell('', row, 1));
+    const cells = (await Promise.all(questions)).map(unwrap);
+    expect(cells.map(({ text }) => text)).toEqual(['31', 'NA', '58']);
+  });
+
   test('no character is lost on the way', async () => {
     const explorer = await openValid(valid('shown-strings.rds'));
     const rows = unwrap(await explorer.rows('', 0, 12, 0, 1));
