@@ -1,5 +1,5 @@
 import { Axis } from './axis';
-import { type Cell, move } from './keys';
+import { type Cell, move, type Spot } from './keys';
 import { type Area, type Header, type Loaded, Loader, type Source } from './loader';
 import { Track } from './track';
 
@@ -8,14 +8,18 @@ export interface Place {
   /** In columns and in rows: their sizes may change. */
   x: number;
   y: number;
-  cell?: Cell;
+  /** The selected one, with the `id` of its row once it has come. */
+  cell?: (Cell & { id?: number | undefined }) | undefined;
+  /** The column whose header has the keys. The selected cell stays. */
+  header?: number | undefined;
   /** The widths that the user chose, of columns and of the names of the rows. */
   widths: Map<number, number>;
   names?: number;
 }
 
-/** What is on the screen: all from the same moment. */
+/** What is on the screen, and what a click on it means: all from the same moment. */
 interface Picture extends Area {
+  place: Place;
   /** How much of the first column and of the first row is hidden. */
   x: number;
   y: number;
@@ -45,19 +49,18 @@ export class Sheet {
   picture: Picture;
   /** The width that the names of the rows need. */
   private neededNames: number | undefined;
-  private readonly loader: Loader;
+  private loader: Loader;
   private late: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     source: Source,
-    private readonly place: Place,
+    private place: Place,
     private readonly ruler: Ruler,
     private readonly redraw: () => void
   ) {
     const columns = new Axis(source.columnCount, USUAL_WIDTH, new Map(place.widths));
-    const rows = new Axis(source.rowCount, USUAL_HEIGHT);
     this.columns = new Track(columns, columns.positionOf(place.x));
-    this.rows = new Track(rows, rows.positionOf(place.y));
+    this.rows = rowsAt(place.y, source.rowCount, USUAL_HEIGHT);
     this.loader = new Loader(source, () => this.arrive());
     this.picture = this.take();
   }
@@ -71,18 +74,34 @@ export class Sheet {
     return headers[column - left];
   }
 
-  isShown(cell: Cell | undefined): boolean {
-    const { top, bottom, left, right } = this.picture;
-    if (!cell) return false;
-    return cell.row >= top && cell.row < bottom && cell.column >= left && cell.column < right;
+  /** What has the keys, when it is on the screen. */
+  get active(): Spot | undefined {
+    const { top, bottom, left, right, place } = this.picture;
+    const spot = spotIn(place);
+    if (!spot || spot.column < left || spot.column >= right) return undefined;
+    return spot.row === undefined || (spot.row >= top && spot.row < bottom) ? spot : undefined;
+  }
+
+  /** The rows on the screen are about to leave it. */
+  get isTurning(): boolean {
+    return this.picture.place !== this.place;
+  }
+
+  /** Shows other rows of the same columns. The old ones stay until they come. */
+  turnTo(source: Source, place: Place): void {
+    if (place === this.place) return;
+    const { axis, view } = this.rows;
+    this.rows = rowsAt(place.y, source.rowCount, axis.usual);
+    this.rows.view = view;
+    this.place = place;
+    this.loader = new Loader(source, () => this.arrive());
+    clearTimeout(this.late);
+    this.update();
   }
 
   resize(size: { width: number; height: number }, body: number, row: number): void {
     const { axis, position, isAtEnd } = this.rows;
-    if (row !== axis.usual) {
-      const rows = new Axis(axis.count, row);
-      this.rows = new Track(rows, rows.positionOf(axis.placeOf(position)));
-    }
+    if (row !== axis.usual) this.rows = rowsAt(axis.placeOf(position), axis.count, row);
     this.width = size.width;
     this.height = size.height;
     this.rows.view = body;
@@ -107,38 +126,42 @@ export class Sheet {
     if (this.rows.scroll(y, isWheel) || hasMoved) this.update();
   }
 
-  select(cell: Cell): void {
-    this.place.cell = cell;
-    this.rows.reveal(cell.row);
-    this.columns.reveal(cell.column);
+  select({ row, column }: Spot): void {
+    this.place.header = row === undefined ? column : undefined;
+    if (row !== undefined) {
+      this.place.cell = { row, column };
+      this.rows.reveal(row);
+    }
+    this.columns.reveal(column);
     this.update();
     this.redraw();
   }
 
-  /** The cell where a key goes. */
-  cellFrom(event: KeyboardEvent): Cell | undefined {
-    const { rows, columns, place } = this;
+  /** Where a key goes. */
+  spotFrom(event: KeyboardEvent): Spot | undefined {
+    const { rows, columns } = this;
+    const spot = spotIn(this.place);
     const last = { row: rows.axis.count - 1, column: columns.axis.count - 1 };
     if (last.row < 0 || last.column < 0) return undefined;
     const first = { row: rows.visible[0], column: columns.visible[0] };
-    if (!place.cell && event.key.startsWith('Arrow')) return first;
+    if (!spot && event.key.startsWith('Arrow')) return first;
 
     const page = Math.max(1, Math.floor(rows.view / rows.axis.usual));
-    const from = place.cell ?? first;
+    const from = spot ?? first;
     const to = move(event, from, page, last);
+    if (this.isTurning || to?.row === undefined || from.row === undefined) return to;
     // As a spreadsheet does, the cell stays where it was on the screen.
-    if (to && event.key.startsWith('Page')) {
+    if (event.key.startsWith('Page')) {
       rows.goTo(rows.position + (to.row - from.row) * rows.axis.usual);
     }
     return to;
   }
 
   private arrive(): void {
-    const { columns, place } = this;
     this.hasLabels ||= this.loader.loaded.headers.some((header) => header.label);
-    const selected = place.cell?.column;
-    const isWhole = selected !== undefined && columns.isWhole(selected);
-    this.arrange(isWhole ? selected : undefined);
+    const active = spotIn(this.place)?.column;
+    const isWhole = active !== undefined && this.columns.isWhole(active);
+    this.arrange(isWhole ? active : undefined);
   }
 
   /**
@@ -176,7 +199,7 @@ export class Sheet {
     if (this.loader.has(area)) {
       this.show();
     } else {
-      this.late ??= setTimeout(() => this.show(), LATE);
+      if (!this.isTurning) this.late ??= setTimeout(() => this.show(), LATE);
       this.loader.ask(area);
     }
   }
@@ -185,6 +208,8 @@ export class Sheet {
     clearTimeout(this.late);
     this.late = undefined;
     this.picture = this.take();
+    const { place, loaded } = this.picture;
+    if (place.cell) place.cell.id ??= loaded.rows[place.cell.row - loaded.top]?.id;
     this.redraw();
   }
 
@@ -195,14 +220,24 @@ export class Sheet {
   }
 
   private take(): Picture {
-    const { rows, columns, area, loader } = this;
+    const { place, rows, columns, area, loader } = this;
     return {
       ...area,
+      place,
       x: sharp(columns.position - columns.axis.start(area.left)),
       y: sharp(rows.position - rows.axis.start(area.top)),
       loaded: loader.loaded,
     };
   }
+}
+
+function rowsAt(place: number, count: number, height: number): Track {
+  const axis = new Axis(count, height);
+  return new Track(axis, axis.positionOf(place));
+}
+
+function spotIn({ cell, header }: Place): Spot | undefined {
+  return header === undefined ? cell : { column: header };
 }
 
 /** Between two pixels of the screen, lines are blurred. */

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Axis } from '../src/grid/axis';
-import { move } from '../src/grid/keys';
+import { move, type Spot } from '../src/grid/keys';
 import { Track } from '../src/grid/track';
 
 beforeEach(() => vi.stubGlobal('devicePixelRatio', 1));
@@ -123,7 +123,7 @@ describe('a track', () => {
 describe('a key', () => {
   const last = { row: 99, column: 9 };
   const alone = { ctrlKey: false, metaKey: false, altKey: false };
-  const press = (key: string, modifiers = alone, from = { row: 50, column: 5 }) =>
+  const press = (key: string, modifiers = alone, from: Spot = { row: 50, column: 5 }) =>
     move({ key, ...modifiers }, from, 30, last);
 
   test.each([
@@ -150,11 +150,20 @@ describe('a key', () => {
 
   test('stays in the table', () => {
     const corner = { row: 0, column: 0 };
-    for (const key of ['ArrowUp', 'ArrowLeft', 'PageUp']) {
+    for (const key of ['ArrowLeft', 'PageUp']) {
       expect(press(key, alone, corner)).toEqual(corner);
     }
     for (const key of ['ArrowDown', 'ArrowRight', 'PageDown']) {
       expect(press(key, alone, last)).toEqual(last);
+    }
+  });
+
+  test('goes to the headers from the first row, and back', () => {
+    const [header, first] = [{ column: 5 }, { row: 0, column: 5 }];
+    expect(press('ArrowUp', alone, first)).toEqual(header);
+    expect(press('ArrowUp', alone, header)).toEqual(header);
+    for (const key of ['PageUp', 'ArrowDown']) {
+      expect(press(key, alone, header)).toEqual(key === 'PageUp' ? header : first);
     }
   });
 });

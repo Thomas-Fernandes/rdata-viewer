@@ -15,6 +15,7 @@ const viewer = new Viewer(document.body, {
 });
 let shown: Explorer;
 let accepted: Explorer;
+let release: (() => void) | undefined;
 /** Those that wait, when the engine is slow. */
 let openings: (() => void)[] | undefined;
 
@@ -23,11 +24,20 @@ const page = {
   calls,
   /** How many times a line of the tree was drawn. */
   drawn: 0,
+  /** How many times the rows of a view were asked for. */
+  arranged: 0,
   async show(wasm: Bytes, name: string, file: Bytes, size = file.length) {
     const openFile = async () => {
       await new Promise<void>((resolve) => (openings ? openings.push(resolve) : resolve()));
       const answer = await open(await WebAssembly.compile(wasm), file.slice(), 'UTC');
-      if (answer.ok) shown = answer.value;
+      if (answer.ok) {
+        shown = answer.value;
+        const { arrange } = shown;
+        shown.arrange = (...args) => {
+          page.arranged++;
+          return arrange(...args);
+        };
+      }
       return answer;
     };
     version = () => ({ file: { name, size }, opened: openFile() });
@@ -48,8 +58,22 @@ const page = {
     accepted = { ...shown };
     shown[question] = async () => ({ ok: false, failure: { kind, message: 'no room' } });
   },
+  /** From now on, the engine answers this question when the test says so. */
+  hold(question: keyof Questions) {
+    accepted = { ...shown };
+    const ask = shown[question] as (...args: unknown[]) => Promise<never>;
+    shown[question] = async (...args: unknown[]) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return ask(...args);
+    };
+  },
   /** It answers again. */
-  accept: () => void Object.assign(shown, accepted),
+  accept() {
+    Object.assign(shown, accepted);
+    release?.();
+  },
 };
 options.vnode = ({ type, props }) => {
   if (type === 'button' && 'role' in props && props.role === 'treeitem') page.drawn++;

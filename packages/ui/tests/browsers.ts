@@ -48,10 +48,18 @@ export async function buildPage(name: BrowserName, entry: string) {
     '<!doctype html><link rel="stylesheet" href="/style.css"><script type="module" src="/page.js"></script>'
   );
 
-  return async ({ scale, ratio = 1 }: { scale?: number; ratio?: number } = {}): Promise<Page> => {
+  return async ({
+    scale,
+    ratio = 1,
+    hasTouch = false,
+  }: {
+    scale?: number;
+    ratio?: number;
+    hasTouch?: boolean;
+  } = {}): Promise<Page> => {
     const browser = await launchers[name](scale ?? 1);
     const page = await browser.newPage(
-      scale ? { viewport: null } : { viewport: SIZE, deviceScaleFactor: ratio }
+      scale ? { viewport: null } : { viewport: SIZE, deviceScaleFactor: ratio, hasTouch }
     );
     page.setDefaultTimeout(10_000);
     page.on('close', () => browser.close());

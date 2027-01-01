@@ -1,96 +1,55 @@
-import type { Answer, Column, Element, Failure, Shown } from '@rdata-viewer/engine';
+import type { Answer, Element, Shown, View } from '@rdata-viewer/engine';
 import { useLayoutEffect, useState } from 'preact/hooks';
-import { type Cell, Grid, type Header, type Source } from './grid/Grid';
+import { type Cell, Grid } from './grid/Grid';
 import { Notice } from './Message';
+import { mark, Rows, type TableScreen } from './rows';
 import { Status } from './Status';
-import type { Screen, Session } from './session';
-import { adviceOf, countOf, reasonOf, typeOf } from './words';
+import type { Session } from './session';
+import { adviceOf, countOf, reasonOf } from './words';
 
 interface Props {
   session: Session;
-  screen: Extract<Screen, { kind: 'table' }>;
+  screen: TableScreen;
   size: string;
 }
 
 /** To show another table, give it another `key`. */
 export function Table({ session, screen, size }: Props) {
-  const { element, table, place } = screen;
-  const name = session.nameOf(element);
-  const [cell, select] = useState(place.cell);
-  const [failure, fail] = useState<Failure>();
-  const [hasUnreadable, warn] = useState(false);
-  const [source] = useState(() => sourceOf(session, screen, name, fail, () => warn(true)));
+  const { element, table } = screen;
+  const [, redraw] = useState({});
+  const [rows] = useState(() => new Rows(session, screen, () => redraw({})));
+  const { place, failure, refusal } = rows;
   const corner = [table.rowTitle, table.columnTitle].map((title) => title?.text).filter(Boolean);
   return (
     <>
-      {(failure || hasUnreadable) && (
-        <Notice>
-          {failure
-            ? `These cells cannot be shown. ${adviceOf(failure)}`
-            : 'Some text cannot be read yet. Those cells are marked.'}
-        </Notice>
+      {failure && <Notice>These cells cannot be shown. {adviceOf(failure)}</Notice>}
+      {refusal && <Notice>The order has not changed. {adviceOf(refusal)}</Notice>}
+      {rows.hasUnreadable && !failure && (
+        <Notice>Some text cannot be read yet. Those cells are marked.</Notice>
       )}
+      {rows.isSorting && <progress aria-label="Sorting" />}
       <Grid
-        source={source}
+        source={rows.source}
         place={place}
-        label={name}
+        label={session.nameOf(element)}
         corner={corner.join(' / ')}
-        onSelect={(cell) => {
+        onSelect={() => {
           // Only one thing is selected, and can be copied.
           getSelection()?.removeAllRanges();
-          select(cell);
+          redraw({});
         }}
+        onSort={(column, name) => rows.sort(column, name)}
       />
       <Status count={countOf(element, table)} size={size}>
-        {cell && <Exact session={session} element={element} cell={cell} />}
+        {place.cell && (
+          <Exact session={session} element={element} cell={place.cell} view={place.view} />
+        )}
       </Status>
+      <p class="unseen" role="status">
+        {rows.news}
+      </p>
     </>
   );
-}
-
-/** The cells of a table, and their headers. */
-function sourceOf(
-  session: Session,
-  { element, table }: Props['screen'],
-  name: string,
-  onFailure: (failure: Failure | undefined) => void,
-  onUnreadable: () => void
-): Source {
-  const headerOf = (column: Column): Header => ({
-    // A vector is a table of one column, without a name.
-    name: element.dim?.[1] === undefined ? { text: name, state: 'value' } : column.name,
-    type: { text: typeOf(column), state: column.isStored ? 'stored' : 'value' },
-    label: column.label,
-    isNumber: column.isNumber,
-  });
-  return {
-    rowCount: table.rows,
-    columnCount: table.columns,
-    async read({ top, bottom, left, right }) {
-      const [columns, rows] = await Promise.all([
-        session.ask('columns', element.path, left, right),
-        session.ask('rows', element.path, top, bottom, left, right, { sort: null }),
-      ]);
-      if (!columns.ok) return void onFailure(columns.failure);
-      if (!rows.ok) return void onFailure(rows.failure);
-      onFailure(undefined);
-      if (rows.value.some(({ cells }) => cells.some(({ state }) => state === 'unreadable'))) {
-        onUnreadable();
-      }
-      return {
-        headers: columns.value.map(headerOf),
-        rows: rows.value.map(({ name, cells }) => ({
-          name,
-          cells: cells.map((cell, i) => mark(cell, columns.value[i])),
-        })),
-      };
-    },
-  };
-}
-
-/** The engine says once for a whole column that its values are those of the file. */
-function mark(cell: Shown, column: Column | undefined): Shown {
-  return column?.isStored && cell.state === 'value' ? { ...cell, state: 'stored' } : cell;
 }
 
 const NOTES: Partial<Record<Shown['state'], string>> = {
@@ -109,14 +68,21 @@ interface Selected {
   copied: string;
 }
 
+interface ExactProps {
+  session: Session;
+  element: Element;
+  cell: Cell;
+  view: View;
+}
+
 /** The selected cell with all its digits, or its text. It can be copied. */
-function Exact({ session, element, cell }: { session: Session; element: Element; cell: Cell }) {
+function Exact({ session, element, cell, view }: ExactProps) {
   const [answer, show] = useState<Answer<Selected>>();
   const [isLost, lose] = useState(false);
   // At once: the next key may be the one that copies.
   useLayoutEffect(() => {
     let isLate = false;
-    const asked = askCell(session, element, cell);
+    const asked = askCell({ session, element, cell, view });
     lose(false);
     asked.then((next) => !isLate && show(next));
     async function copy(event: ClipboardEvent) {
@@ -132,7 +98,7 @@ function Exact({ session, element, cell }: { session: Session; element: Element;
       isLate = true;
       document.removeEventListener('copy', copy);
     };
-  }, [session, element, cell]);
+  }, [session, element, cell, view]);
 
   if (!answer) return null;
   if (!answer.ok) return <span class="status-note">{reasonOf(answer.failure)}</span>;
@@ -146,28 +112,26 @@ function Exact({ session, element, cell }: { session: Session; element: Element;
   );
 }
 
-async function askCell(
-  session: Session,
-  element: Element,
-  cell: Cell
-): Promise<Answer<Selected> | undefined> {
-  const { row, column } = cell;
+async function askCell(props: ExactProps): Promise<Answer<Selected> | undefined> {
+  const { session, element, view } = props;
+  const { row, column } = props.cell;
   const [whole, columns, rows] = await Promise.all([
-    session.ask('cell', element.path, row, column, { sort: null }),
+    session.ask('cell', element.path, row, column, view),
     session.ask('columns', element.path, column, column + 1),
-    session.ask('rows', element.path, row, row + 1, column, column + 1, { sort: null }),
+    session.ask('rows', element.path, row, row + 1, column, column + 1, view),
   ]);
   if (!whole.ok) return whole;
   if (!columns.ok) return columns;
   if (!rows.ok) return rows;
   const [header] = columns.value;
-  const inTable = rows.value[0]?.cells[0];
+  const [line] = rows.value;
+  const inTable = line?.cells[0];
   if (!header || !inTable) return undefined;
   const exact = mark(whole.value, header);
   return {
     ok: true,
     value: {
-      place: session.nameOfCell(element, header, cell),
+      place: session.nameOfCell(element, header, { row: line.row, column }),
       // A line break is written `\n`, as R prints it.
       shown: header.isNumber ? exact : mark(inTable, header),
       note: NOTES[exact.state],

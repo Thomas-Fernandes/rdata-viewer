@@ -74,6 +74,15 @@ test('a table', async () => {
   await expect.poll(() => status(viewer)).toContain('age[1] 31');
 });
 
+test('a sorted table', async () => {
+  const viewer = await open('long.rds');
+  const header = viewer.getByRole('columnheader', { name: /^half / });
+  await header.click();
+  await header.click();
+  await cell(viewer, '60000').waitFor();
+  expect(await header.getAttribute('aria-sort')).toBe('descending');
+});
+
 test('a file in several parts', async () => {
   const viewer = await open('longer.rds');
   await cell(viewer, '7').click();
