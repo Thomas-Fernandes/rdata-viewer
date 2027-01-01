@@ -13,6 +13,7 @@ test = false
 [dependencies]
 explorer = { path = "../explorer" }
 ts-rs = { version = "12", default-features = false }
+walrus = "0.29"
 wasm-bindgen-cli-support = "0.2"
 
 [lints]

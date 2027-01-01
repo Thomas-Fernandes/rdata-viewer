@@ -20,6 +20,7 @@ version = "0.0.0"
 dependencies = [
  "explorer",
  "ts-rs",
+ "walrus",
  "wasm-bindgen-cli-support",
 ]
 
