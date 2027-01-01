@@ -1,3 +1,6 @@
+packages:
+  - packages/*
+
 # Neither package needs its install script for what we do here.
 allowBuilds:
   '@vscode/vsce-sign': false

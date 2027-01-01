@@ -3,6 +3,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use serde::{Serialize, Serializer};
+
 /// The way to an element from the top of the file, written like `0/3/@2`. It
 /// holds positions and not names, which can be absent, repeated or unreadable:
 /// it always finds the same element again in the same file.
@@ -44,6 +46,12 @@ impl fmt::Display for Path {
             }
         }
         Ok(())
+    }
+}
+
+impl Serialize for Path {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
     }
 }
 

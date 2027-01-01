@@ -2,6 +2,7 @@
 
 use rdata::sexptype::*;
 use rdata::{Cell, Name, RObject, Text, Value};
+use serde::Serialize;
 
 use crate::file::{Elements, File, Kind, LONG};
 use crate::number::{NumberFormat, PRECISE, alone, is_na};
@@ -10,13 +11,14 @@ use crate::shown::{Shown, escape, quoted};
 use crate::vector::complex;
 
 /// The code of an object.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Code {
     pub text: String,
     pub origin: Origin,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Origin {
     /// What its author wrote, comments included.
     Source,

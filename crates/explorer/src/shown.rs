@@ -1,15 +1,17 @@
 //! Texts that are ready to be shown, and how R writes strings.
 
 use rdata::{Name, Text, TextEncoding};
+use serde::Serialize;
 
 /// A text for the screen. Nothing else has to be decided to show it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Shown {
     pub text: String,
     pub state: State,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum State {
     Value,
     /// `NA`. A text can also be made of these two letters.

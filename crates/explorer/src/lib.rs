@@ -23,6 +23,7 @@ use std::ops::Range;
 pub use code::{Code, Origin};
 pub use file::Open;
 pub use path::{Path, Step};
+pub use rdata::Error as FileError;
 pub use shown::{Shown, State};
 pub use table::{Column, Row, Table};
 pub use tree::{Element, Role};
