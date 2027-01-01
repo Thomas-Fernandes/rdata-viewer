@@ -59,8 +59,24 @@ impl<'a> ByteReader<'a> {
         }
     }
 
+    /// What is already in memory.
+    fn buffer(&self) -> &[u8] {
+        self.inner.buffer()
+    }
+
+    /// Takes `n` bytes of the buffer.
+    fn advance(&mut self, n: usize) {
+        self.inner.consume(n);
+        self.consumed += n as u64;
+    }
+
     /// The next `N` bytes.
+    #[inline]
     pub fn array<const N: usize>(&mut self) -> Result<[u8; N]> {
+        if let Some(&bytes) = self.buffer().first_chunk() {
+            self.advance(N);
+            return Ok(bytes);
+        }
         let mut bytes = [0; N];
         self.read_exact(&mut bytes)?;
         Ok(bytes)
@@ -68,14 +84,19 @@ impl<'a> ByteReader<'a> {
 
     /// Discard `n` bytes.
     pub fn skip(&mut self, mut n: u64) -> Result<()> {
+        if let Ok(n) = usize::try_from(n)
+            && n <= self.buffer().len()
+        {
+            self.advance(n);
+            return Ok(());
+        }
         while n > 0 {
             let there = self.fill()?.len();
             if there == 0 {
                 return Err(self.eof());
             }
             let step = usize::try_from(n).map_or(there, |n| n.min(there));
-            self.inner.consume(step);
-            self.consumed += step as u64;
+            self.advance(step);
             n -= step as u64;
         }
         Ok(())
@@ -139,6 +160,11 @@ pub trait Wire {
     /// Replaces `out` by `len` bytes of string data (CHARSXP contents, encoding
     /// or builtin names).
     fn string(&mut self, len: u64, out: &mut Vec<u8>, memory: &mut Memory) -> Result<()>;
+    /// The same, where they are, if they are stored as they are and already in
+    /// memory. They still have to be skipped.
+    fn string_in_memory(&self, _len: u64) -> Option<&[u8]> {
+        None
+    }
     fn skip_ints(&mut self, n: u64) -> Result<()>;
     fn skip_reals(&mut self, n: u64) -> Result<()>;
     fn skip_raw(&mut self, n: u64) -> Result<()>;
@@ -177,6 +203,7 @@ impl Wire for Binary<'_> {
         self.r.skip(n)
     }
 
+    #[inline(always)]
     fn int(&mut self) -> Result<i32> {
         let b = self.r.array()?;
         Ok(if self.big_endian {
@@ -214,6 +241,10 @@ impl Wire for Binary<'_> {
 
     fn string(&mut self, len: u64, out: &mut Vec<u8>, memory: &mut Memory) -> Result<()> {
         memory.fill(out, len, |out| self.r.read_exact(out))
+    }
+
+    fn string_in_memory(&self, len: u64) -> Option<&[u8]> {
+        self.r.buffer().get(..usize::try_from(len).ok()?)
     }
 
     fn skip_ints(&mut self, n: u64) -> Result<()> {
