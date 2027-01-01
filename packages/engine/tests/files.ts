@@ -24,26 +24,35 @@ export function unwrap<T>(answer: Answer<T>): T {
 }
 
 /** `saveRDS(data.frame(n = 1:rows, half = 1:rows / 2))`, without R. */
-export function longTable(rows: number): Bytes {
+export const longTable = (rows: number): Bytes =>
+  table({
+    n: Int32Array.from({ length: rows }, (_, i) => i + 1),
+    half: Float64Array.from({ length: rows }, (_, i) => (i + 1) / 2),
+  });
+
+/** `saveRDS(data.frame(...), compress = FALSE)`, without R. */
+export function table(columns: Record<string, Int32Array | Float64Array | string[]>): Bytes {
   const text = (value: string) => [ints(0x40009, value.length), Buffer.from(value)];
-  const texts = (...values: string[]) => [ints(16, values.length), ...values.flatMap(text)];
+  const texts = (values: string[]) => [ints(16, values.length), ...values.flatMap(text)];
   const attribute = (name: string) => [ints(0x402, 1), ...text(name)];
-  const numbers = Int32Array.from({ length: rows }, (_, i) => i + 1);
-  const halves = Float64Array.from({ length: rows }, (_, i) => (i + 1) / 2);
+  const values = Object.values(columns);
   const content = Buffer.concat([
     Buffer.from('X\n'),
     ints(2, 0x40602, 0x20300),
-    ints(0x313, 2),
-    ints(13, rows),
-    Buffer.from(numbers.buffer).swap32(),
-    ints(14, rows),
-    Buffer.from(halves.buffer).swap64(),
+    ints(0x313, values.length),
+    ...values.flatMap((column) => {
+      if (Array.isArray(column)) return texts(column);
+      const bytes = Buffer.from(column.slice().buffer);
+      return column instanceof Int32Array
+        ? [ints(13, column.length), bytes.swap32()]
+        : [ints(14, column.length), bytes.swap64()];
+    }),
     ...attribute('names'),
-    ...texts('n', 'half'),
+    ...texts(Object.keys(columns)),
     ...attribute('class'),
-    ...texts('data.frame'),
+    ...texts(['data.frame']),
     ...attribute('row.names'),
-    ints(13, 2, -(2 ** 31), -rows),
+    ints(13, 2, -(2 ** 31), -(values[0]?.length ?? 0)),
     ints(254),
   ]);
   return new Uint8Array(content);

@@ -1,14 +1,20 @@
-//! Writes the JavaScript around a module, and the types of its answers:
-//! bindgen <module.wasm> <folder>
+//! Writes the JavaScript around a module, the types of its answers, and a module
+//! for the tests that counts its instructions: bindgen <module.wasm> <folder>
 
 use std::collections::BTreeMap;
 use std::env;
 use std::error::Error;
 use std::fs;
+use std::mem;
 use std::path::Path;
 
 use explorer::{Code, Column, Element, Kind, Row, Table};
 use ts_rs::{Config, TS, TypeVisitor};
+use walrus::ir::{
+    BinaryOp, Binop, Const, GlobalGet, GlobalSet, Instr, InstrSeq, Value, VisitorMut,
+    dfs_pre_order_mut,
+};
+use walrus::{ConstExpr, GlobalId, InstrLocId, Module, ValType};
 use wasm_bindgen_cli_support::Bindgen;
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -23,8 +29,47 @@ fn main() -> Result<(), Box<dyn Error>> {
         .remove_name_section(true)
         .remove_producers_section(true)
         .generate(&folder)?;
-    fs::write(Path::new(&folder).join("answers.ts"), answers())?;
+    let folder = Path::new(&folder);
+    fs::write(folder.join("answers.ts"), answers())?;
+    let mut module = Module::from_file(folder.join("wasm_bg.wasm"))?;
+    count_instructions(&mut module);
+    module.emit_wasm_file(folder.join("counted.wasm"))?;
     Ok(())
+}
+
+/// Adds a global, `instructions`: how many have run. Each counts for one, even a copy
+/// of much memory.
+fn count_instructions(module: &mut Module) {
+    let zero = ConstExpr::Value(Value::I64(0));
+    let count = module.globals.add_local(ValType::I64, true, false, zero);
+    module.exports.add("instructions", count);
+    for (_, function) in module.funcs.iter_local_mut() {
+        let entry = function.entry_block();
+        dfs_pre_order_mut(&mut Counter(count), function, entry);
+    }
+}
+
+struct Counter(GlobalId);
+
+impl VisitorMut for Counter {
+    fn start_instr_seq_mut(&mut self, block: &mut InstrSeq) {
+        let global = self.0;
+        let one = Value::I64(1);
+        let add = [
+            Instr::from(GlobalGet { global }),
+            Instr::from(Const { value: one }),
+            Instr::from(Binop {
+                op: BinaryOp::I64Add,
+            }),
+            Instr::from(GlobalSet { global }),
+        ];
+        let add = add.map(|x| (x, InstrLocId::default()));
+        let old = mem::take(&mut block.instrs);
+        block.instrs = old
+            .into_iter()
+            .flat_map(|x| add.clone().into_iter().chain([x]))
+            .collect();
+    }
 }
 
 /// What the module answers, and all that these types hold.
