@@ -1,0 +1,23 @@
+{
+  "name": "@rdata-viewer/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "types": "tsc && tsc -p tests",
+    "test": "playwright-core install --only-shell chromium firefox && vitest run",
+    "check": "pnpm types && pnpm test"
+  },
+  "devDependencies": {
+    "@rdata-viewer/engine": "workspace:*",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

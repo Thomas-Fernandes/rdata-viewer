@@ -1,0 +1,792 @@
+import type { Locator, Page } from 'playwright-core';
+import { beforeAll, test } from 'vitest';
+import { type Bytes, fixture, longTable, valid, wasm } from '../../engine/tests/files';
+import type { BrowserName } from '../../engine/tests/hosts';
+import { buildPage } from './browsers';
+import type { FilePage } from './file.page';
+import { cell, status } from './look';
+
+declare const page: FilePage;
+
+function ascii(...lines: (string | number)[]): Bytes {
+  return new TextEncoder().encode(`${lines.join('\n')}\n`);
+}
+
+/** An object, as the lines of a file. */
+type Lines = (string | number)[];
+
+const text = (value: string): Lines => [
+  ...[262153, value.length],
+  value.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll(' ', '\\040'),
+];
+const texts = (...values: string[]): Lines => [16, values.length, ...values.flatMap(text)];
+const numbers = (length: number): Lines => [
+  ...[13, length],
+  ...Array.from({ length }, (_, i) => i + 1),
+];
+const attribute = (name: string, value: Lines): Lines => [1026, 1, ...text(name), ...value];
+
+/** `list()`, with an attribute when there is a `note`. */
+function list(values: Record<string, Lines>, note: Lines = []): Lines {
+  const names = attribute('names', texts(...Object.keys(values)));
+  const items = Object.values(values);
+  return [531, items.length, ...items.flat(), ...names, ...note, 254];
+}
+
+/** `data.frame()`, where a column can be another one, and names can be repeated. */
+function frame(rows: number, ...columns: [name: string, values: Lines][]): Lines {
+  return [
+    ...[787, columns.length, ...columns.flatMap(([, values]) => values)],
+    ...attribute('names', texts(...columns.map(([name]) => name))),
+    ...attribute('class', texts('data.frame')),
+    ...attribute('row.names', [13, 2, 'NA', -rows]),
+    254,
+  ];
+}
+
+/** Columns of numbers with these names. */
+const named = (rows: number, ...names: string[]): Lines =>
+  frame(rows, ...names.map((name): [string, Lines] => [name, numbers(rows)]));
+const series = (name: string, length: number) =>
+  Array.from({ length }, (_, i) => `${name}${i + 1}`);
+
+const rds = (object: Lines): Bytes => ascii('A', 2, 263682, 131840, ...object);
+const rdata = (objects: Record<string, Lines>): Bytes =>
+  ascii(
+    ...['RDA2', 'A', 2, 263682, 131840],
+    ...Object.entries(objects).flatMap(([name, object]) => attribute(name, object)),
+    254
+  );
+
+/** A text of 1,500 characters: a cell shows 1,000. */
+const LONG_TEXT = rds(texts(`${'x'.repeat(1499)}y`));
+
+/** `matrix(list(1:400), 1, 1)` */
+const LONG_CELL = rds([531, 1, ...numbers(400), ...attribute('dim', [13, 2, 1, 1]), 254]);
+
+/** `list("caf\xe9")`, by a program that does not say its encoding. */
+const UNREADABLE = rds([19, 1, 16, 1, 9, 4, 'caf\\351']);
+
+/** `save()` of lists of numbers, by name, without R. */
+export const lists = (lengths: Record<string, number>): Bytes =>
+  rdata(
+    Object.fromEntries(
+      Object.entries(lengths).map(([name, length]) => [
+        name,
+        [19, length, ...Array.from({ length }, (_, i) => [13, 1, i + 1]).flat()],
+      ])
+    )
+  );
+
+export const show = (tab: Page, name: string, file: Bytes) =>
+  tab.evaluate(([wasm, name, file]) => page.show(wasm, name, file), [wasm, name, file] as const);
+const line = (tab: Page, name: string) =>
+  tab.getByRole('treeitem', { name: new RegExp(`^${name}( |$)`) });
+const place = (tab: Page) => tab.locator('.path').innerText();
+
+/** What the viewer does with the real engine, in every browser. */
+export function testFile(name: BrowserName): void {
+  let openPage: Awaited<ReturnType<typeof buildPage>>;
+  beforeAll(async () => {
+    openPage = await buildPage(name, 'file.page.ts');
+  });
+
+  async function open(fileName: string, file: Bytes): Promise<Page> {
+    const tab = await openPage();
+    await show(tab, fileName, file);
+    return tab;
+  }
+
+  test.concurrent('a file with one table shows it, without a tree', async ({ expect }) => {
+    const tab = await open('people.rds', valid('data-frame.rds'));
+    await cell(tab, 'Ana').waitFor();
+    expect(await tab.getByRole('tree').count()).toBe(0);
+    expect(await place(tab)).toMatch(/^people\s*data\.frame$/);
+    const sideOf = (text: string) =>
+      cell(tab, text).evaluate((element) => getComputedStyle(element).textAlign);
+    expect([await sideOf('Ana'), await sideOf('31')]).toEqual(['start', 'right']);
+    expect(await status(tab)).toMatch(/^3 rows · \d columns\s*\d+ bytes$/);
+    await tab.close();
+  });
+
+  test.concurrent('the tree shows the objects, and what they hold', async ({ expect }) => {
+    const tab = await open('both.RData', valid('container-v3-xdr-gzip.RData'));
+    expect(await tab.getByRole('treeitem').allInnerTexts()).toEqual([
+      expect.stringMatching(/^numbers\s*6$/),
+      expect.stringMatching(/^people\s*3 × 3$/),
+    ]);
+    await line(tab, 'people').click();
+    await cell(tab, 'Zoë').waitFor();
+    expect(await line(tab, 'people').getAttribute('aria-selected')).toBe('true');
+    expect(await status(tab)).toMatch(/^3 rows · 3 columns/);
+
+    await tab.keyboard.press('ArrowUp');
+    await tab.keyboard.press('Enter');
+    await cell(tab, '0.3000000').waitFor();
+    expect(await status(tab)).toMatch(/^6 values/);
+    await tab.close();
+  });
+
+  test.concurrent('the slices of an array can be told apart', async ({ expect }) => {
+    const tab = await open('array.rds', valid('shown-array-names.rds'));
+    const inTree = tab.locator('.tree-name').nth(1);
+    const inList = tab.locator('.list-name').first();
+    for (const name of [inTree, inList]) {
+      expect(await name.getAttribute('title')).toBe(await name.innerText());
+    }
+    await tab.close();
+  });
+
+  test.concurrent('a list shows its elements, and opens them', async ({ expect }) => {
+    const tab = await open('all.rds', valid('container-v3-xdr-gzip.rds'));
+    const rows = tab.locator('.list tbody tr');
+    expect(await rows.nth(1).innerText()).toMatch(
+      /^people\s+data\.frame\s+3 × 3\s+name, age, level$/
+    );
+    expect(await status(tab)).toMatch(/^3 elements/);
+
+    await tab.getByRole('button', { name: 'people' }).click();
+    await cell(tab, 'Zoë').waitFor();
+    expect(await place(tab)).toMatch(/^all\s*people\s*data\.frame$/);
+    await tab.locator('.path').getByRole('button', { name: 'all' }).click();
+    await rows.first().waitFor();
+
+    await line(tab, 'all').focus();
+    await tab.keyboard.press('ArrowLeft');
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(1);
+    await tab.keyboard.press('ArrowRight');
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(4);
+    await tab.keyboard.press('ArrowLeft');
+    await tab.getByRole('button', { name: 'people' }).click();
+    // The tree shows where it is.
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(4);
+    await tab.close();
+  });
+
+  test.concurrent('code has the numbers of its lines, and says where it comes from', async ({
+    expect,
+  }) => {
+    const tab = await open('f.rds', valid('function-source.rds'));
+    expect(await tab.locator('.code').innerText()).toMatch(/^1[\s\S]*function/);
+    expect(await status(tab)).not.toContain('written again');
+    await show(tab, 'f.rds', valid('formula.rds'));
+    await expect.poll(() => status(tab)).toContain('written again');
+    await tab.close();
+  });
+
+  test.concurrent('all that the engine calls code is shown as code', async ({ expect }) => {
+    const symbol = [1, ...text('abc')];
+    const code = {
+      closure: [1027, 253, 254, ...symbol],
+      special: [7, 2, 'if'],
+      builtin: [8, 3, 'sum'],
+      language: [6, ...symbol, 254],
+      expression: [20, 1, ...symbol],
+      symbol,
+    };
+    const tab = await open('code.RData', rdata({ ...code, other: symbol }));
+    for (const name of Object.keys(code)) {
+      await line(tab, name).click();
+      await expect.poll(() => place(tab)).toContain(name);
+      await expect.poll(() => tab.locator('.code').innerText()).toMatch(/abc|if|sum/);
+    }
+    await tab.evaluate(() => page.refuse('code', 'tooMuch'));
+    await line(tab, 'other').click();
+    await tab.getByRole('heading', { name: 'This cannot be shown' }).waitFor();
+    await tab.close();
+  });
+
+  test.concurrent('the selected cell has all its digits, and can be copied', async ({ expect }) => {
+    const tab = await open('both.RData', valid('container-v3-xdr-gzip.RData'));
+    await cell(tab, '0.3333333').click();
+    await expect.poll(() => status(tab)).toContain('numbers[3] 0.333333333333333');
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => clipboard(tab)).toMatch(/^0\.3{15,}$/);
+
+    await line(tab, 'people').click();
+    await cell(tab, '58').click();
+    await expect.poll(() => status(tab)).toContain('age[3] 58');
+    await tab.close();
+  });
+
+  /** What a user gets by pasting. The browser writes it a little after the key. */
+  async function clipboard(tab: Page): Promise<string> {
+    await tab.evaluate(() => {
+      const area = document.createElement('textarea');
+      document.querySelector('textarea')?.remove();
+      document.body.append(area);
+      area.focus();
+    });
+    await tab.keyboard.press('Control+v');
+    return tab.locator('textarea').inputValue();
+  }
+
+  test.concurrent('what is not an ordinary value looks different', async ({ expect }) => {
+    const styleOf = (at: Locator) =>
+      at.evaluate((cell) => {
+        const { color, fontStyle, textDecorationLine } = getComputedStyle(cell);
+        return [color, fontStyle, textDecorationLine].join();
+      });
+    const texts = await open('texts.rds', valid('character.rds'));
+    await cell(texts, '<NA>').waitFor();
+    const styles = [await styleOf(cell(texts, 'NA')), await styleOf(cell(texts, '<NA>'))];
+    expect(await texts.locator('.notice').count()).toBe(0);
+    await texts.close();
+
+    const bytes = await open('bytes.rds', valid('strings-bytes.rds'));
+    const unreadable = cell(bytes, 'a\\\\xffb\\\\xe9');
+    await unreadable.click();
+    styles.push(await styleOf(unreadable));
+    expect(await bytes.locator('.notice').innerText()).toContain('Some text cannot be read yet');
+    await expect.poll(() => status(bytes)).toContain('its encoding is not known');
+    await bytes.close();
+
+    const classes = await open('classes.rds', valid('shown-classes.rds'));
+    const stored = cell(classes, '2022-01-08').first();
+    await stored.click();
+    styles.push(await styleOf(stored));
+    await expect.poll(() => status(classes)).toContain('R may print it in another way');
+    await classes.close();
+    expect(new Set(styles).size).toBe(4);
+
+    const list = await open('list.rds', UNREADABLE);
+    expect(await styleOf(list.locator('.list .is-unreadable'))).toBe(styles[2]);
+    await list.close();
+  });
+
+  test.concurrent('a text is shown as R prints it, and copied as it is', async ({ expect }) => {
+    const tab = await open('texts.rds', rds(texts('a\nb', 'x   y', 'a\\nb')));
+    for (const [shown, copied] of [
+      ['a\\nb', 'a\nb'],
+      ['x   y', 'x   y'],
+      ['a\\\\nb', 'a\\nb'],
+    ] as const) {
+      await tab.locator('.grid-cell').getByText(shown, { exact: true }).click();
+      await expect.poll(() => tab.locator('.status-main').innerText()).toMatch(/^texts\[\d\] /);
+      await expect
+        .poll(async () => (await tab.locator('.status-main').innerText()).slice(9))
+        .toBe(shown);
+      await tab.keyboard.press('Control+c');
+      await expect.poll(() => clipboard(tab)).toBe(copied);
+    }
+    const levels = attribute('levels', texts('p\nq'));
+    const factor = [781, 1, 1, ...levels, ...attribute('class', texts('factor')), 254];
+    await show(tab, 'texts.rds', rds(factor));
+    await cell(tab, 'p\\nq').click();
+    await expect.poll(() => status(tab)).toContain('texts[1] p\\nq');
+    await tab.close();
+  });
+
+  test.concurrent('a name or a preview keeps its spaces', async ({ expect }) => {
+    const tab = await open('spaces.rds', rds(list({ 'x   y': texts('a   b') })));
+    expect(await tab.locator('.tree-name').last().innerText()).toBe('x   y');
+    expect(await tab.locator('.list-name').innerText()).toBe('x   y');
+    expect(await tab.locator('.list td').last().innerText()).toBe('"a   b"');
+    await tab.locator('.list-name').click();
+    await expect.poll(() => tab.locator('.path button').last().innerText()).toBe('x   y');
+    await tab.close();
+  });
+
+  test.concurrent('what is inside is counted as R does', async ({ expect }) => {
+    const note = attribute('note', texts('by hand'));
+    const files: [file: Bytes, count: string][] = [
+      [rds(list({ a: numbers(3) }, note)), '1 element · 1 attribute'],
+      [rds(list({}, note)), '0 elements · 1 attribute'],
+      [valid('array.rds'), '12 values · 2 slices'],
+      [valid('s4-nested.rds'), '4 slots'],
+      [rds(list({ long: numbers(1) })), '1 element'],
+      // `nrow()` and `ncol()`, even when a column holds others.
+      [valid('shown-nested-columns.rds'), '2 rows · 10 columns'],
+      [valid('array-1d.rds'), '2 values'],
+    ];
+    const tab = await openPage();
+    for (const [file, count] of files) {
+      await show(tab, 'file.rds', file);
+      await expect.poll(() => tab.locator('.status-count').innerText()).toBe(count);
+    }
+    await show(tab, 'file.rds', lists({ long: 1_200 }));
+    await expect.poll(() => tab.locator('.status-count').innerText()).toBe('1,200 elements');
+    await tab.close();
+  });
+
+  test.concurrent('a cell that cannot be read says why', async ({ expect }) => {
+    const tab = await open('people.rds', valid('data-frame.rds'));
+    await cell(tab, 'Ana').click();
+    await expect.poll(() => status(tab)).toContain('name[1] Ana');
+    await tab.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error());
+    });
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => status(tab)).toContain('It cannot be copied.');
+    await cell(tab, '31').click();
+    await expect.poll(() => status(tab)).toContain('age[1] 31');
+    expect(await status(tab)).not.toContain('It cannot be copied.');
+    await tab.evaluate(() => page.refuse('cell', 'tooMuch'));
+    await cell(tab, 'Bo').click();
+    await expect.poll(() => status(tab)).toContain('This cannot be shown. No room.');
+    expect(await status(tab)).not.toContain('31');
+    await tab.close();
+  });
+
+  test.concurrent('a list that is too long to be copied whole says it', async ({ expect }) => {
+    const tab = await open('cells.rds', LONG_CELL);
+    await tab.locator('.grid-cell.is-cut').click();
+    await expect.poll(() => status(tab)).toContain('only its start');
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => clipboard(tab)).toMatch(/^1, 2, 3, .*…$/);
+    await tab.close();
+  });
+
+  test.concurrent('a cell is copied, even after a text was selected', async ({ expect }) => {
+    const tab = await open('people.rds', valid('data-frame.rds'));
+    await tab.locator('.grid-title', { hasText: 'name' }).dblclick();
+    await cell(tab, 'Ana').click();
+    await expect.poll(() => status(tab)).toContain('name[1] Ana');
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => clipboard(tab)).toBe('Ana');
+    await tab.close();
+  });
+
+  test.concurrent('the place of a cell is the one that R wants', async ({ expect }) => {
+    const tab = await open('counts.rds', valid('array-1d.rds'));
+    await expect.poll(() => tab.locator('.grid-cell').count()).toBe(2);
+    expect(await tab.locator('.grid-title').innerText()).toBe('counts');
+    await tab.locator('.grid-cell').last().click();
+    await expect.poll(() => status(tab)).toContain('counts[2] ');
+
+    await show(tab, 'cube.rds', valid('array.rds'));
+    await tab.getByRole('button', { name: ', , v' }).click();
+    await expect.poll(() => tab.locator('.grid-cell').count()).toBe(6);
+    await tab.locator('.grid-cell').last().click();
+    await expect.poll(() => status(tab)).toContain('cube[2, 3, 2] ');
+
+    await show(tab, 'arrays.rds', valid('shown-array-names.rds'));
+    await tab.getByRole('button', { name: '[[1]]' }).click();
+    await expect.poll(() => tab.locator('.list-name').count()).toBe(4);
+    await tab.locator('.list-name').nth(2).click();
+    await expect.poll(() => tab.locator('.grid-cell').count()).toBe(4);
+    await tab.locator('.grid-cell').last().click();
+    await expect.poll(() => status(tab)).toContain('[[1]][2, 2, 1, 2] ');
+    await tab.close();
+  });
+
+  test.concurrent('a long text is cut, and copied whole', async ({ expect }) => {
+    const tab = await open('long.rds', LONG_TEXT);
+    const cut = tab.locator('.grid-cell.is-cut');
+    await cut.click();
+    expect(await cut.evaluate((cell) => getComputedStyle(cell, '::after').content)).toBe('"…"');
+    await expect.poll(() => status(tab)).toContain('long[1]');
+    const end = tab.locator('.status .is-cut');
+    expect(await end.evaluate((text) => getComputedStyle(text, '::after').content)).toBe('"…"');
+    expect(await status(tab)).not.toContain('only its start');
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => clipboard(tab)).toMatch(/^x{1499}y$/);
+    await tab.close();
+  });
+
+  test.concurrent('screen readers get the table, its size and the active cell', async ({
+    expect,
+  }) => {
+    const tab = await open('both.RData', valid('container-v3-xdr-gzip.RData'));
+    await line(tab, 'people').click();
+    await cell(tab, '58').click();
+    const grid = tab.getByRole('grid', { name: 'people' });
+    expect(await grid.ariaSnapshot()).toBe(`- grid "people":
+  - row "name chr age int level fct":
+    - columnheader
+    - columnheader "name chr"
+    - columnheader "age int"
+    - columnheader "level fct"
+  - rowgroup:
+    - row "1 Ana 31 a":
+      - rowheader "1"
+      - gridcell "Ana"
+      - gridcell "31"
+      - gridcell "a"
+    - row "2 Zoë NA b":
+      - rowheader "2"
+      - gridcell "Zoë"
+      - gridcell "NA"
+      - gridcell "b"
+    - row "3 <NA> 58 a":
+      - rowheader "3"
+      - gridcell "<NA>"
+      - gridcell "58" [selected]
+      - gridcell "a"`);
+    // With their headers.
+    expect(await grid.getAttribute('aria-rowcount')).toBe('4');
+    expect(await grid.getAttribute('aria-colcount')).toBe('4');
+    const active = await grid.getAttribute('aria-activedescendant');
+    expect(await cell(tab, '58').getAttribute('id')).toBe(active);
+    await tab.close();
+  });
+
+  test.concurrent('a file that cannot be read says why, and what to do', async ({ expect }) => {
+    const tab = await open('not-r.rds', fixture('hostile/not-r.rds'));
+    expect(await tab.getByRole('heading').innerText()).toBe('This is not an R file');
+    await tab.getByRole('button', { name: 'Open With…' }).click();
+
+    await show(tab, 'cut.rds', fixture('hostile/truncated-gzip.rds'));
+    expect(await tab.locator('.message').innerText()).toMatch(
+      /^This file is incomplete\s+It ends after 4,039 bytes\. Download it or save it again\./
+    );
+    await tab.getByRole('button', { name: 'Try Again' }).click();
+    expect(await tab.evaluate(() => page.calls)).toEqual(['read', 'openWith', 'read', 'read']);
+
+    await show(tab, 'good.rds', valid('data-frame.rds'));
+    await cell(tab, 'Ana').waitFor();
+    await tab.close();
+  });
+
+  test.concurrent('what cannot be read leaves the rest of the file', async ({ expect }) => {
+    const tab = await open('both.RData', valid('container-v3-xdr-gzip.RData'));
+    await tab.evaluate(() => page.refuse('rows', 'tooMuch'));
+    await line(tab, 'people').click();
+    await expect
+      .poll(() => tab.locator('.notice').allInnerTexts())
+      .toEqual(['These cells cannot be shown. No room.']);
+    await tab.evaluate(() => page.refuse('table', 'tooMuch'));
+    await line(tab, 'numbers').click();
+    await tab.getByRole('heading', { name: 'This cannot be shown' }).waitFor();
+    expect(await tab.getByRole('treeitem').count()).toBe(2);
+    await tab.close();
+  });
+
+  test.concurrent('elements that cannot come say why', async ({ expect }) => {
+    const tab = await open('lists.RData', lists({ long: 1_200, short: 2 }));
+    await tab.evaluate(() => page.refuse('children', 'tooMuch'));
+    await tab.locator('.list').getByRole('button', { name: 'Show more' }).click();
+    const reason = 'This cannot be shown. No room.';
+    await expect.poll(() => tab.locator('.list .notice').innerText()).toBe(reason);
+    await line(tab, 'short').focus();
+    await tab.keyboard.press('ArrowRight');
+    await expect.poll(() => tab.locator('.tree .notice').innerText()).toBe(reason);
+    await tab.evaluate(() => page.accept());
+    await tab.locator('.list').getByRole('button', { name: 'Show more' }).click();
+    await tab.getByRole('button', { name: '[[1200]]' }).waitFor();
+    expect(await tab.locator('.list .notice').count()).toBe(0);
+    await tab.close();
+
+    const table = await open('both.RData', rdata({ a: numbers(1), people: named(3, 'x', 'y') }));
+    await table.evaluate(() => page.refuse('children', 'tooMuch'));
+    await line(table, 'people').click();
+    await expect.poll(() => line(table, 'people').getAttribute('aria-expanded')).toBe('false');
+    await line(table, 'people').press('ArrowRight');
+    await expect.poll(() => table.locator('.tree .notice').innerText()).toBe(reason);
+    await table.close();
+  });
+
+  test.concurrent('the tree comes with the table, not after', async ({ expect }) => {
+    const tab = await openPage();
+    const file = rds(frame(2, ['a', numbers(2)], ['inside', named(2, 'b')]));
+    const hasTree = await tab.evaluate(
+      async ([wasm, file]) => {
+        await page.show(wasm, 'nested.rds', file);
+        return document.querySelector('.tree') !== null;
+      },
+      [wasm, file] as const
+    );
+    expect(hasTree).toBe(true);
+    await tab.close();
+  });
+
+  test.concurrent('a table inside a large one can be opened', async ({ expect }) => {
+    const columns = series('V', 2_100).map((name): [string, Lines] => [name, numbers(2)]);
+    const wide = frame(2, ...columns, ['inner', named(2, 'p', 'q')]);
+    const tab = await open('wide.rds', rds(wide));
+    await line(tab, 'inner').click();
+    await tab.getByRole('grid', { name: 'inner' }).waitFor();
+    await expect.poll(() => status(tab)).toMatch(/^2 rows · 2 columns/);
+    await tab.close();
+  });
+
+  test.concurrent('the tree can always be reached with the keyboard', async ({ expect }) => {
+    const tab = await open('lists.RData', lists({ a: 2, b: 2 }));
+    await line(tab, 'b').click();
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(4);
+    await line(tab, 'b').press('Alt+ArrowLeft');
+    expect(await line(tab, 'b').getAttribute('aria-expanded')).toBe('true');
+    await tab.getByRole('treeitem', { name: '[[2]]' }).click();
+    await line(tab, 'b').focus();
+    await tab.keyboard.press('ArrowLeft');
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(2);
+    const stops = tab.locator('[role=treeitem][tabindex="0"]');
+    expect(await stops.allInnerTexts()).toEqual([expect.stringMatching(/^b/)]);
+    await tab.close();
+  });
+
+  test.concurrent('when the engine stops, the file can be opened again', async ({ expect }) => {
+    const tab = await open('both.RData', valid('container-v3-xdr-gzip.RData'));
+    await tab.evaluate(() => page.refuse('table', 'stopped'));
+    await line(tab, 'people').click();
+    await tab.getByRole('button', { name: 'Try Again' }).waitFor();
+    // Not where it stopped.
+    await show(tab, 'both.RData', valid('container-v3-xdr-gzip.RData'));
+    expect(await line(tab, 'numbers').getAttribute('aria-selected')).toBe('true');
+    await tab.close();
+  });
+
+  test.concurrent('what has nothing inside says so', async ({ expect }) => {
+    const tab = await open('null.rds', valid('null.rds'));
+    expect(await tab.locator('.message').innerText()).toMatch(/Nothing inside\s+NULL/);
+    await show(tab, 'empty.RData', valid('rdata-empty.RData'));
+    expect(await tab.locator('.message').innerText()).toMatch(
+      /Nothing inside\s+This file holds no/
+    );
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes keeps its place on the screen', async ({ expect }) => {
+    const tab = await open('long.rds', longTable(60_000));
+    await cell(tab, '1').click();
+    await tab.keyboard.press('Control+ArrowDown');
+    await tab.keyboard.press('PageUp');
+    const before = tab.locator('[aria-selected=true]');
+    const row = Number(await before.innerText());
+    expect(row).toBeGreaterThan(59_900);
+
+    await show(tab, 'long.rds', longTable(70_000));
+    await expect.poll(() => status(tab)).toContain('70,000 rows');
+    await expect.poll(() => status(tab)).toContain(`n[${row}] ${row}`);
+    await tab.keyboard.press('ArrowDown');
+    await expect.poll(() => status(tab)).toContain(`n[${row + 1}]`);
+
+    // Nothing is lost when it is read before it is whole.
+    await show(tab, 'long.rds', longTable(70_000).slice(0, 5_000));
+    await tab.getByRole('button', { name: 'Try Again' }).waitFor();
+    await show(tab, 'long.rds', longTable(70_000));
+    await expect.poll(() => status(tab)).toContain(`n[${row + 1}]`);
+
+    await show(tab, 'long.rds', longTable(100));
+    await cell(tab, '100').waitFor();
+    expect(await status(tab)).toMatch(/^100 rows · 2 columns\s*1\.4 kB$/);
+    await tab.close();
+  });
+
+  const header = (tab: Page, name: string) =>
+    tab.getByRole('columnheader', { name: new RegExp(`^${name} `) });
+  const widthOf = async (at: Locator) => Math.round((await at.boundingBox())?.width ?? 0);
+  /** Whether a text has all the room that it needs. */
+  const isWhole = (at: Locator) =>
+    at.evaluate((element) => element.scrollWidth <= element.clientWidth);
+
+  /** Drags the edge of a column. A hand also goes up or down. */
+  async function widen(at: Locator, by: number, down = 0): Promise<void> {
+    const tab = at.page();
+    const { x = 0, y = 0, width = 0 } = (await at.boundingBox()) ?? {};
+    await tab.mouse.move(x + width - 3, y + 10);
+    await tab.mouse.down();
+    await tab.mouse.move(x + width - 3 + by, y + 10 + down, { steps: 5 });
+    await tab.mouse.up();
+  }
+
+  test.concurrent('a file that changes keeps the widths that the user chose', async ({
+    expect,
+  }) => {
+    const tab = await open('a.rds', rds(named(90, 'a', 'b', 'c')));
+    const before = await widthOf(header(tab, 'b'));
+    await widen(header(tab, 'b'), 90);
+    expect(await widthOf(header(tab, 'b'))).toBe(before + 90);
+    await tab.locator('.grid-cell').nth(1).click();
+    await expect.poll(() => status(tab)).toContain('b[1] 1');
+
+    const first = 'the name that needs more room';
+    await show(tab, 'a.rds', rds(named(20_000, first, 'a', 'b', 'c')));
+    await expect.poll(() => status(tab)).toContain('20,000 rows');
+    await expect.poll(() => widthOf(header(tab, 'b'))).toBe(before + 90);
+    expect([await widthOf(header(tab, 'a')), await widthOf(header(tab, 'c'))]).toEqual([
+      before,
+      before,
+    ]);
+    expect(await isWhole(header(tab, first).locator('.grid-title'))).toBe(true);
+    await expect.poll(() => status(tab)).toContain('b[1] 1');
+    await tab.keyboard.press('Control+ArrowDown');
+    const last = tab.getByRole('rowheader', { name: '20000' });
+    await last.waitFor();
+    expect(await isWhole(last)).toBe(true);
+
+    // The selected column is not there any more.
+    await show(tab, 'a.rds', rds(named(90, 'a', 'c')));
+    await expect.poll(() => status(tab)).toMatch(/^90 rows · 2 columns\s*\d+ bytes$/);
+    expect(await widthOf(header(tab, 'c'))).toBe(before);
+    await tab.close();
+  });
+
+  test.concurrent('the other widths are those that the new texts need', async ({ expect }) => {
+    const columns = (text: string) =>
+      rds(frame(1, ['x', numbers(1)], ['x', numbers(1)], ['t', texts(text)]));
+    const tab = await open('a.rds', columns('short'));
+    const second = header(tab, 'x').nth(1);
+    const before = await widthOf(second);
+    await widen(second, 50);
+
+    await show(tab, 'a.rds', columns('a text that needs much more room'));
+    const long = cell(tab, 'a text that needs much more room');
+    await long.waitFor();
+    expect(await isWhole(long)).toBe(true);
+    // Two columns have the same name.
+    expect(await widthOf(header(tab, 'x').first())).toBe(before);
+    expect(await widthOf(second)).toBe(before + 50);
+    await tab.close();
+  });
+
+  test.concurrent('a table comes back to the same columns', async ({ expect }) => {
+    // More than the engine gives at once.
+    const names = series('column number ', 1_100);
+    const wide = (...more: string[]) =>
+      rdata({ other: numbers(3), wide: named(5, ...more, ...names) });
+    const tab = await open('wide.RData', wide());
+    await line(tab, 'wide').click();
+    await tab.getByRole('grid', { name: 'wide' }).focus();
+    const shown = () => tab.locator('.grid-title').allInnerTexts();
+    await tab.keyboard.press('End');
+    await expect.poll(async () => (await shown()).at(-1)).toBe('column number 1100');
+    for (let i = 0; i < 2; i++) await tab.keyboard.press('ArrowLeft');
+    const before = await shown();
+
+    await line(tab, 'other').click();
+    await tab.getByRole('grid', { name: 'other' }).waitFor();
+    await line(tab, 'wide').click();
+    await expect.poll(shown).toEqual(before);
+    await show(tab, 'wide.RData', wide('new', 'newer'));
+    await expect.poll(() => status(tab)).toContain('1,102 columns');
+    await expect.poll(shown).toEqual(before);
+    await expect.poll(() => status(tab)).toContain('column number 1098[1]');
+
+    // The start of a table stays its start.
+    await tab.getByRole('grid').focus();
+    await tab.keyboard.press('Home');
+    await expect.poll(async () => (await shown())[0]).toBe('new');
+    await show(tab, 'wide.RData', wide('newest', 'new', 'newer'));
+    await expect.poll(async () => (await shown())[0]).toBe('newest');
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes keeps the place in a list', async ({ expect }) => {
+    const tab = await open('long.RData', lists({ long: 500 }));
+    const top = () => tab.locator('.list').evaluate((list) => list.scrollTop);
+    await tab.locator('.list').evaluate((list) => list.scrollTo(0, 3_000));
+    await show(tab, 'long.RData', lists({ long: 600 }));
+    await expect.poll(() => status(tab)).toContain('600 elements');
+    expect(await top()).toBe(3_000);
+    await tab.close();
+  });
+
+  test.concurrent('a width that changes selects no text', async ({ expect }) => {
+    const tab = await open('people.rds', valid('data-frame.rds'));
+    await cell(tab, 'Ana').click();
+    await expect.poll(() => status(tab)).toContain('name[1] Ana');
+    const selection = () => tab.evaluate(() => `${getSelection()}`);
+    for (const down of [0, 60, -40]) {
+      await widen(header(tab, 'name'), 30, down);
+      expect(await selection()).toBe('');
+    }
+    await header(tab, 'name').locator('.grid-edge').dblclick();
+    expect(await selection()).toBe('');
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => clipboard(tab)).toBe('Ana');
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes keeps the object that was shown', async ({ expect }) => {
+    const tab = await open('both.RData', valid('container-v2-ascii-gzip.RData'));
+    await line(tab, 'people').click();
+    await cell(tab, 'Zoë').waitFor();
+    await show(tab, 'both.RData', valid('container-v3-xdr-gzip.RData'));
+    expect(await line(tab, 'people').getAttribute('aria-selected')).toBe('true');
+    await show(tab, 'both.RData', valid('data-frame.rds'));
+    await cell(tab, 'Ana').waitFor();
+    expect(await tab.getByRole('tree').count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes keeps what was closed', async ({ expect }) => {
+    const tab = await open('lists.RData', lists({ a: 2, b: 2 }));
+    await line(tab, 'b').click();
+    await tab.getByRole('treeitem', { name: '[[2]]' }).click();
+    await line(tab, 'b').press('ArrowLeft');
+    await show(tab, 'lists.RData', lists({ a: 2, b: 3 }));
+    expect(await place(tab)).toMatch(/^b\s*\[\[2\]\]/);
+    expect(await line(tab, 'b').getAttribute('aria-expanded')).toBe('false');
+
+    // Even the only object, which is open at first.
+    await show(tab, 'list.rds', rds(list({ x: numbers(1), y: numbers(1) })));
+    await line(tab, 'y').click();
+    await line(tab, 'list').press('ArrowLeft');
+    await show(tab, 'list.rds', rds(list({ x: numbers(1), y: numbers(2) })));
+    await expect.poll(() => status(tab)).toContain('2 values');
+    expect(await line(tab, 'list').getAttribute('aria-expanded')).toBe('false');
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes keeps what was open', async ({ expect }) => {
+    const tab = await open('lists.RData', lists({ a: 2, b: 2, c: 2 }));
+    await line(tab, 'c').click();
+    await line(tab, 'c').press('ArrowRight');
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(5);
+    await show(tab, 'lists.RData', lists({ b: 2, c: 2 }));
+    await expect.poll(() => line(tab, 'c').getAttribute('aria-expanded')).toBe('true');
+    expect(await line(tab, 'b').getAttribute('aria-expanded')).toBe('false');
+
+    const more = tab.locator('.list').getByRole('button', { name: 'Show more' });
+    await show(tab, 'long.RData', lists({ long: 1000 }));
+    expect(await more.count()).toBe(0);
+    await show(tab, 'long.RData', lists({ long: 3000 }));
+    await more.click();
+    await tab.locator('.list').getByRole('button', { name: '[[1500]]' }).click();
+    await cell(tab, '1500').waitFor();
+    await show(tab, 'long.RData', lists({ long: 3000 }));
+    expect(await place(tab)).toMatch(/^long\s*\[\[1500\]\]/);
+    await tab.close();
+  });
+
+  test.concurrent('the tree does not hide a new version without one', async () => {
+    const tab = await open('both.RData', valid('container-v3-xdr-gzip.RData'));
+    await tab.setViewportSize({ width: 400, height: 500 });
+    await tab.getByRole('button', { name: 'Objects' }).click();
+    await show(tab, 'both.RData', valid('data-frame.rds'));
+    await cell(tab, 'Ana').waitFor();
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes too often is shown all the same', async ({ expect }) => {
+    const tab = await openPage();
+    await tab.evaluate(() => page.slow());
+    /** Without waiting for it. */
+    const save = (rows: number, size: number) =>
+      tab.evaluate(([wasm, file, size]) => void page.show(wasm, 'a.rds', file, size), [
+        wasm,
+        longTable(rows),
+        size,
+      ] as const);
+    const finish = () => tab.evaluate(() => page.finish());
+
+    await save(10, 412_000_000);
+    await tab.getByRole('heading', { name: 'Reading the file' }).waitFor();
+    expect(await tab.locator('.message').innerText()).toContain('412 MB');
+    await save(20, 2_000);
+    await save(30, 3_000);
+    // One at a time: what has started is shown, then the last one.
+    expect(await finish()).toBe(1);
+    await expect.poll(() => status(tab)).toMatch(/^10 rows.*412 MB$/s);
+    await expect.poll(finish).toBe(1);
+    await expect.poll(() => status(tab)).toMatch(/^30 rows.*3.0 kB$/s);
+    expect(await tab.evaluate(() => page.calls)).toEqual(['read', 'read']);
+    expect(tab.workers().length).toBe(1);
+    await tab.close();
+  });
+
+  test.concurrent('the colours are those of the system, or of VS Code', async ({ expect }) => {
+    const tab = await open('people.rds', valid('data-frame.rds'));
+    const background = () => tab.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await tab.emulateMedia({ colorScheme: 'light' });
+    expect(await background()).toBe('rgb(255, 255, 255)');
+    await tab.emulateMedia({ colorScheme: 'dark' });
+    expect(await background()).toBe('rgb(31, 31, 31)');
+    await tab.evaluate(() => {
+      document.documentElement.style.setProperty('--vscode-editor-background', '#012345');
+    });
+    expect(await background()).toBe('rgb(1, 35, 69)');
+    await tab.close();
+  });
+}

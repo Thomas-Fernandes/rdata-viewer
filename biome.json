@@ -1,7 +1,23 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["src/**", "tests/**", "packages/**", "*.mts", "*.js", "*.json"] },
+  "files": {
+    "includes": ["src/**", "tests/**", "packages/**", "apps/**", "*.mts", "*.js", "*.json"]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
-  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "es5" } }
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "es5" } },
+  "overrides": [
+    {
+      "includes": ["packages/ui/src/grid/Grid.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useFocusableInteractive": "off",
+            "useKeyWithClickEvents": "off",
+            "useSemanticElements": "off"
+          }
+        }
+      }
+    }
+  ]
 }
