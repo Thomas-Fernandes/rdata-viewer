@@ -153,8 +153,8 @@ impl Explorer {
         let sheet = self.sheet(path, columns)?;
         let rows = cut(rows, sheet.rows);
         // With their names.
-        let cells = (length(&rows) + 1).saturating_mul(length(&sheet.columns) + 1);
-        check(cells, MOST_CELLS)?;
+        let [height, width] = [&rows, &sheet.columns].map(|side| length(side).saturating_add(1));
+        check(height.saturating_mul(width), MOST_CELLS)?;
         Ok(sheet.rows(&self.file, rows)?)
     }
 
