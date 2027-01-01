@@ -1,4 +1,5 @@
 import { type Explorer, type Failure, open, type Questions } from '@rdata-viewer/engine';
+import { options } from 'preact';
 import { type Version, Viewer } from '../src';
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -20,6 +21,8 @@ let openings: (() => void)[] | undefined;
 const page = {
   /** What the viewer asked for. */
   calls,
+  /** How many times a line of the tree was drawn. */
+  drawn: 0,
   async show(wasm: Bytes, name: string, file: Bytes, size = file.length) {
     const openFile = async () => {
       await new Promise<void>((resolve) => (openings ? openings.push(resolve) : resolve()));
@@ -47,6 +50,9 @@ const page = {
   },
   /** It answers again. */
   accept: () => void Object.assign(shown, accepted),
+};
+options.vnode = ({ type, props }) => {
+  if (type === 'button' && 'role' in props && props.role === 'treeitem') page.drawn++;
 };
 export type FilePage = typeof page;
 Object.assign(window, { page });

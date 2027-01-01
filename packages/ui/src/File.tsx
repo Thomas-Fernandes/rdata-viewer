@@ -1,6 +1,6 @@
 import type { Element, Failure } from '@rdata-viewer/engine';
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Code } from './Code';
 import { Icon } from './Icon';
 import { List } from './List';
@@ -28,6 +28,7 @@ export function File({ file, session, failure = session?.failure, actions }: Pro
   const page = useRef<HTMLDivElement>(null);
   /** In a narrow page, the tree is in front of the table, and only when it is asked for. */
   const [isTreeOpen, openTree] = useState(false);
+  const closeTree = useCallback(() => openTree(false), []);
   useLayoutEffect(() => {
     if (!isTreeOpen) return;
     const focus = (selector: string) => page.current?.querySelector<HTMLElement>(selector)?.focus();
@@ -52,7 +53,7 @@ export function File({ file, session, failure = session?.failure, actions }: Pro
   const { current, screen } = session;
   return (
     <div class={`file${isTreeOpen && session.hasTree ? ' is-tree-open' : ''}`} ref={page}>
-      {session.hasTree && <Tree session={session} onClose={() => openTree(false)} />}
+      {session.hasTree && <Tree session={session} onClose={closeTree} />}
       <main>
         {current && (
           <Path session={session} element={current}>
