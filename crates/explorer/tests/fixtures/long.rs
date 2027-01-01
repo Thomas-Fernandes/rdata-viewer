@@ -245,6 +245,15 @@ fn the_variables_of_an_environment_are_sorted_once() {
 }
 
 #[test]
+fn many_attributes_are_looked_at_once() {
+    let names: Vec<String> = (0..100_000).map(|i| format!("x{i}")).collect();
+    let attributes = names.iter().map(|name| (name.as_str(), integers([1])));
+    let vector = with(&integers([1]), attributes);
+    let (explorer, _) = open(written::file(&vector));
+    in_time(|| assert_eq!(explorer.objects().expect("one")[0].children, 0));
+}
+
+#[test]
 fn what_is_cut_says_so_everywhere() {
     let long = "x".repeat(1500);
     let levels = [("levels", strings([&long])), ("class", strings(["factor"]))];

@@ -55,13 +55,20 @@ fn string(text: &str) -> String {
 }
 
 /// The same object with attributes.
-pub fn with<const N: usize>(object: &str, attributes: [(&str, String); N]) -> String {
+pub fn with<'a>(object: &str, attributes: impl IntoIterator<Item = (&'a str, String)>) -> String {
     let (kind, rest) = object.split_once('\n').expect("a vector");
     let kind: u32 = kind.parse().expect("the code of a type");
     let attribute = |(name, value)| format!("1026\n1\n{}{value}", string(name));
-    let attributes = attributes.map(attribute).concat();
+    let attributes: String = attributes.into_iter().map(attribute).collect();
     // An object, with attributes.
     format!("{}\n{rest}{attributes}254\n", kind + 256 + 512)
+}
+
+/// The same object, which is now one of S4.
+pub fn s4(object: &str) -> String {
+    let (kind, rest) = object.split_once('\n').expect("an object");
+    let kind: u32 = kind.parse().expect("the code of a type");
+    format!("{}\n{rest}", kind + (1 << 16))
 }
 
 /// A data frame with these columns, named `a`, `b`, `c`.

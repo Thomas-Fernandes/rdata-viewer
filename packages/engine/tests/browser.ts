@@ -38,6 +38,7 @@ export function testPackage(name: BrowserName): void {
         length: 4,
         preview: value('0, 1, 1, 1'),
         isTable: true,
+        isCode: false,
         children: 0,
       },
     ]);
@@ -72,7 +73,8 @@ export function testPackage(name: BrowserName): void {
       { name: value('3'), cells: [{ text: '<NA>', state: 'missing' }, value('58')] },
     ]);
     expect(unwrap(await explorer.cell('', 0, 2))).toEqual(value('1.62'));
-    expect(unwrap(await explorer.children('', 1, 2))).toMatchObject([{ path: '1' }]);
+    const nested = await openValid(valid('shown-nested-columns.rds'));
+    expect(unwrap(await nested.children('', 1, 2))).toMatchObject([{ path: '2' }]);
   });
 
   test('questions asked together get their own answers', async () => {

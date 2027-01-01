@@ -20,7 +20,7 @@ export type Answer<T> = { ok: true; value: T } | { ok: false; failure: Failure }
 export interface Questions {
   /** The objects of the file. An `.rds` file has one, without a name. */
   objects(): Element[];
-  /** What is under an element, one level down. */
+  /** What has a line in the tree under an element, one level down. */
   children(path: string, start: number, end: number): Element[];
   table(path: string): Table;
   /** The headers of some columns. */

@@ -1,7 +1,7 @@
 //! Walks through a file and its JSON together. The format is described in
 //! fixtures/README.md.
 
-use explorer::{Code, Element, Explorer, Path, Shown, State};
+use explorer::{Code, Element, Explorer, Path, Shown, State, Step};
 use serde_json::Value as Json;
 
 /// Something that is not what R shows, and where.
@@ -13,18 +13,18 @@ pub struct Difference {
 pub fn compare(explorer: &Explorer, json: &Json) -> Vec<Difference> {
     let mut differences = Vec::new();
     let objects = explorer.objects().expect("the objects can be listed");
-    children(explorer, &objects, json, "", &mut differences);
+    let expected = json.as_array().expect("the objects are a list");
+    children(explorer, &objects, expected, "", &mut differences);
     differences
 }
 
 fn children(
     explorer: &Explorer,
     elements: &[Element],
-    json: &Json,
+    expected: &[Json],
     place: &str,
     differences: &mut Vec<Difference>,
 ) {
-    let expected = json.as_array().expect("the children are a list");
     let names: Vec<&Json> = expected.iter().map(|child| &child[0]).collect();
     let found: Vec<Json> = elements.iter().map(|x| text(&x.name)).collect();
     if found.iter().collect::<Vec<_>>() != names {
@@ -71,7 +71,22 @@ fn node(
     }
     let code = explorer.code(path).ok().map(|Code { text, .. }| text);
     expect("code", code.into(), &json["code"]);
-    expect("table", table(explorer, element), &json["table"]);
+    expect(
+        "table",
+        table(explorer, path, element.is_table),
+        &json["table"],
+    );
+    let all = json["children"].as_array().cloned().unwrap_or_default();
+    let (in_table, others): (Vec<_>, Vec<_>) = (0..)
+        .zip(all)
+        .partition(|(i, child)| element.is_table && is_in_table(element, *i, &child[1]));
+    for (i, column) in in_table {
+        if i < count_items(element) {
+            // It can still be found.
+            let column_table = table(explorer, &path.with(Step::Item(i)), true);
+            expect("column", column_table, &column[1]["table"]);
+        }
+    }
     if json.get("children").is_some_and(Json::is_null) {
         // An environment that contains itself.
         return;
@@ -79,9 +94,26 @@ fn node(
     let elements = explorer.children(path, 0..element.children);
     let elements = elements.expect("the children can be listed");
     assert_eq!(elements.len() as u64, element.children);
-    let none = Json::Array(Vec::new());
-    let json = json.get("children").unwrap_or(&none);
-    children(explorer, &elements, json, place, differences);
+    let others: Vec<Json> = others.into_iter().map(|(_, child)| child).collect();
+    children(explorer, &elements, &others, place, differences);
+}
+
+/// What the tree does not repeat: the columns of a table, and its attributes that
+/// are not tables of several columns. A vector holds nothing else.
+fn is_in_table(table: &Element, i: u64, child: &Json) -> bool {
+    let is_table = !child["table"].is_null();
+    let is_wide = !child["dim"].is_null();
+    if i < count_items(table) {
+        let is_frame = table.class.iter().any(|class| class == "data.frame");
+        return is_frame && is_table && !is_wide;
+    }
+    table.dim.is_none() || !is_table || !is_wide
+}
+
+/// How many objects a table holds. The others are attributes.
+fn count_items(table: &Element) -> u64 {
+    let holds_objects = table.type_of == "list" && table.dim.is_some();
+    table.length.filter(|_| holds_objects).unwrap_or(0)
 }
 
 /// Goes down into lists of the same length.
@@ -100,13 +132,12 @@ fn first_difference(place: &str, found: &Json, expected: &Json) -> Option<(Strin
     }
 }
 
-fn table(explorer: &Explorer, element: &Element) -> Json {
-    let path = &element.path;
+fn table(explorer: &Explorer, path: &Path, is_table: bool) -> Json {
     let Ok(table) = explorer.table(path) else {
-        assert!(!element.is_table, "{path} is not a table");
+        assert!(!is_table, "{path} is not a table");
         return Json::Null;
     };
-    assert!(element.is_table, "{path} is a table");
+    assert!(is_table, "{path} is a table");
     let headers = explorer.columns(path, 0..table.columns).expect("headers");
     let rows = explorer.rows(path, 0..table.rows, 0..table.columns);
     let rows = rows.expect("rows");

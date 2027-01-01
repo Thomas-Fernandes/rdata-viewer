@@ -30,15 +30,24 @@ export const longTable = (rows: number): Bytes =>
     half: Float64Array.from({ length: rows }, (_, i) => (i + 1) / 2),
   });
 
+const HEADER = [Buffer.from('X\n'), ints(2, 0x40602, 0x20300)];
+const text = (value: string) => [ints(0x40009, value.length), Buffer.from(value)];
+const attribute = (name: string) => [ints(0x402, 1), ...text(name)];
+
+/** An environment whose variables are all `NULL`, without R. */
+export function environment(variables: string[]): Bytes {
+  const values = variables.flatMap((name) => [...attribute(name), ints(254)]);
+  return new Uint8Array(
+    Buffer.concat([...HEADER, ints(4, 0, 253), ...values, ints(254, 254, 254)])
+  );
+}
+
 /** `saveRDS(data.frame(...), compress = FALSE)`, without R. */
 export function table(columns: Record<string, Int32Array | Float64Array | string[]>): Bytes {
-  const text = (value: string) => [ints(0x40009, value.length), Buffer.from(value)];
   const texts = (values: string[]) => [ints(16, values.length), ...values.flatMap(text)];
-  const attribute = (name: string) => [ints(0x402, 1), ...text(name)];
   const values = Object.values(columns);
   const content = Buffer.concat([
-    Buffer.from('X\n'),
-    ints(2, 0x40602, 0x20300),
+    ...HEADER,
     ints(0x313, values.length),
     ...values.flatMap((column) => {
       if (Array.isArray(column)) return texts(column);

@@ -43,7 +43,7 @@ function Lines({ elements, level, ...props }: Props & { elements: Element[]; lev
           isEntry={element === entry}
           onClose={onClose}
         />
-        {isOpen && <Lines {...props} elements={session.inside(element)} level={level + 1} />}
+        {isOpen && <Lines {...props} elements={session.children(element)} level={level + 1} />}
         {isOpen && <Refusal failure={session.refusalOf(element)} />}
         {isOpen && session.hasMore(element) && (
           <button

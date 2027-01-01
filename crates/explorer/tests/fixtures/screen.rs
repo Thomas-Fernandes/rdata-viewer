@@ -410,6 +410,45 @@ fn code_says_where_it_comes_from() {
 }
 
 #[test]
+fn a_table_shows_its_columns_itself() {
+    let paths = |object: &str| {
+        let explorer = crate::open(written::file(object), "UTC").expect("a file");
+        let count = explorer.objects().expect("one")[0].children;
+        let children = |range| {
+            explorer
+                .children(&Path::default(), range)
+                .expect("children")
+        };
+        let all = children(0..count);
+        for (i, child) in (0..count).zip(&all) {
+            assert_eq!(children(i..i + 1), std::slice::from_ref(child));
+        }
+        let paths = all.iter().map(|child| child.path.to_string());
+        paths.collect::<Vec<_>>().join(" ")
+    };
+    let one = || integers([1, 2]);
+    let dim = |sides: [i32; 2]| ("dim", integers(sides));
+    let matrix = || with(&one(), [dim([2, 1])]);
+    let array = || with(&one(), [("dim", integers([2]))]);
+
+    let columns = [one(), matrix(), list([one(), one()]), frame(2, [one()])];
+    assert_eq!(paths(&frame(2, columns)), "1 2 3");
+    assert_eq!(paths(&frame(2, [one(), array()])), "1");
+    // Not a table: its columns do not have the same length.
+    assert_eq!(paths(&frame(2, [one(), integers([1])])), "0 1");
+
+    let cube = with(&one(), [("dim", integers([2, 1, 1]))]);
+    let others = [("vector", one()), ("cube", cube), ("matrix", matrix())];
+    let [a, b, c] = &others;
+    let with_others = |object: String, dim| with(&object, [dim, a.clone(), b.clone(), c.clone()]);
+    assert_eq!(paths(&with_others(one(), dim([1, 2]))), "@3");
+    assert_eq!(paths(&with_others(list([one()]), dim([1, 1]))), "0 @3");
+    let s4 = written::s4(&with_others(one(), dim([1, 2])));
+    assert_eq!(paths(&s4), "@1 @2 @3");
+    assert_eq!(paths(&with(&one(), others)), "");
+}
+
+#[test]
 fn endless_code_is_cut() {
     let file = content("hostile/huge-shared-code.rds");
     let explorer = crate::open(file, "UTC").expect("a file");

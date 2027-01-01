@@ -278,11 +278,14 @@ impl<'a> Variables<'a> {
         self.order.len()
     }
 
+    pub fn get(&self, i: usize) -> Option<(&'a Rc<Name>, &'a Cell)> {
+        let &(list, i) = self.order.get(i)?;
+        let cell = variables(self.environment?, list).get(i)?;
+        Some((cell.tag.as_ref()?, cell))
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (&'a Rc<Name>, &'a Cell)> {
-        self.order.iter().filter_map(|&(list, i)| {
-            let cell = variables(self.environment?, list).get(i)?;
-            Some((cell.tag.as_ref()?, cell))
-        })
+        (0..self.len()).filter_map(|i| self.get(i))
     }
 }
 
