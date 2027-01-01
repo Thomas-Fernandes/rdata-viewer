@@ -8,7 +8,10 @@ import { downloadAndUnzipVSCode, runVSCodeCommand } from '@vscode/test-electron'
 import { type Browser, chromium, type Frame, type Locator, type Page } from 'playwright-core';
 
 // Pinned: a new VS Code must not break an unrelated pull request.
-const version = process.env.VSCODE_VERSION || '1.151.1';
+export const build = {
+  version: process.env.VSCODE_VERSION || '1.151.1',
+  cachePath: join(import.meta.dirname, '../../.vscode-test'),
+};
 
 // Leaves the width of the window to the grid.
 const SETTINGS = { 'workbench.secondarySideBar.defaultVisibility': 'hidden' };
@@ -20,34 +23,46 @@ const env = Object.fromEntries(
   )
 );
 
-/** Packages the extension as users receive it, and installs it in `dir`. */
-export async function installExtension(dir: string): Promise<void> {
+// On Windows, pnpm and code are scripts, which only a shell runs.
+const isWindows = process.platform === 'win32';
+const inShell = (path: string) => (isWindows ? `"${path}"` : path);
+
+/** Packages the extension of a folder as users receive it, and installs it in `dir`. */
+export async function installExtension(dir: string, extension = '.'): Promise<void> {
   const vsix = join(dir, 'rdata-viewer.vsix');
-  await promisify(execFile)('pnpm', ['package', '--out', vsix]);
+  const options = { cwd: extension, shell: isWindows };
+  await promisify(execFile)('pnpm', ['package', '--out', inShell(vsix)], options);
   await runVSCodeCommand([...profile(dir, 'install'), `--install-extension=${vsix}`], {
-    version,
+    ...build,
     spawn: { env },
   });
 }
 
 export interface VSCode {
   page: Page;
+  /** Opens one more file, as the command `code` does. */
+  open(file: string): Promise<void>;
   close(): Promise<void>;
   /** True once a "multiple default editors" warning has appeared. */
   conflictSeen(): boolean;
 }
 
-/** Opens `folder` in a VS Code without a window, isolated from the user's own. */
-export async function openVSCode(dir: string, folder: string, timeZone: string): Promise<VSCode> {
+/** Opens `folder` in a VS Code isolated from the user's own. On Linux, it has no window. */
+export async function openVSCode(
+  dir: string,
+  folder: string,
+  timeZone: string,
+  options: string[] = []
+): Promise<VSCode> {
   const user = `user-${timeZone.replace('/', '-')}`;
   await mkdir(join(dir, user, 'User'), { recursive: true });
   await writeFile(join(dir, user, 'User', 'settings.json'), JSON.stringify(SETTINGS));
 
   const child = spawn(
-    await downloadAndUnzipVSCode(version),
+    await downloadAndUnzipVSCode(build),
     [
       ...profile(dir, user),
-      '--ozone-platform=headless',
+      ...(process.platform === 'linux' ? ['--ozone-platform=headless'] : []),
       '--disable-gpu',
       '--no-sandbox',
       '--remote-debugging-port=0',
@@ -56,10 +71,15 @@ export async function openVSCode(dir: string, folder: string, timeZone: string):
       '--disable-updates',
       '--skip-welcome',
       '--skip-release-notes',
+      ...options,
       folder,
     ],
     { env: { ...env, TZ: timeZone, LC_ALL: 'en_US.UTF-8' }, stdio: 'ignore' }
   );
+  const open = async (file: string) => {
+    const args = [...profile(dir, user), '--reuse-window', inShell(file)];
+    await runVSCodeCommand(args, { ...build, spawn: { env } });
+  };
   const exited = once(child, 'exit');
   const close = async () => {
     child.kill();
@@ -92,7 +112,7 @@ export async function openVSCode(dir: string, folder: string, timeZone: string):
       },
       () => {} // VS Code was closed
     );
-    return { page, close, conflictSeen: () => conflictSeen };
+    return { page, open, close, conflictSeen: () => conflictSeen };
   } catch (error) {
     await close();
     throw error;

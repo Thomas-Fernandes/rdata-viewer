@@ -1,0 +1,486 @@
+@import "./grid/grid.css";
+
+/* The names on the left are those of VS Code. Other hosts get the colours on the right. */
+:root {
+  color-scheme: light dark;
+  --background: var(--vscode-editor-background, light-dark(#ffffff, #1f1f1f));
+  --side: var(--vscode-sideBar-background, light-dark(#f8f8f8, #181818));
+  --line: var(--vscode-panel-border, light-dark(#e5e5e5, #2b2b2b));
+  --text: var(--vscode-foreground, light-dark(#3b3b3b, #cccccc));
+  --strong: var(--vscode-settings-headerForeground, light-dark(#1f1f1f, #ededed));
+  --dim: var(--vscode-descriptionForeground, light-dark(#616161, #9d9d9d));
+  --hover: var(--vscode-list-hoverBackground, light-dark(#f2f2f2, #2a2d2e));
+  --selected: var(--vscode-list-activeSelectionBackground, light-dark(#d6ebff, #04395e));
+  --selected-text: var(--vscode-list-activeSelectionForeground, var(--strong));
+  --selected-cell: var(--vscode-editor-selectionBackground, light-dark(#d6ebff, #04395e));
+  --focus: var(--vscode-focusBorder, light-dark(#005fb8, #2b9af3));
+  --button: var(--vscode-button-background, light-dark(#005fb8, #0078d4));
+  --button-text: var(--vscode-button-foreground, #ffffff);
+  --warning: var(--vscode-editorWarning-foreground, light-dark(#8f5200, #d29a4c));
+  --table: var(--vscode-charts-blue, light-dark(#2a78d6, #3987e5));
+  --font: var(--vscode-font-family, system-ui, sans-serif);
+  --mono: var(--vscode-editor-font-family, ui-monospace, Menlo, Consolas, monospace);
+  --size: var(--vscode-font-size, 13px);
+  /* Smaller than in an editor, as a table is dense. */
+  --cell-size: max(12px, var(--vscode-editor-font-size, 14px) - 2px);
+}
+
+body.vscode-dark,
+body.vscode-high-contrast {
+  color-scheme: dark;
+}
+
+/* The light theme with a high contrast has both names. */
+body.vscode-light,
+body.vscode-high-contrast-light {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--size) / 1.4 var(--font);
+  color: var(--text);
+  background: var(--background);
+}
+
+button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.tag {
+  font: 11px var(--mono);
+  color: var(--dim);
+}
+
+.icon {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.2;
+}
+
+.icon.is-table {
+  stroke: var(--table);
+}
+
+/* How a text differs from an ordinary value. */
+.is-missing {
+  font-style: italic;
+  color: var(--dim);
+}
+
+.is-unreadable {
+  font-style: italic;
+  color: var(--warning);
+}
+
+.is-stored {
+  text-decoration: underline dotted var(--dim);
+  text-underline-offset: 3px;
+}
+
+.is-cut::after {
+  color: var(--dim);
+  content: "…";
+}
+
+.file {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.file main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.tree {
+  box-sizing: border-box;
+  flex: none;
+  width: min(250px, 40%);
+  padding: 6px 0;
+  overflow: auto;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+
+.tree-line {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  height: 24px;
+  padding: 0 12px 0 calc(14px * var(--level) - 4px);
+}
+
+.tree-line:hover {
+  background: var(--hover);
+}
+
+.tree-line[aria-selected="true"] {
+  background: var(--selected);
+}
+
+.tree-line[aria-selected="true"],
+.tree-line[aria-selected="true"] .tag {
+  color: var(--selected-text);
+}
+
+/* Windows gives a colour to this line in high contrast. */
+.tree-line[aria-selected="true"]:not(:focus-visible) {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+.tree-fold {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.path {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 38px;
+  padding: 0 14px;
+  overflow: hidden;
+  white-space: pre;
+  border-bottom: 1px solid var(--line);
+}
+
+.path button {
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dim);
+}
+
+.path button:hover {
+  color: var(--strong);
+}
+
+.path button[aria-current="true"] {
+  flex: none;
+  max-width: 60%;
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.path button:not(.path-tree) + button::before {
+  margin-right: 6px;
+  font-weight: 400;
+  color: var(--dim);
+  content: "›";
+}
+
+.path .path-tree {
+  display: none;
+  flex: none;
+  padding: 5px;
+  margin: 0 4px 0 -6px;
+}
+
+.grid,
+.list,
+.code {
+  flex: 1;
+  min-height: 0;
+}
+
+.list,
+.code {
+  overflow: auto;
+}
+
+.status {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  align-items: center;
+  height: 24px;
+  padding: 0 12px;
+  font-size: 12px;
+  white-space: pre;
+  background: var(--side);
+  border-top: 1px solid var(--line);
+}
+
+.status-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--mono);
+  color: var(--strong);
+}
+
+.status-note {
+  margin-left: 16px;
+  font-family: var(--font);
+  color: var(--dim);
+}
+
+.status-size {
+  color: var(--dim);
+}
+
+.notice {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  color: var(--strong);
+  border-bottom: 1px solid var(--line);
+}
+
+.notice .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--warning);
+}
+
+.list table {
+  width: 100%;
+  border-spacing: 0;
+}
+
+.list th,
+.list td {
+  box-sizing: border-box;
+  /* A long text is cut: it does not make its column larger. */
+  max-width: 0;
+  height: 29px;
+  padding: 0 12px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: pre;
+  border-bottom: 1px solid var(--line);
+}
+
+.list th {
+  position: sticky;
+  top: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+  background: var(--side);
+}
+
+.list th:nth-child(1) {
+  width: 30%;
+}
+
+/* As large as what they hold. */
+.list :is(th, td):is(:nth-child(2), :nth-child(3)) {
+  width: 1px;
+  max-width: 160px;
+}
+
+.list tr:hover td {
+  background: var(--hover);
+}
+
+.list-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--strong);
+  text-overflow: ellipsis;
+}
+
+.list-name:hover {
+  text-decoration: underline;
+}
+
+:where(.list .code-font) {
+  font: 12px var(--mono);
+  color: var(--dim);
+}
+
+.more {
+  height: 28px;
+  padding: 0 12px;
+}
+
+.code {
+  display: flex;
+  padding: 14px 0;
+}
+
+.code pre {
+  margin: 0;
+  font: var(--cell-size) / 20px var(--mono);
+  color: var(--strong);
+}
+
+.code pre:first-child {
+  min-width: 36px;
+  padding-right: 16px;
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+}
+
+.message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.message h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.message p {
+  max-width: 380px;
+  margin: 0;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.primary {
+  height: 28px;
+  padding: 0 12px;
+  margin-top: 8px;
+  color: var(--button-text);
+  background: var(--button);
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+/* What is quick shows no progress. */
+.reading,
+progress {
+  animation: appear 0s 300ms both;
+}
+
+.reading {
+  display: grid;
+}
+
+progress {
+  width: 280px;
+  height: 3px;
+  accent-color: var(--button);
+}
+
+main > progress {
+  position: absolute;
+  top: 37px;
+  left: 0;
+  width: 100%;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* These themes have borders, and no colours behind what is selected. */
+.vscode-high-contrast {
+  --line: var(--vscode-contrastBorder);
+  --hover: transparent;
+  --selected: transparent;
+  --selected-cell: transparent;
+  --focus: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder));
+}
+
+.vscode-high-contrast .tree-line[aria-selected="true"] {
+  outline-color: var(--focus);
+}
+
+.vscode-high-contrast .primary {
+  border-color: var(--vscode-contrastBorder);
+}
+
+/* One of several editors side by side: the tree gives its place. */
+@media (max-width: 500px) {
+  .tree {
+    position: absolute;
+    inset: 39px 0 0;
+    z-index: 1;
+    display: none;
+    width: auto;
+    border: 0;
+  }
+
+  .is-tree-open .tree,
+  .path .path-tree {
+    display: block;
+  }
+
+  .is-tree-open main > :not(.path) {
+    visibility: hidden;
+  }
+}
+
+@container (max-width: 500px) {
+  .list th:nth-child(1) {
+    width: 100%;
+  }
+
+  .list :is(th, td):nth-child(4) {
+    display: none;
+  }
+
+  /* The selected value matters more. */
+  .status-count {
+    flex-shrink: 1000;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-main {
+    flex-basis: auto;
+  }
+}

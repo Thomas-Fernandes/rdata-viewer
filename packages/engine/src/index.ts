@@ -4,6 +4,7 @@ import { CLOSED, NOT_STARTED, STOPPED } from './failures';
 import type { Question, Reply, Start } from './protocol';
 
 export type * from './contract';
+export { NOT_STARTED };
 
 /** The code of the worker, written here by build.js. */
 declare const WORKER: string;

@@ -35,6 +35,12 @@ cargo fmt && cargo clippy --workspace --all-targets   # format and common mistak
 pnpm --filter engine check
 ```
 
+`packages/ui` is the next interface, and `apps/vscode` the next extension. Press F5 and choose "Run New Extension", or open it on a folder:
+
+```sh
+pnpm --filter rdata-viewer-next start <folder>   # "check" instead of "start" tests it
+```
+
 ## Open a pull request
 
 - Follow the rules in [AGENTS.md](AGENTS.md). They apply to people too.

@@ -1,7 +1,9 @@
 packages:
   - packages/*
+  - apps/*
 
-# Neither package needs its install script for what we do here.
+# None of them needs its install script for what we do here.
 allowBuilds:
+  '@playwright/browser-chromium': false
   '@vscode/vsce-sign': false
   esbuild: false

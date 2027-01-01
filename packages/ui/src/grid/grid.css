@@ -1,0 +1,142 @@
+.grid {
+  overflow: auto;
+  /* The browser must not move the scrollbar when rows change. */
+  overflow-anchor: none;
+  contain: strict;
+}
+
+/* The selected cell shows it. */
+.grid:focus-visible {
+  outline: none;
+}
+
+/* It stays under the scrollbars, which only say what to draw in it. */
+.grid-view {
+  position: sticky;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  /* Nothing can scroll it, even a program. */
+  overflow: clip;
+}
+
+.grid-body {
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  font: var(--cell-size) / 2 var(--mono);
+  user-select: none;
+}
+
+.grid-height {
+  position: absolute;
+  height: 2em;
+}
+
+.grid-row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  width: max-content;
+  transform: translateX(calc(-1 * var(--x)));
+}
+
+.grid-header {
+  flex: none;
+  min-width: 100%;
+  /* Before the names of the columns come. */
+  min-height: 27px;
+  font: 600 var(--size) / 27px var(--font);
+  background: var(--side);
+  border-bottom: 1px solid var(--line);
+}
+
+.grid-head,
+.grid-cell,
+.grid-name {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  border-right: 1px solid var(--line);
+}
+
+.grid-name {
+  z-index: 1;
+  color: var(--dim);
+  text-align: right;
+  background: var(--side);
+  transform: translateX(var(--x));
+}
+
+.grid-cell,
+.grid-body .grid-name {
+  height: 2em;
+  border-bottom: 1px solid var(--line);
+}
+
+.grid-row:hover .grid-cell {
+  background: var(--hover);
+}
+
+.grid-row .grid-cell.is-number {
+  text-align: right;
+}
+
+.grid-row .grid-cell[aria-selected="true"] {
+  background: var(--selected-cell);
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.grid-head {
+  position: relative;
+  color: var(--strong);
+}
+
+.grid-top {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.grid-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid-type {
+  font: 11px var(--mono);
+  color: var(--dim);
+}
+
+.grid-label {
+  height: 18px;
+  margin-top: -5px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--dim);
+  text-overflow: ellipsis;
+}
+
+.grid-edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.grid-edge:hover,
+.grid-edge:active {
+  border-right: 2px solid var(--focus);
+}
