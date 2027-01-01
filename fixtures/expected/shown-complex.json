@@ -1,0 +1,27 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "list",
+    "length": 3,
+    "values": [
+     {
+      "type": "complex",
+      "length": 3,
+      "values": [["1.5","-2"],["NA","0"],["100000","1.0000000000000001e-05"]]
+     },
+     {
+      "type": "complex",
+      "length": 7,
+      "values": [["1.5","-0"],["NA","0"],["NaN","-Inf"],["Inf","Inf"],["-Inf","NaN"],["0","NA"],["-0","1.5"]]
+     },
+     {"type": "complex", "length": 2, "values": [["1","5.25"],["10","-10.5"]]}
+    ]
+   }
+  }
+ ]
+}

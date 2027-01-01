@@ -1,0 +1,9 @@
+[["",{"class":["dgRMatrix"],"type":"S4","dim":[3,4],"children":[
+["p",{"class":["integer"],"type":"integer","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["0","1","2","4"]]}}],
+["j",{"class":["integer"],"type":"integer","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["0","2","0","3"]]}}],
+["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["3","4"]]}}],
+["Dimnames",{"class":["list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["g1","g2","g3"]]}}],
+["[[2]]",{"class":["NULL"],"type":"NULL","length":0}]]}],
+["x",{"class":["numeric"],"type":"double","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["1.5","NA","2.0","-4.0"]]}}],
+["factors",{"class":["list"],"type":"list","length":0}]]}]]

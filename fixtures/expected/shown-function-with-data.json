@@ -1,0 +1,122 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "formals": {"type": "NULL"},
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "f"},
+      {
+       "type": "integer",
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["table"]}},
+        {"name": "dim", "value": {"type": "integer", "length": 1, "values": [2]}},
+        {
+         "name": "dimnames",
+         "value": {
+          "type": "list",
+          "attributes": [
+           {"name": "names", "value": {"type": "character", "length": 1, "values": [""]}}
+          ],
+          "length": 1,
+          "values": [
+           {"type": "character", "length": 2, "values": ["a","b"]}
+          ]
+         }
+        }
+       ],
+       "length": 2,
+       "values": [1,1]
+      },
+      {
+       "type": "integer",
+       "attributes": [
+        {"name": "dim", "value": {"type": "integer", "length": 1, "values": [2]}},
+        {
+         "name": "dimnames",
+         "value": {
+          "type": "list",
+          "length": 1,
+          "values": [
+           {"type": "character", "length": 2, "values": ["a","b"]}
+          ]
+         }
+        }
+       ],
+       "length": 2,
+       "values": [1,2]
+      },
+      {
+       "type": "double",
+       "attributes": [
+        {"name": "dim", "value": {"type": "integer", "length": 1, "values": [2]}},
+        {
+         "name": "dimnames",
+         "value": {
+          "type": "list",
+          "length": 1,
+          "values": [
+           {"type": "character", "length": 2, "values": ["a",null]}
+          ]
+         }
+        }
+       ],
+       "length": 2,
+       "values": ["1.5","2"]
+      },
+      {
+       "type": "double",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 2, "values": ["a","b"]}}
+       ],
+       "length": 2,
+       "values": ["1.5","2"]
+      },
+      {
+       "type": "double",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 2, "values": ["a",null]}}
+       ],
+       "length": 2,
+       "values": ["1.5","2"]
+      },
+      {
+       "type": "double",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 1, "values": [""]}}
+       ],
+       "length": 1,
+       "values": ["4"]
+      },
+      {
+       "type": "double",
+       "attributes": [
+        {"name": "names", "value": {"type": "character", "length": 1, "values": ["a"]}}
+       ],
+       "length": 1,
+       "values": ["4"]
+      },
+      {
+       "type": "double",
+       "attributes": [
+        {
+         "name": "names",
+         "value": {"type": "character", "length": 1, "values": ["line\u000abreak\\"]}
+        }
+       ],
+       "length": 1,
+       "values": ["1"]
+      }
+     ]
+    },
+    "environment": {"type": "environment", "special": "global"}
+   }
+  }
+ ]
+}

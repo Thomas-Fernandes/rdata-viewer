@@ -1,0 +1,6 @@
+[["numbers",{"class":["numeric"],"type":"double","length":6,"table":{"rows":["[1]","[2]","[3]","[4]","[5]","[6]"],"names":[""],"columns":[["1.0000000","0.3000000","0.3333333","NA","NaN","-Inf"]]}}],
+["people",{"class":["data.frame"],"type":"list","dim":[3,3],"length":3,"table":{"rows":["1","2","3"],"names":["name","age","level"],"columns":[["Ana","Zoë",null],["31","NA","58"],["a","b","a"]]},"children":[
+["name",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["Ana","Zoë",null]]}}],
+["age",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["31","NA","58"]]}}],
+["level",{"class":["factor"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["a","b","a"]]},"children":[
+["levels",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]]}}]]}]]}]]

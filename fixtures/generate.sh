@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 usage="Usage:
-  ./generate.sh           replaces files/, expected/, hostile/ and manifest.json
+  ./generate.sh           replaces files/, expected/, texts/, hostile/ and manifest.json
   ./generate.sh --check   only compares with them, and fails if they differ
   ./generate.sh --large   writes the large files to large/, which is not committed"
 
@@ -29,14 +29,17 @@ labels=$(cut -f1 versions.tsv)
 
 # r <version> <command>... runs a command in a throwaway container.
 # OPENBLAS_CORETYPE: the last digits of models must not depend on the processor.
+# The package units needs the library and the database of udunits.
 r() {
-  local label=$1 image
+  local label=$1 image udunits=/fixtures/.cache/$1/udunits/usr
   shift
   image=$(awk -F'\t' -v label="$label" '$1 == label { print $2 }' versions.tsv)
   docker run --rm --init --platform linux/amd64 --user "$(id -u):$(id -g)" \
     --env HOME=/tmp --env LC_ALL=en_US.UTF-8 --env LANGUAGE=en --env TZ=UTC \
     --env OPENBLAS_NUM_THREADS=1 --env OPENBLAS_CORETYPE=Haswell \
     --env "R_LIBS=/fixtures/.cache/$label/library" \
+    --env "LD_LIBRARY_PATH=$udunits/lib/x86_64-linux-gnu" \
+    --env "UDUNITS2_XML_PATH=$udunits/share/xml/udunits/udunits2.xml" \
     --volume "$PWD:/fixtures" --workdir /fixtures "$image" "$@" </dev/null
 }
 
@@ -102,14 +105,17 @@ r "$main_version" Rscript R/hostile.R "$stage/hostile" "$stage/json/hostile" >/d
 # shellcheck disable=SC2086
 r "$main_version" Rscript R/merge.R "$stage" $labels
 
+echo "Texts"
+r "$main_version" Rscript R/texts.R "$stage" 2>".cache/texts.log" || { tail -n 20 .cache/texts.log >&2; exit 1; }
+
 echo "Checks"
 each check
 tail -qn 1 .cache/*/check.log
 
 if [ "${1:-}" = --check ]; then
-  for part in files hostile expected manifest.json; do diff -r "$part" "$stage/$part"; done
+  for part in files hostile expected texts manifest.json; do diff -r "$part" "$stage/$part"; done
   echo "The committed fixtures are up to date"
 else
-  rm -rf files hostile expected
-  mv "$stage"/{files,hostile,expected,manifest.json} .
+  rm -rf files hostile expected texts
+  mv "$stage"/{files,hostile,expected,texts,manifest.json} .
 fi

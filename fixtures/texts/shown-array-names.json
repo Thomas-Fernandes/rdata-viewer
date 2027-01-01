@@ -1,0 +1,17 @@
+[["",{"class":["list"],"type":"list","length":5,"children":[
+["[[1]]",{"class":["array"],"type":"integer","dim":[2,2,2,2],"length":16,"children":[
+[", , third = u, 1",{"class":["matrix","array"],"type":"integer","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["l","r"],"columns":[["1","2"],["3","4"]]}}],
+[", , third = NA, 1",{"class":["matrix","array"],"type":"integer","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["l","r"],"columns":[["5","6"],["7","8"]]}}],
+[", , third = u, 2",{"class":["matrix","array"],"type":"integer","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["l","r"],"columns":[["9","10"],["11","12"]]}}],
+[", , third = NA, 2",{"class":["matrix","array"],"type":"integer","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["l","r"],"columns":[["13","14"],["15","16"]]}}]]}],
+["[[2]]",{"class":["array"],"type":"integer","dim":[0,2,2],"length":0}],
+["[[3]]",{"class":["table"],"type":"integer","dim":[2,2,2],"length":8,"children":[
+[", ,  = u",{"class":["matrix","array"],"type":"integer","dim":[2,2],"length":4,"table":{"rows":["a","b"],"names":["a","b"],"columns":[["1","0"],["0","0"]]}}],
+[", ,  = v",{"class":["matrix","array"],"type":"integer","dim":[2,2],"length":4,"table":{"rows":["a","b"],"names":["a","b"],"columns":[["0","0"],["0","1"]]}}]]}],
+["[[4]]",{"class":["array"],"type":"integer","dim":[1,1,2],"length":2,"children":[
+[", , NA = u",{"class":["matrix","array"],"type":"integer","dim":[1,1],"length":1,"table":{"rows":["[1,]"],"names":["[,1]"],"columns":[["1"]]}}],
+[", , NA = v",{"class":["matrix","array"],"type":"integer","dim":[1,1],"length":1,"table":{"rows":["[1,]"],"names":["[,1]"],"columns":[["2"]]}}]]}],
+["[[5]]",{"class":["array"],"type":"list","dim":[3],"length":3,"children":[
+["a",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","2"]]}}],
+["b",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["3","4"]]}}],
+["c",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["5","6"]]}}]]}]]}]]

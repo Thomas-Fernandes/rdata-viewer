@@ -1,0 +1,93 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "list",
+    "length": 3,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {
+         "type": "character",
+         "length": 4,
+         "values": ["haven_labelled_spss","haven_labelled","vctrs_vctr","double"]
+        }
+       },
+       {
+        "name": "labels",
+        "value": {
+         "type": "double",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 2, "values": ["Yes","Refused"]}}
+         ],
+         "length": 2,
+         "values": ["1","9"]
+        }
+       },
+       {"name": "na_range", "value": {"type": "double", "length": 2, "values": ["90","99"]}},
+       {"name": "na_values", "value": {"type": "double", "length": 1, "values": ["9"]}}
+      ],
+      "length": 5,
+      "values": ["1","2.5","9","98","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 3, "values": ["haven_labelled","vctrs_vctr","double"]}
+       },
+       {
+        "name": "labels",
+        "value": {
+         "type": "double",
+         "attributes": [
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 3, "values": ["Refused","Unknown","None"]}
+          }
+         ],
+         "length": 3,
+         "values": ["NA","NA","NaN"],
+         "nan_bits": {"0":"7ff00062000007a2","1":"7ff00061000007a2"}
+        }
+       }
+      ],
+      "length": 6,
+      "values": ["1","NA","NA","NA","NA","NaN"],
+      "nan_bits": {"1":"7ff00061000007a2","2":"7ff00062000007a2","3":"7ff00063000007a2"}
+     },
+     {
+      "type": "character",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 3, "values": ["haven_labelled","vctrs_vctr","character"]}
+       },
+       {
+        "name": "labels",
+        "value": {
+         "type": "character",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 1, "values": ["Yes"]}}
+         ],
+         "length": 1,
+         "values": ["a"]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["a",null,"b"]
+     }
+    ]
+   }
+  }
+ ]
+}

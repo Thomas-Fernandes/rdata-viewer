@@ -1,0 +1,15 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["character"],
+   "dim": null,
+   "length": 12,
+   "value": {
+    "type": "character",
+    "length": 12,
+    "values": ["tab\u0009line\u000areturn\u000d","quotes \" ' `","back\\slash","\u0001\u001b\u007f","","zero​width","  ","  spaces  ","👨‍👩","NA","<NA>",null]
+   }
+  }
+ ]
+}

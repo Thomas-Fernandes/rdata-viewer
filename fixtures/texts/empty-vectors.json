@@ -1,0 +1,9 @@
+[["",{"class":["list"],"type":"list","length":8,"children":[
+["[[1]]",{"class":["logical"],"type":"logical","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["[[2]]",{"class":["integer"],"type":"integer","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["[[3]]",{"class":["numeric"],"type":"double","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["[[4]]",{"class":["complex"],"type":"complex","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["[[5]]",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["[[6]]",{"class":["raw"],"type":"raw","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["[[7]]",{"class":["list"],"type":"list","length":0}],
+["[[8]]",{"class":["expression"],"type":"expression","length":0,"code":"expression()"}]]}]]

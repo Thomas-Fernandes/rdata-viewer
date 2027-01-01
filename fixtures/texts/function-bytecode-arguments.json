@@ -1,0 +1,1 @@
+[["",{"class":["function"],"type":"closure","length":1,"code":"function (x) \u000a{\u000a    paste(x, \"b\", sep = \"-\", collapse = NULL)\u000a}"}]]

@@ -1,13 +1,13 @@
-//! Reads one of the vectors that were left out, or a part of it.
+//! Reads vectors that were left out, or parts of them.
 
-use std::io::Read;
+use std::io::{self, Read};
 use std::ops::Range;
 
 use crate::decompress::Content;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::memory::{LIMIT, Memory};
 use crate::parser::{Items, texts};
-use crate::reader::{Ascii, Binary, ByteReader};
+use crate::reader::{Ascii, Binary, ByteReader, Wire};
 use crate::sexp::sexptype::INT;
 use crate::sexp::{Document, Encoding, Value};
 
@@ -16,6 +16,8 @@ use crate::sexp::{Document, Encoding, Value};
 pub struct Skipped {
     pub sexptype: u8,
     pub len: u64,
+    /// The first ten elements, or less: enough to say what it holds.
+    pub first: Value,
     pub(crate) source: Source,
 }
 
@@ -37,41 +39,99 @@ pub(crate) enum Source {
     },
 }
 
+/// Elements to read in the file.
+struct Place {
+    offset: u64,
+    range: Range<u64>,
+    sexptype: u8,
+    /// Its position in what the caller asked for.
+    position: usize,
+}
+
 impl Document {
-    /// Reads the elements of `range`, counted from 0, or those that exist.
+    /// Reads parts of vectors, in one pass over the file. Ranges are counted from
+    /// 0 and cut to the elements that exist. Those of one vector cannot overlap.
     /// `file` is the file this document comes from, from its start.
-    pub fn read_vector(
+    pub fn read_vectors(
         &self,
         file: impl Read,
-        vector: &Skipped,
-        range: Range<u64>,
-    ) -> Result<Value> {
-        let end = range.end.min(vector.len);
-        let range = range.start.min(end)..end;
-        match &vector.source {
-            Source::File { offset } => {
-                let mut content = Content::new(file)?;
-                let mut r = ByteReader::new(&mut content);
-                r.skip(*offset)?;
-                let (t, native) = (vector.sexptype, self.native);
-                match self.encoding {
-                    Encoding::Xdr => Items::new(Binary::xdr(r), 0).window(t, native, range),
-                    Encoding::Binary => Items::new(Binary::native(r), 0).window(t, native, range),
-                    Encoding::Ascii => Items::new(Ascii::new(r), 0).window(t, native, range),
+        parts: &[(&Skipped, Range<u64>)],
+    ) -> Result<Vec<Value>> {
+        let mut memory = Memory::new(LIMIT);
+        let mut values = Vec::new();
+        let mut places = Vec::new();
+        for (position, (vector, range)) in parts.iter().enumerate() {
+            let end = range.end.min(vector.len);
+            let range = range.start.min(end)..end;
+            let stored = vector.stored();
+            values.push(match stored.source {
+                Source::Sequence { start, step } => {
+                    stored.sequence(start, step, range, &mut memory)?
                 }
-            }
-            Source::Sequence { start, step } => {
-                vector.sequence(*start, *step, range, &mut Memory::new(LIMIT))
-            }
-            Source::Numbers { numbers, scipen } => {
-                let numbers = self.read_vector(file, numbers, range)?;
-                texts(&numbers, *scipen, &mut Memory::new(LIMIT))
+                Source::File { offset } => {
+                    places.push(Place {
+                        offset,
+                        range,
+                        sexptype: stored.sexptype,
+                        position,
+                    });
+                    Value::Null
+                }
+                Source::Numbers { .. } => Value::Null,
+            });
+        }
+        if !places.is_empty() {
+            places.sort_by_key(|place| (place.offset, place.range.start, place.range.end));
+            let mut content = Content::new(file)?;
+            let r = ByteReader::new(&mut content);
+            match self.encoding {
+                Encoding::Xdr => self.read_places(Binary::xdr(r), places, &mut values),
+                Encoding::Binary => self.read_places(Binary::native(r), places, &mut values),
+                Encoding::Ascii => self.read_places(Ascii::new(r), places, &mut values),
+            }?;
+        }
+        for (value, (vector, _)) in values.iter_mut().zip(parts) {
+            if let Source::Numbers { scipen, .. } = vector.source {
+                *value = texts(value, scipen, &mut memory)?;
             }
         }
+        Ok(values)
+    }
+
+    /// `places` are in the order of the file.
+    fn read_places(&self, w: impl Wire, places: Vec<Place>, values: &mut [Value]) -> Result<()> {
+        let mut items = Items::new(w, 0);
+        items.set_native(self.native);
+        // The vector that the last elements came from, and the next one in it.
+        let mut last = (u64::MAX, 0);
+        for place in places {
+            if place.offset != last.0 {
+                items.go_to(place.offset)?;
+                last = (place.offset, 0);
+            }
+            let skipped = place.range.start.checked_sub(last.1);
+            let skipped = skipped.ok_or_else(|| Error::Io(io::ErrorKind::InvalidInput.into()))?;
+            let n = place.range.end - place.range.start;
+            items.skip_elements(place.sexptype, skipped)?;
+            if let Some(value) = values.get_mut(place.position) {
+                *value = items.elements(place.sexptype, n)?;
+            }
+            last.1 = place.range.end;
+        }
+        Ok(())
     }
 }
 
 impl Skipped {
+    /// What the file holds for this vector: itself, or the numbers its strings
+    /// are made from.
+    fn stored(&self) -> &Skipped {
+        match &self.source {
+            Source::Numbers { numbers, .. } => numbers,
+            _ => self,
+        }
+    }
+
     pub(crate) fn sequence(
         &self,
         start: f64,

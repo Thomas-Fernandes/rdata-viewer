@@ -1,0 +1,26 @@
+[["",{"class":["data.frame"],"type":"list","dim":[2,18],"length":18,"table":{"rows":["1","2"],"names":["id","unknown","IDate","ordered","version","system","protected","numbers","quiet","glue","table","series","several.Series 1","several.Series 2","logical","integer","double","list","spss"],"columns":[["1","2"],["2022-01-08","2022-04-18"],["2022-01-08","2022-04-18"],["b","a"],["1.0","2.1"],["4.6.2","4.10.0"],["u","v"],["1.5","2.0"],["u",null],["u","v"],["1","1"],["1.5","2.0"],["1.5","2.0"],["3.0","4.0"],["TRUE","NA"],["1","2"],["1.5","2.0"],["1, 2","3"],["1 [Yes]","2"]]},"children":[
+["id",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","2"]]}}],
+["unknown",{"class":["unknown","IDate","Date"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2022-01-08","2022-04-18"]]}}],
+["IDate",{"class":["IDate","Date"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2022-01-08","2022-04-18"]]}}],
+["ordered",{"class":["ordered","factor"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["b","a"]]},"children":[
+["levels",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]]}}]]}],
+["version",{"class":["package_version","numeric_version"],"type":"list","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.0","2.1"]]}}],
+["system",{"class":["R_system_version","package_version","numeric_version"],"type":"list","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["4.6.2","4.10.0"]]}}],
+["protected",{"class":["AsIs"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["u","v"]]}}],
+["numbers",{"class":["AsIs"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5","2.0"]]}}],
+["quiet",{"class":["noquote"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["u",null]]}}],
+["glue",{"class":["glue","character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["u","v"]]}}],
+["table",{"class":["table"],"type":"integer","dim":[2],"length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","1"]]}}],
+["series",{"class":["ts"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5","2.0"]]},"children":[
+["tsp",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1","2","1"]]}}]]}],
+["several",{"class":["mts","ts","matrix","array"],"type":"double","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["Series 1","Series 2"],"columns":[["1.5","2.0"],["3","4"]]},"children":[
+["tsp",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1","2","1"]]}}]]}],
+["logical",{"class":["vctrs_vctr","logical"],"type":"logical","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["TRUE","NA"]]}}],
+["integer",{"class":["vctrs_vctr","integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","2"]]}}],
+["double",{"class":["vctrs_vctr","double"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5","2.0"]]}}],
+["list",{"class":["vctrs_list_of","vctrs_vctr","list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","2"]]}}],
+["[[2]]",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["3"]]}}],
+["ptype",{"class":["integer"],"type":"integer","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}]]}],
+["spss",{"class":["haven_labelled_spss","haven_labelled","vctrs_vctr","double"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1 [Yes]","2"]]},"children":[
+["labels",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["Yes"],"names":[""],"columns":[["1"]]}}]]}]]}]]

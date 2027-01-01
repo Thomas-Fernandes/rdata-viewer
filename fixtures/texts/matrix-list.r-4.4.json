@@ -1,0 +1,5 @@
+[["",{"class":["matrix","array"],"type":"list","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["[,1]","[,2]"],"columns":[["1","a"],["NULL","2, 3"]]},"children":[
+["[[1]]",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}],
+["[[2]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["a"]]}}],
+["[[3]]",{"class":["NULL"],"type":"NULL","length":0}],
+["[[4]]",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2","3"]]}}]]}]]

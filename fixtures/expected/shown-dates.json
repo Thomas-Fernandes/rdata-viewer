@@ -1,0 +1,18 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["Date"],
+   "dim": null,
+   "length": 13,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["Date"]}}
+    ],
+    "length": 13,
+    "values": ["-719529","-719162","-25568","-1","0.90000000000000002","2932897","100000000","-100000000","1000000000000000","NaN","Inf","-Inf","NA"]
+   }
+  }
+ ]
+}

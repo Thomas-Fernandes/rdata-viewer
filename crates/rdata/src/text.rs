@@ -181,6 +181,16 @@ impl Strings {
         self.blocks.is_empty()
     }
 
+    /// Bytes of memory that the strings use, or a little less.
+    pub fn size(&self) -> usize {
+        let size = |block: &Block| {
+            size_of_val(block.bytes.as_slice())
+                + size_of_val(block.ends.as_slice())
+                + size_of_val(block.encodings.as_slice())
+        };
+        self.blocks.iter().map(size).sum()
+    }
+
     /// `None` for `NA`, and past the end.
     pub fn get(&self, i: usize) -> Option<Text<'_>> {
         let block = self.blocks.get(i / BLOCK)?;
@@ -252,6 +262,8 @@ mod tests {
             assert_eq!(text, (i != BLOCK).then(|| i.to_string().into()));
         }
         assert_eq!(strings.get(2 * BLOCK + 1), None);
+        let (texts, places) = (31_658, (2 * BLOCK + 1) * (size_of::<usize>() + 1));
+        assert_eq!(strings.size(), texts + places);
     }
 
     /// What `enc2utf8()` gives in R 4.6 for the bytes 80 to 9f.

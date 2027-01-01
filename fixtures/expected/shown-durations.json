@@ -1,0 +1,58 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 4, "values": ["difftime","hms","whole","itime"]}
+     }
+    ],
+    "length": 4,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["days"]}}
+      ],
+      "length": 7,
+      "values": ["1.5","NA","NaN","Inf","-Inf","0","-0"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 2, "values": ["hms","difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["secs"]}}
+      ],
+      "length": 4,
+      "values": ["1.5","NA","-5","360000.25"],
+      "nan_bits": {"1":"7ff80000000007a2"}
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 2, "values": ["hms","difftime"]}},
+       {"name": "units", "value": {"type": "character", "length": 1, "values": ["secs"]}}
+      ],
+      "length": 2,
+      "values": ["0","86399"]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["ITime"]}}
+      ],
+      "length": 3,
+      "values": [0,13600,null]
+     }
+    ]
+   }
+  }
+ ]
+}

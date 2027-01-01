@@ -225,8 +225,7 @@ add("function", eval(quote(function(x, n = 2L, ...) {
   x^n
 })))
 # With its source, as functions saved from an interactive session have.
-with_source <- function() {
-  code <- "function(x) {\n  x + 1 # add one\n}"
+with_source <- function(code = "function(x) {\n  x + 1 # add one\n}") {
   epoch <- structure(0, class = c("POSIXct", "POSIXt"))
   example <- srcfilecopy("example.R", code, timestamp = epoch)
   example$wd <- "/home/user"
@@ -353,6 +352,7 @@ add("glm", glm(count ~ group, family = counting(), data = frame(
 
 setClassUnion("textOrNull", c("character", "NULL"))
 setClass("Person", representation(name = "character", age = "numeric", note = "textOrNull"))
+setClass("Single", representation(name = "character"))
 setClass("Employee", contains = "Person", representation(boss = "Person"))
 setClass("Celsius", contains = "numeric", representation(place = "character"))
 add("s4", new("Person", name = "Ana", age = 31, note = NULL))
@@ -498,3 +498,248 @@ add(
 # R does not round these like the exact numbers, and writes a space before 1e24.
 doubtful <- c(0x1.3a5825d249053p+16, 0x1.864566f037515p+20, 0x1.841c3171c8f3bp-29, 1e24)
 add("altrep-strings-from-doubles-doubtful", with_scipen(20, doubtful), holds = "deferred_string")
+
+# How R shows values -------------------------------------------------------------
+
+# One version is enough: these test the text, not the file.
+add_shown <- function(name, object, packages = character()) {
+  add(paste0("shown-", name), object, packages, since = "4.6")
+}
+mixed <- c(1.5, NA, NaN, Inf, -Inf, 0, -0)
+add_shown("numbers", list(
+  magnitudes = 10^(-20:20), small = 10^(-7:0), large = 10^(0:6), fixed = c(1e5, 1.5, 123456),
+  scientific = c(1e5, 1), digits = c(pi * 1e5, 1 / 3), long = pi * 10^(-3:9),
+  rounded = c(0.1 + 0.2, 2 / 3, 0.99999999), missing = mixed, all_missing = c(NA_real_, NaN),
+  extremes = c(.Machine$double.xmax, .Machine$double.xmin, 2^-1074),
+  halves = c(0.5, 2.5, 1234567.5, 0.00012345675), integers = c(100000L, NA, -1L),
+  large_integers = c(1e15, 123456789012, 2^53)
+))
+add_shown("number-columns", {
+  x <- frame(
+    plain = c(1, 2.25, NA), wide = c(1e10, 0.001, 1), tiny = c(1e-12, 0, 5), whole = c(1e5, 2e5, 3e5)
+  )
+  x$matrix <- matrix(c(1.5, 2, 3, 1000, 0.001, NA), 3)
+  x
+})
+add_shown("complex", list(
+  c(1.5 - 2i, NA, 1e5 + 1e-5i), complex(real = mixed, imaginary = rev(mixed)),
+  complex(real = c(1, 10), imaginary = c(5.25, -10.5))
+))
+add_shown("dates", structure(
+  c(-719529, -719162, -25568, -1, 0.9, 2932897, 1e8, -1e8, 1e15, NaN, Inf, -Inf, NA),
+  class = "Date"
+))
+# Around the changes to summer time of 2024, before the zones, and far away.
+# Countries can still change their future: only UTC has one here.
+add_shown("date-times", {
+  hours <- 1711843200 + 3600 * c(-540:-538, 0:4, 5160:5162)
+  past <- c(hours, -3e9, -2208988800, -1e11, NA)
+  future <- c(4102444800, 1e10, 2e10, 1e11, 1e17, mixed)
+  zones <- c(
+    "Europe/Paris", "Europe/Dublin", "America/New_York", "America/St_Johns", "Asia/Kolkata",
+    "Australia/Lord_Howe", "Africa/Casablanca", "Pacific/Apia", "Etc/GMT+5"
+  )
+  times <- lapply(zones, function(zone) .POSIXct(past, zone))
+  names(times) <- zones
+  times$UTC <- .POSIXct(c(past, future), "UTC")
+  c(times, list(none = .POSIXct(c(past, future), ""), midnights = .POSIXct(86400 * c(0, 19000) - 3600, "Europe/Paris")))
+})
+# The seconds around each change, in years when clocks did unusual things.
+add_shown("zone-changes", {
+  changes <- function(times, zone) {
+    parts <- as.POSIXlt(.POSIXct(times, zone))
+    which(diff(parts$gmtoff) != 0 | head(parts$zone, -1) != tail(parts$zone, -1))
+  }
+  hours <- lapply(c(1927, 1945, 1982, 1988, 1999, 2024, 2025), function(year) {
+    start <- as.numeric(ISOdate(year, 1, 1, 0, tz = "UTC"))
+    seq(start, by = 3600, length.out = 366 * 24)
+  })
+  around <- function(hours, zone) {
+    lapply(hours[changes(hours, zone)], function(hour) {
+      seconds <- hour + 0:3600
+      seconds[changes(seconds, zone) + 0:1]
+    })
+  }
+  zones <- c(
+    "Europe/Paris", "Europe/Dublin", "Europe/Moscow", "America/New_York", "America/St_Johns",
+    "America/Santiago", "Africa/Casablanca", "Asia/Anadyr", "Asia/Tehran", "Australia/Lord_Howe",
+    "Australia/Sydney", "Antarctica/Troll"
+  )
+  times <- lapply(zones, function(zone) {
+    .POSIXct(unlist(lapply(hours, around, zone)), zone)
+  })
+  setNames(times, zones)
+})
+add_shown("date-times-unknown-zone", .POSIXct(c(0, 3600), "Nowhere/City"))
+add_shown("date-time-parts", {
+  x <- as.POSIXlt("2024-01-31 10:00:00", tz = "UTC")
+  x$mon <- x$mon + 13L
+  x$sec <- 75.5
+  # Fields can be set to anything.
+  broken <- as.POSIXlt(.POSIXct(rep(0, 7), "UTC"))
+  broken$year <- c(NaN, 70, 124.9, NaN, 124, 1e300, 124)
+  broken$mon <- c(0, NaN, 1.9, 0, 0, 0, 3e9)
+  broken$mday <- c(1, 1, 40.7, 1, 1, 1, 1)
+  broken$hour <- c(0, 0, 25.5, 0, -1.5, 0, 0)
+  broken$sec <- c(0, 0, 1.5, Inf, 0, 0, 0)
+  leap <- as.POSIXlt(c("2016-12-31 23:59:60", "2016-12-31 12:00:00"), tz = "UTC")
+  infinite <- as.POSIXlt(.POSIXct(c(Inf, NaN, NA, 0), "UTC"))
+  list(moved = x, infinite = infinite, broken = broken, leap = leap)
+})
+add_shown("durations", packages = c("hms", "data.table"), list(
+  difftime = as.difftime(mixed, units = "days"),
+  hms = hms::hms(c(1.5, NA, -5, 360000.25)), whole = hms::hms(c(0, 86399)),
+  itime = data.table::as.ITime(c(0L, 100000L, NA))
+))
+add_shown("months", packages = "zoo", list(
+  month = zoo::as.yearmon(c(2024 + 0:11 / 12, 1899.5, 1, NA, NaN)),
+  quarter = zoo::as.yearqtr(c(2024 + 0:3 / 4, 1899.75, -3, 12345, NA, NaN)),
+  between = structure(c(2024 + c(0.498, 1.4995, 11.99) / 12, NaN), class = "yearmon"),
+  between_quarters = structure(c(2024 + c(0.498, 1.4995, 3.6, 3.997) / 4, NaN), class = "yearqtr")
+))
+add_shown("units", packages = "units", {
+  with <- function(x, above, below = character()) {
+    unit <- structure(list(numerator = above, denominator = below), class = "symbolic_units")
+    structure(x, units = unit, class = "units")
+  }
+  x <- frame(id = 1:3)
+  x$length <- units::set_units(c(1.5, NA, 20), "km")
+  x$speed <- units::set_units(1:3, "km/h")
+  x$energy <- units::set_units(c(1e10, 1e-5, NaN), "kg*m^2/s^2")
+  x$none <- units::set_units(1:3, 1)
+  x$rate <- with(1:3, character(), c("s", "m", "s"))
+  x$one <- with(1:3, c("1", "m", "s", "m"), "1")
+  x$kidney <- units::set_units(1:3, "mL/min/1.73m^2", mode = "standard")
+  x$car <- units::set_units(1:3, "L/100km", mode = "standard")
+  x$digits <- with(1:3, c("10", "m", "10", "2b", "s"), c("s", "10"))
+  x$cell <- list(x$length, list(x$length, 1), with(2, "m", "s"))
+  x
+})
+add_shown("strings", c(
+  "tab\tline\nreturn\r", "quotes \" ' `", "back\\slash", "\001\033\177", "\u0080\u009f",
+  "zero\u200bwidth", "\u2028\u2029", "  spaces  ", "\U0001f468\u200d\U0001f469", "NA", "<NA>", NA
+))
+add_shown("versions", numeric_version(c("1.2.3", "10.0", "4.6.2")))
+add_shown("haven-missing", packages = "haven", list(
+  haven::labelled_spss(
+    c(1, 2.5, 9, 98, NA), c(Yes = 1, Refused = 9),
+    na_values = 9, na_range = c(90, 99)
+  ),
+  haven::labelled(
+    c(1, haven::tagged_na("a", "b", "c"), NA, NaN),
+    c(Refused = haven::tagged_na("b"), Unknown = haven::tagged_na("a"), None = NaN)
+  ),
+  haven::labelled(c("a", NA, "b"), c(Yes = "a"))
+))
+add_shown("list-cells", packages = "haven", {
+  x <- frame(id = 1:47)
+  x$cell <- list(
+    c(1, 2.5), c("a", NA, "long text"), list(1, "a", TRUE), list(1L, list(2.5, NULL)), list(),
+    character(), factor("u"), list(factor("u"), factor("v")), as.Date("2024-01-01"),
+    list(as.Date("2024-01-01")), .POSIXct(0, "UTC"), quote(f(x)), y ~ x, quote(name),
+    eval(quote(function(x, y = 2) {
+      x + y
+    })), sum, globalenv(), list(c(1i, NA), raw(1), 1 / 3),
+    c(1 + 10i, 1.5 + 2i), list(factor("u"), NULL), new("Person", name = "Ana", age = 31),
+    new("Single", name = "Bo"), list(100000L, 1L), frame(n = c(100000L, 7L)), list(TRUE, 100000L),
+    haven::labelled(c(1, 200), c(Yes = 1)), haven::labelled(c(1L, 200L), c(Yes = 1L)), numeric_version("1.2.3.4.5.6.7.8.9.10.11.12"),
+    new("externalptr"), list(new("externalptr"), 1),
+    list(expression(a), 2), expression(a), list(expression(a, b + 1), TRUE), list(TRUE, expression(1)),
+    list(1.5, expression()), list(as.expression(list(1:2, list("b"))), 1 / 3), pairlist(a = 1, b = "x"),
+    pairlist(a = NULL), pairlist(factor("u"), factor("v")), list(pairlist(factor("u")), factor("v")),
+    list(as.expression(list(factor("u"))), factor("v")), as.pairlist(alist(a = , b = f(x))),
+    as.expression(list(factor(c("u", NA)))), as.expression(list(factor("u"), 1)), quote(f("a\\b\n")),
+    list(1.5, 2, quote(a)), list(1:12 / 2, quote(a))
+  )
+  x
+})
+add_shown("nested-columns", {
+  x <- frame(id = 1:2)
+  x$bare <- matrix(1:4, 2)
+  x$one <- matrix(1:2, 2, dimnames = list(NULL, "p"))
+  x$partly <- matrix(1:4, 2, dimnames = list(NULL, c("p", "")))
+  x$frame <- frame(a = 1:2)
+  x$deep <- frame(a = 1:2)
+  x$deep$deeper <- frame(b = 1:2, c = 3:4)
+  x$unnamed <- structure(frame(a = 1:2, b = 3:4), names = c("", "b"))
+  x$nothing <- matrix(integer(), 2, 0)
+  x$cube <- array(1:8, c(2, 2, 2))
+  x$blank <- matrix(1:4, 2)
+  names(x)[names(x) == "blank"] <- ""
+  x
+})
+add_shown("array-names", list(
+  array(1:16, c(2, 2, 2, 2), list(NULL, side = c("l", "r"), third = c("u", NA), NULL)),
+  array(integer(), c(0, 2, 2)), table(c("a", "b"), c("a", "b"), c("u", "v")),
+  array(1:2, c(1, 1, 2), structure(list(NULL, NULL, c("u", "v")), names = c("a", "b", NA))),
+  tapply(1:6, rep(c("a", "b", "c"), each = 2), range)
+))
+# R writes the first one like a date, but another package could not.
+add_shown("classes", packages = c("haven", "vctrs"), {
+  x <- frame(id = 1:2)
+  x$unknown <- structure(c(19000, 19100), class = c("unknown", "IDate", "Date"))
+  x$IDate <- structure(c(19000L, 19100L), class = c("IDate", "Date"))
+  x$ordered <- factor(c("b", "a"), ordered = TRUE)
+  x$version <- package_version(c("1.0", "2.1"))
+  x$system <- R_system_version(c("4.6.2", "4.10.0"))
+  x$protected <- I(c("u", "v"))
+  x$numbers <- I(c(1.5, 2))
+  x$quiet <- noquote(c("u", NA))
+  x$glue <- structure(c("u", "v"), class = c("glue", "character"))
+  x$table <- table(c("a", "b"))
+  x$series <- ts(c(1.5, 2))
+  x$several <- ts(matrix(c(1.5, 2:4), 2))
+  x$logical <- vctrs::new_vctr(c(TRUE, NA), inherit_base_type = TRUE)
+  x$integer <- vctrs::new_vctr(1:2, inherit_base_type = TRUE)
+  x$double <- vctrs::new_vctr(c(1.5, 2), inherit_base_type = TRUE)
+  x$list <- vctrs::list_of(1:2, 3L)
+  x$spss <- haven::labelled_spss(c(1, 2), c(Yes = 1))
+  x
+})
+# All its variables are in the last part of its table.
+add_shown("environment", local({
+  x <- new.env(size = 1L, parent = globalenv())
+  x$b <- 1
+  x$a <- 2
+  x
+}))
+# Written as rules, and not as places.
+add_shown("zones-as-rules", lapply(
+  c("GMT+1", "UTC-5:30", "<+03>-3", "CET-1CEST,M3.5.0,M10.5.0/3", "EET-2EEST,J60/0,300/1:30", "NZST-12NZDT,M9.5.0,M4.1.0/3"),
+  function(zone) .POSIXct(c(0, 1704067200, 1711846799, 1711846800, 1730000000, 2e9, 1e10), zone)
+))
+add_shown("dots", (function(...) function(x) x)(1, x = "a", 2))
+add_shown("code", c(
+  call("-", quote(a), quote(b - c)), call("^", quote(a^b), quote(c)), call("==", quote(a == b), 1),
+  call("*", quote(a + b), quote(-c)), call("+", as.name("\u00e9t\u00e9"), 1), expression(
+  (a + b) * c - -d^-2, a %in% b:c, !(a && b) || c, (a <- b)(1), -(1:3)[2], (if (a) b) + 1,
+  if (a) b else c, { if (a) b else if (c) d else { e }; c(if (a) b else c); f(if (a) b else c) },
+  { for (i in a) { while (b) { repeat { if (c) { { d } } } } } },
+  for (i in 1:10) next, while (TRUE) break, repeat { x }, function(x, `a b` = 2, ...) x + `a b`,
+  f(x, , drop = FALSE)[1, ][[2]]$name@slot$"two words", a::b(c)(d), f(g = (h = 1)), ~ a | b, a ~ b,
+  "a \"string\"\n", 1e5, 1L, 0.1, 1e-20, TRUE, NULL, NA_character_, -1, 2i,
+  a_rather_long_name + another_rather_long_name * a_third_rather_long_name / the_last_long_name,
+  a_rather_long_name(first_argument, second = second_argument, third_argument, fourth = 4, fifth)
+)))
+add_shown("missing-argument", as.list(quote(x[1, ])))
+add_shown("function-with-attributes", local({
+  count <- 1
+  structure(function() count, class = "counter", note = "x")
+}))
+# A function written in the middle of a line.
+add_shown("code-source", with_source("(function(x) x + 1) # why"))
+add_shown("code-with-data", as.call(list(
+  quote(f), 1:3, c(1, 2, 3), c(a = 1, b = NA), c("x", NA), factor("u"), frame(x = 1:3), list(1, b = 2),
+  as.raw(1:2), c(TRUE, NA), 1:2 + 0.5, c(NA, 1L), c(0L, NA), character(), as.Date("2024-01-01"), globalenv(), sum,
+  5:1, c(2L, 1L, 3L), table(c("a", "b")), array(list(1, 2), 2, list(c("a", NA))), new("externalptr"),
+  weak_reference(), structure(1:2 / 2, names = c("use.names", "b")),
+  as.expression(list(factor("u"), c(a = 1, b = 2), structure(1:2, names = c("a", "b")))),
+  as.pairlist(list(`a b` = 1:3, c(1, 2, 3), "a long text", c = "another long text", "and the last one", 2)),
+  complex(real = c(1, NA, NaN, Inf, NA), imaginary = c(-Inf, NA, 1, 2, 0)), rep(NA_complex_, 2), structure(1:3, names = c("a", "b", "c"), note = list(d = 1)), array(4, 1, list("a")), c(a = 1:10, 12L),
+  list(recursive = 1), structure(1:2 / 2, names = c("recursive", "b")), c("line\nbreak\\" = 1, b = 2)
+)))
+add_shown("function-with-data", eval(call("function", NULL, call(
+  "f", table(c("a", "b")), array(1:2, 2, list(c("a", "b"))), array(c(1.5, 2), 2, list(c("a", NA))),
+  c(a = 1.5, b = 2), structure(c(1.5, 2), names = c("a", NA)), structure(4, names = ""), c(a = 4),
+  c("line\nbreak\\" = 1, recursive = 2)
+))))

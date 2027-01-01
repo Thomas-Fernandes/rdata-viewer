@@ -345,11 +345,12 @@ add("nested-attributes.rds", "Attributes of attributes, 100,000 times", compress
 add("long-pairlist.rds", "Valid pairlist of 200,000 elements", compress(c(
   prefix, rep(int(PAIRLIST, END), 2e5), int(END)
 ), "bzip2"))
-# A call made of the call before, twice: written once, then referred to.
-shared_call <- function(depth) {
-  if (depth == 0) return(int(DEFINITION, 0, CALL, END, 0, END, 0, END))
+# A call made of the call before, twice: written once, then referred to. Or a
+# pairlist, and the first one holds `value`.
+shared <- function(depth, type = CALL, value = int(END)) {
+  if (depth == 0) return(c(int(DEFINITION, 0, type, END, 0), value, int(0, END)))
   end <- int(PAIRLIST, END, SHARED, depth - 1, 0, END)
-  c(int(DEFINITION, depth, CALL, END), shared_call(depth - 1), end)
+  c(int(DEFINITION, depth, type, END), shared(depth - 1, type, value), end)
 }
 # Each constant is a call of the constant before, so the last one is deep.
 chain <- lapply(1:49999, function(i) int(DEFINITION, i, CALL, END, SHARED, i - 1, 0, END))
@@ -369,7 +370,10 @@ add("nested-in-itself.rds", "A pointer that is in its own attribute", c(
   prefix, pointer(symbol("a"), reference(1))
 ))
 add("huge-shared-code.rds", "Compiled call of 2^50 parts, which share their memory", c(
-  prefix, int(BYTECODE, 51, INTEGER, 1, 0, 1), shared_call(50)
+  prefix, int(BYTECODE, 51, INTEGER, 1, 0, 1), shared(50)
+))
+add("huge-shared-list.rds", "List of 2^50 empty lists, which share their memory", c(
+  prefix, int(LIST, 1, BYTECODE, 51, INTEGER, 1, 0, 1), shared(50, PAIRLIST, int(LIST, 0))
 ))
 add("huge-sequence.rds", "Valid compact sequence of 10^15 numbers", stream(seq_len(1e15)))
 # `start`, then 100 times `part`.

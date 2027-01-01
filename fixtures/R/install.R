@@ -6,7 +6,7 @@ library_dir <- args[1]
 cran <- args[2]
 bioc <- args[3]
 
-packages <- c("bit64", "data.table", "dplyr", "haven", "jsonlite", "tibble")
+packages <- c("bit64", "data.table", "dplyr", "haven", "jsonlite", "tibble", "zoo")
 # SeuratObject and SingleCellExperiment do not exist for R 3.6 in a form that
 # could be compared with the current ones.
 if (bioc != "-") packages <- c(packages, "SeuratObject", "SingleCellExperiment")
@@ -30,6 +30,20 @@ if (!dir.exists(zlib_dir)) {
   file.symlink(libz, file.path(zlib_dir, "libz.so"))
 }
 Sys.setenv(CPATH = zlib_dir, LIBRARY_PATH = zlib_dir)
+
+# units needs a library of the system, and installing one takes root. This one is
+# for the image of R 4.6.
+if (grepl("resolute", cran)) {
+  packages <- c(packages, "units")
+  udunits_dir <- file.path(dirname(normalizePath(library_dir)), "udunits")
+  if (!dir.exists(udunits_dir)) {
+    files <- c("libudunits2-0_2.2.28-8_amd64.deb", "libudunits2-data_2.2.28-8_all.deb")
+    archives <- file.path(tempdir(), files)
+    snapshot <- "https://snapshot.ubuntu.com/ubuntu/20261222T000000Z/pool/universe/u/udunits/"
+    download.file(paste0(snapshot, files), archives, mode = "wb", method = "libcurl")
+    for (archive in archives) system2("dpkg-deb", c("-x", archive, udunits_dir))
+  }
+}
 
 missing <- setdiff(packages, rownames(installed.packages(library_dir)))
 if (length(missing)) {

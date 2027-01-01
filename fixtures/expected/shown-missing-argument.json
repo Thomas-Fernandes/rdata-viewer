@@ -1,0 +1,20 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "list",
+    "length": 4,
+    "values": [
+     {"type": "symbol", "name": "["},
+     {"type": "symbol", "name": "x"},
+     {"type": "double", "length": 1, "values": ["1"]},
+     {"type": "symbol", "name": ""}
+    ]
+   }
+  }
+ ]
+}

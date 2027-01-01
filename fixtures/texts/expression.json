@@ -1,0 +1,5 @@
+[["",{"class":["expression"],"type":"expression","length":4,"code":"expression(a + b, 1, sym, \"s\")","children":[
+["[[1]]",{"class":["call"],"type":"language","length":3,"code":"a + b"}],
+["[[2]]",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}],
+["[[3]]",{"class":["name"],"type":"symbol","length":1,"code":"sym"}],
+["[[4]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["s"]]}}]]}]]

@@ -196,17 +196,19 @@ impl Comparison<'_> {
         }
     }
 
-    /// Reads a vector that was left out: as a whole, in the middle, past the end,
-    /// and from its end to its start.
+    /// Reads a vector that was left out: its start, which is known, then as a
+    /// whole, in the middle, past the end, and from its end to its start.
     #[allow(clippy::reversed_empty_ranges)]
     fn on_demand(&mut self, expected: &Json, vector: &Skipped) -> Result {
         let n = vector.len;
         same(length(expected) as u64, n)?;
+        let first = 0..n.min(10) as usize;
+        at("<first>", self.elements(expected, first, &vector.first))?;
         for range in [0..n, n / 3..n / 3 + 2, n..n + 1, n + 5..n + 9, n..0, 9..2] {
             let step = format!("[{range:?}]");
             let known = range.start.min(n)..range.end.min(n).max(range.start.min(n));
-            let found = self.document.read_vector(self.file, vector, range);
-            let found = found.map_err(|e| format!("{step}: {e}"))?;
+            let found = self.document.read_vectors(self.file, &[(vector, range)]);
+            let found = found.map_err(|e| format!("{step}: {e}"))?.remove(0);
             at(&step, same(vector.sexptype, sexptype(&found)))?;
             let known = known.start as usize..known.end as usize;
             at(&step, self.elements(expected, known, &found))?;

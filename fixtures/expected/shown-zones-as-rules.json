@@ -1,0 +1,97 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 6,
+   "value": {
+    "type": "list",
+    "length": 6,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["GMT+1"]}}
+      ],
+      "length": 7,
+      "values": ["0","1704067200","1711846799","1711846800","1730000000","2000000000","10000000000"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["UTC-5:30"]}}
+      ],
+      "length": 7,
+      "values": ["0","1704067200","1711846799","1711846800","1730000000","2000000000","10000000000"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["<+03>-3"]}}
+      ],
+      "length": 7,
+      "values": ["0","1704067200","1711846799","1711846800","1730000000","2000000000","10000000000"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["CET-1CEST,M3.5.0,M10.5.0/3"]}
+       }
+      ],
+      "length": 7,
+      "values": ["0","1704067200","1711846799","1711846800","1730000000","2000000000","10000000000"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["EET-2EEST,J60/0,300/1:30"]}
+       }
+      ],
+      "length": 7,
+      "values": ["0","1704067200","1711846799","1711846800","1730000000","2000000000","10000000000"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["NZST-12NZDT,M9.5.0,M4.1.0/3"]}
+       }
+      ],
+      "length": 7,
+      "values": ["0","1704067200","1711846799","1711846800","1730000000","2000000000","10000000000"]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 4,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {"type": "character", "length": 4, "values": ["month","quarter","between","between_quarters"]}
+     }
+    ],
+    "length": 4,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["yearmon"]}}
+      ],
+      "length": 16,
+      "values": ["2024","2024.0833333333333","2024.1666666666667","2024.25","2024.3333333333333","2024.4166666666667","2024.5","2024.5833333333333","2024.6666666666667","2024.75","2024.8333333333333","2024.9166666666667","1899.5","1","NA","NaN"],
+      "nan_bits": {"14":"7ff80000000007a2"}
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["yearqtr"]}}
+      ],
+      "length": 9,
+      "values": ["2024","2024.25","2024.5","2024.75","1899.75","-3","12345","NA","NaN"],
+      "nan_bits": {"7":"7ff80000000007a2"}
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["yearmon"]}}
+      ],
+      "length": 4,
+      "values": ["2024.0415","2024.1249583333333","2024.9991666666667","NaN"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["yearqtr"]}}
+      ],
+      "length": 5,
+      "values": ["2024.1244999999999","2024.374875","2024.9000000000001","2024.9992500000001","NaN"]
+     }
+    ]
+   }
+  }
+ ]
+}

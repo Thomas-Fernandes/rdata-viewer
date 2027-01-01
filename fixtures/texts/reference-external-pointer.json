@@ -1,0 +1,15 @@
+[["",{"class":["list"],"type":"list","length":4,"children":[
+["[[1]]",{"class":["list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["externalptr"],"type":"externalptr","length":1}],
+["[[2]]",{"class":["handle"],"type":"externalptr","children":[
+["note",{"class":["list"],"type":"list","length":1,"children":[
+["[[1]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["described"]]}}]]}]]}]]}],
+["[[2]]",{"class":["environment"],"type":"environment","length":1,"children":[
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}],
+["[[3]]",{"class":["list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["externalptr"],"type":"externalptr","length":1}],
+["[[2]]",{"class":["handle"],"type":"externalptr","children":[
+["note",{"class":["list"],"type":"list","length":1,"children":[
+["[[1]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["described"]]}}]]}]]}]]}],
+["[[4]]",{"class":["environment"],"type":"environment","length":1,"children":[
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}]]}]]

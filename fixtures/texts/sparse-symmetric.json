@@ -1,0 +1,10 @@
+[["",{"class":["dsCMatrix"],"type":"S4","dim":[2,2],"children":[
+["i",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["0","0","1"]]}}],
+["p",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["0","1","3"]]}}],
+["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2","2"]]}}],
+["Dimnames",{"class":["list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["NULL"],"type":"NULL","length":0}],
+["[[2]]",{"class":["NULL"],"type":"NULL","length":0}]]}],
+["x",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["2","1","3"]]}}],
+["uplo",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["U"]]}}],
+["factors",{"class":["list"],"type":"list","length":0}]]}]]

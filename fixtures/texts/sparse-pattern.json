@@ -1,0 +1,8 @@
+[["",{"class":["ngCMatrix"],"type":"S4","dim":[3,4],"children":[
+["i",{"class":["integer"],"type":"integer","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["0","2","1","2"]]}}],
+["p",{"class":["integer"],"type":"integer","length":5,"table":{"rows":["[1]","[2]","[3]","[4]","[5]"],"names":[""],"columns":[["0","2","2","3","4"]]}}],
+["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["3","4"]]}}],
+["Dimnames",{"class":["list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["g1","g2","g3"]]}}],
+["[[2]]",{"class":["NULL"],"type":"NULL","length":0}]]}],
+["factors",{"class":["list"],"type":"list","length":0}]]}]]

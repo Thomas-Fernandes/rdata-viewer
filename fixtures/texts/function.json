@@ -1,0 +1,1 @@
+[["",{"class":["function"],"type":"closure","length":1,"code":"function (x, n = 2L, ...) \u000a{\u000a    if (is.null(x)) \u000a        return(NULL)\u000a    x^n\u000a}"}]]

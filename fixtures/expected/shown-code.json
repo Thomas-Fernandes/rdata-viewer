@@ -1,0 +1,610 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["expression"],
+   "dim": null,
+   "length": 35,
+   "value": {
+    "type": "expression",
+    "length": 35,
+    "values": [
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "-"},
+       {"type": "symbol", "name": "a"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "-"},
+         {"type": "symbol", "name": "b"},
+         {"type": "symbol", "name": "c"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "^"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "^"},
+         {"type": "symbol", "name": "a"},
+         {"type": "symbol", "name": "b"}
+        ]
+       },
+       {"type": "symbol", "name": "c"}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "=="},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "=="},
+         {"type": "symbol", "name": "a"},
+         {"type": "symbol", "name": "b"}
+        ]
+       },
+       {"type": "double", "length": 1, "values": ["1"]}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "*"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "+"},
+         {"type": "symbol", "name": "a"},
+         {"type": "symbol", "name": "b"}
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "-"},
+         {"type": "symbol", "name": "c"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "+"},
+       {"type": "symbol", "name": "été"},
+       {"type": "double", "length": 1, "values": ["1"]}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "-"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "*"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "("},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "+"},
+             {"type": "symbol", "name": "a"},
+             {"type": "symbol", "name": "b"}
+            ]
+           }
+          ]
+         },
+         {"type": "symbol", "name": "c"}
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "-"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "^"},
+           {"type": "symbol", "name": "d"},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "-"},
+             {"type": "double", "length": 1, "values": ["2"]}
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "%in%"},
+       {"type": "symbol", "name": "a"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": ":"},
+         {"type": "symbol", "name": "b"},
+         {"type": "symbol", "name": "c"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "||"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "!"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "("},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "&&"},
+             {"type": "symbol", "name": "a"},
+             {"type": "symbol", "name": "b"}
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {"type": "symbol", "name": "c"}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "("},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "<-"},
+           {"type": "symbol", "name": "a"},
+           {"type": "symbol", "name": "b"}
+          ]
+         }
+        ]
+       },
+       {"type": "double", "length": 1, "values": ["1"]}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "-"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "["},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "("},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": ":"},
+             {"type": "double", "length": 1, "values": ["1"]},
+             {"type": "double", "length": 1, "values": ["3"]}
+            ]
+           }
+          ]
+         },
+         {"type": "double", "length": 1, "values": ["2"]}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "+"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "("},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "if"},
+           {"type": "symbol", "name": "a"},
+           {"type": "symbol", "name": "b"}
+          ]
+         }
+        ]
+       },
+       {"type": "double", "length": 1, "values": ["1"]}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "if"},
+       {"type": "symbol", "name": "a"},
+       {"type": "symbol", "name": "b"},
+       {"type": "symbol", "name": "c"}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "{"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "if"},
+         {"type": "symbol", "name": "a"},
+         {"type": "symbol", "name": "b"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "if"},
+           {"type": "symbol", "name": "c"},
+           {"type": "symbol", "name": "d"},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "{"},
+             {"type": "symbol", "name": "e"}
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "c"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "if"},
+           {"type": "symbol", "name": "a"},
+           {"type": "symbol", "name": "b"},
+           {"type": "symbol", "name": "c"}
+          ]
+         }
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "f"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "if"},
+           {"type": "symbol", "name": "a"},
+           {"type": "symbol", "name": "b"},
+           {"type": "symbol", "name": "c"}
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "{"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "for"},
+         {"type": "symbol", "name": "i"},
+         {"type": "symbol", "name": "a"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "{"},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "while"},
+             {"type": "symbol", "name": "b"},
+             {
+              "type": "language",
+              "values": [
+               {"type": "symbol", "name": "{"},
+               {
+                "type": "language",
+                "values": [
+                 {"type": "symbol", "name": "repeat"},
+                 {
+                  "type": "language",
+                  "values": [
+                   {"type": "symbol", "name": "{"},
+                   {
+                    "type": "language",
+                    "values": [
+                     {"type": "symbol", "name": "if"},
+                     {"type": "symbol", "name": "c"},
+                     {
+                      "type": "language",
+                      "values": [
+                       {"type": "symbol", "name": "{"},
+                       {
+                        "type": "language",
+                        "values": [
+                         {"type": "symbol", "name": "{"},
+                         {"type": "symbol", "name": "d"}
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "for"},
+       {"type": "symbol", "name": "i"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": ":"},
+         {"type": "double", "length": 1, "values": ["1"]},
+         {"type": "double", "length": 1, "values": ["10"]}
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "next"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "while"},
+       {"type": "logical", "length": 1, "values": [true]},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "break"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "repeat"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "{"},
+         {"type": "symbol", "name": "x"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "function"},
+       {
+        "type": "pairlist",
+        "tags": ["x","a b","..."],
+        "values": [
+         {"type": "symbol", "name": ""},
+         {"type": "double", "length": 1, "values": ["2"]},
+         {"type": "symbol", "name": ""}
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "+"},
+         {"type": "symbol", "name": "x"},
+         {"type": "symbol", "name": "a b"}
+        ]
+       },
+       {"type": "NULL"}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "$"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "@"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "$"},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "[["},
+             {
+              "type": "language",
+              "values": [
+               {"type": "symbol", "name": "["},
+               {
+                "type": "language",
+                "tags": [null,null,null,"drop"],
+                "values": [
+                 {"type": "symbol", "name": "f"},
+                 {"type": "symbol", "name": "x"},
+                 {"type": "symbol", "name": ""},
+                 {"type": "logical", "length": 1, "values": [false]}
+                ]
+               },
+               {"type": "double", "length": 1, "values": ["1"]},
+               {"type": "symbol", "name": ""}
+              ]
+             },
+             {"type": "double", "length": 1, "values": ["2"]}
+            ]
+           },
+           {"type": "symbol", "name": "name"}
+          ]
+         },
+         {"type": "symbol", "name": "slot"}
+        ]
+       },
+       {"type": "character", "length": 1, "values": ["two words"]}
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {
+        "type": "language",
+        "values": [
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "::"},
+           {"type": "symbol", "name": "a"},
+           {"type": "symbol", "name": "b"}
+          ]
+         },
+         {"type": "symbol", "name": "c"}
+        ]
+       },
+       {"type": "symbol", "name": "d"}
+      ]
+     },
+     {
+      "type": "language",
+      "tags": [null,"g"],
+      "values": [
+       {"type": "symbol", "name": "f"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "("},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "="},
+           {"type": "symbol", "name": "h"},
+           {"type": "double", "length": 1, "values": ["1"]}
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "~"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "|"},
+         {"type": "symbol", "name": "a"},
+         {"type": "symbol", "name": "b"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "~"},
+       {"type": "symbol", "name": "a"},
+       {"type": "symbol", "name": "b"}
+      ]
+     },
+     {"type": "character", "length": 1, "values": ["a \"string\"\u000a"]},
+     {"type": "double", "length": 1, "values": ["100000"]},
+     {"type": "integer", "length": 1, "values": [1]},
+     {"type": "double", "length": 1, "values": ["0.10000000000000001"]},
+     {"type": "double", "length": 1, "values": ["9.9999999999999995e-21"]},
+     {"type": "logical", "length": 1, "values": [true]},
+     {"type": "NULL"},
+     {"type": "character", "length": 1, "values": [null]},
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "-"},
+       {"type": "double", "length": 1, "values": ["1"]}
+      ]
+     },
+     {"type": "complex", "length": 1, "values": [["0","2"]]},
+     {
+      "type": "language",
+      "values": [
+       {"type": "symbol", "name": "+"},
+       {"type": "symbol", "name": "a_rather_long_name"},
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "/"},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "*"},
+           {"type": "symbol", "name": "another_rather_long_name"},
+           {"type": "symbol", "name": "a_third_rather_long_name"}
+          ]
+         },
+         {"type": "symbol", "name": "the_last_long_name"}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "language",
+      "tags": [null,null,"second",null,"fourth",null],
+      "values": [
+       {"type": "symbol", "name": "a_rather_long_name"},
+       {"type": "symbol", "name": "first_argument"},
+       {"type": "symbol", "name": "second_argument"},
+       {"type": "symbol", "name": "third_argument"},
+       {"type": "double", "length": 1, "values": ["4"]},
+       {"type": "symbol", "name": "fifth"}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

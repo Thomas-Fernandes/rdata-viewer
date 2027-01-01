@@ -1,0 +1,6 @@
+[["",{"class":["environment"],"type":"environment","length":3,"children":[
+["forward",{"class":["environment"],"type":"environment","length":2,"children":[
+["back",{"class":["environment"],"type":"environment","length":3,"children":null}],
+["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["b"]]}}]]}],
+["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["a"]]}}],
+["self",{"class":["environment"],"type":"environment","length":3,"children":null}]]}]]
