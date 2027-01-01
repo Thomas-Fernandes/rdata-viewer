@@ -18,6 +18,7 @@ function sourceOf({ rows, columns, slow = 0, hasLabels, hasLongNames }: Options)
     rowCount: rows,
     columnCount: columns,
     async read({ top, bottom, left, right }) {
+      seen.reads++;
       seen.questions = Math.max(seen.questions, ++waiting);
       await new Promise((resolve) => {
         if (!isStopped) setTimeout(resolve, Math.random() * slow);
@@ -44,7 +45,7 @@ const range = (start: number, end: number) =>
 
 const place: Place = { x: 0, y: 0, widths: new Map() };
 /** `questions` is how many waited for their answer at the same time. */
-const seen = { wrong: 0, empty: 0, scrolls: 0, questions: 0, selected: '' };
+const seen = { wrong: 0, empty: 0, scrolls: 0, reads: 0, questions: 0, selected: '' };
 let waiting = 0;
 let isStopped = false;
 let scrollEnd = 0;

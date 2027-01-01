@@ -111,6 +111,43 @@ export function testGrid(name: BrowserName): void {
     });
   });
 
+  test.concurrent('the first rows are asked for at once, and only once', async ({ expect }) => {
+    const tab = await openPage();
+    const reads = await tab.evaluate((options) => {
+      page.start(options);
+      return page.seen.reads;
+    }, LONG);
+    await settle(tab);
+    expect([reads, await tab.evaluate(() => page.seen.reads)]).toEqual([1, 1]);
+    await tab.close();
+  });
+
+  test.concurrent('a page that is not displayed keeps the place of its table', async ({
+    expect,
+  }) => {
+    const tab = await openPage();
+    const display = (value: string) =>
+      tab.evaluate((value) => {
+        document.documentElement.style.display = value;
+        // Two images later, the observer has seen it.
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }, value);
+    await display('none');
+    await tab.evaluate((options) => page.start(options), LONG);
+    await display('block');
+    await settle(tab);
+    expect(await visible(tab)).toMatchObject({ first: 0 });
+
+    await tab.focus('[role=grid]');
+    await scroll(tab, () => tab.keyboard.press('PageDown'));
+    const before = await visible(tab);
+    await display('none');
+    await display('block');
+    await settle(tab);
+    expect(await visible(tab)).toEqual(before);
+    await tab.close();
+  });
+
   test.concurrent('the last column stays on the screen with its real width', async ({ expect }) => {
     const tab = await open({ rows: 100, columns: 100, hasLongNames: true });
     await tab.focus('[role=grid]');
