@@ -1,4 +1,4 @@
 [["",{"class":["Person"],"type":"S4","children":[
-["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Ana"]]}}],
-["age",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["31"]]}}],
+["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Ana"]],"orders":[null]}}],
+["age",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["31"]],"orders":[[[1],[1]]]}}],
 ["note",{"class":["NULL"],"type":"NULL","length":0}]]}]]

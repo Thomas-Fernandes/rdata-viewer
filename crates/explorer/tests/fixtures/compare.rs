@@ -1,8 +1,10 @@
 //! Walks through a file and its JSON together. The format is described in
 //! fixtures/README.md.
 
-use explorer::{Code, Element, Explorer, Path, Shown, State, Step};
+use explorer::{Code, Column, Element, Explorer, Path, Shown, State, Step};
 use serde_json::Value as Json;
+
+use crate::{FILE, sorted};
 
 /// Something that is not what R shows, and where.
 pub struct Difference {
@@ -139,13 +141,15 @@ fn table(explorer: &Explorer, path: &Path, is_table: bool) -> Json {
     };
     assert!(is_table, "{path} is a table");
     let headers = explorer.columns(path, 0..table.columns).expect("headers");
-    let rows = explorer.rows(path, 0..table.rows, 0..table.columns);
+    let rows = explorer.rows(path, 0..table.rows, 0..table.columns, &FILE);
     let rows = rows.expect("rows");
     assert_eq!(headers.len() as u64, table.columns);
     assert_eq!(rows.len() as u64, table.rows);
     for (i, row) in rows.iter().enumerate().take(20) {
         for (j, shown) in row.cells.iter().enumerate() {
-            let exact = explorer.cell(path, i as u64, j as u64).expect("a cell");
+            let exact = explorer
+                .cell(path, i as u64, j as u64, &FILE)
+                .expect("a cell");
             let is_same = is_same(&exact, shown, headers[j].is_number);
             assert!(is_same, "{path} {i} {j}: {exact:?}, and not {shown:?}");
         }
@@ -155,7 +159,21 @@ fn table(explorer: &Explorer, path: &Path, is_table: bool) -> Json {
         "rows": rows.iter().map(|row| text(&row.name)).collect::<Json>(),
         "names": headers.iter().map(|column| text(&column.name)).collect::<Json>(),
         "columns": (0..headers.len()).map(column).collect::<Json>(),
+        "orders": (0..).zip(&headers).map(|(j, x)| orders(explorer, path, j, x)).collect::<Json>(),
     })
+}
+
+/// Where R finds the rows once they are sorted by a column, both ways.
+fn orders(explorer: &Explorer, path: &Path, column: u64, header: &Column) -> Json {
+    let order = |is_down| {
+        let view = sorted(column, is_down);
+        let rows = explorer.rows(path, 0..u64::MAX, column..column + 1, &view);
+        let rows = rows.map(|rows| rows.iter().map(|row| row.row + 1).collect::<Json>());
+        assert_eq!(rows.is_ok(), header.can_sort, "{path}, column {column}");
+        rows.ok()
+    };
+    let orders = order(false).zip(order(true));
+    orders.map_or(Json::Null, |(up, down)| [up, down].into_iter().collect())
 }
 
 /// A cell alone has all its digits, or its whole text.

@@ -48,10 +48,14 @@ pub struct Column {
     /// It has a class that we do not know, and that R may print in its own way: the
     /// cells show what the file stores, or what the next class says.
     pub is_stored: bool,
+    /// The rows can be sorted by it.
+    pub can_sort: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 pub struct Row {
+    /// Where it is in the file, from 0.
+    pub row: u64,
     pub name: Shown,
     pub cells: Vec<Shown>,
 }
@@ -275,7 +279,7 @@ impl<'a> Sheet<'a> {
         columns.map(header).collect()
     }
 
-    pub fn rows(&self, file: &File, rows: Range<u64>) -> rdata::Result<Vec<Row>> {
+    pub fn rows(&self, file: &File, rows: impl Iterator<Item = u64>) -> rdata::Result<Vec<Row>> {
         let names = match self.row_names {
             RowNames::Vector(names) => Some(names),
             _ => None,
@@ -285,6 +289,7 @@ impl<'a> Sheet<'a> {
         let row = |i: u64| {
             let cells = vectors.iter().map(|vector| vector.cell(i as usize));
             Ok(Row {
+                row: i,
                 name: self.row_name(names.as_ref(), i)?,
                 cells: cells.collect::<rdata::Result<_>>()?,
             })
@@ -292,14 +297,9 @@ impl<'a> Sheet<'a> {
         rows.map(row).collect()
     }
 
-    /// A cell of the first column, with all its digits, or its whole text.
-    pub fn exact_cell(&self, file: &File, row: u64) -> rdata::Result<Option<Shown>> {
-        if row >= self.rows {
-            return Ok(None);
-        }
-        let vectors = self.vectors(file, None)?;
-        let vector = vectors.first();
-        vector.map(|x| x.exact_cell(row as usize)).transpose()
+    /// The first of the columns that are asked for.
+    pub fn column(&self, file: &'a File) -> rdata::Result<Option<Vector<'a>>> {
+        Ok(self.vectors(file, None)?.into_iter().next())
     }
 
     /// The columns. All that they need is read at once, with `names`.
@@ -458,6 +458,7 @@ impl Group<'_> {
             zone: first.zone().map(str::to_owned),
             is_number: first.is_number(),
             is_stored: first.has_unknown_class,
+            can_sort: first.can_sort(),
         })
     }
 

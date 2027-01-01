@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::rc::Rc;
 
-use explorer::{Error, Kind, Path};
+use explorer::{Error, Kind, Path, Sort, View};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -25,6 +25,20 @@ extern "C" {
     /// An error when the text is longer than JavaScript allows.
     #[wasm_bindgen(catch, js_namespace = JSON)]
     fn parse(text: &str) -> Result<JsValue, JsValue>;
+
+    /// A `View`, read field by field: a parser of JSON would be much larger.
+    pub type JsView;
+
+    #[wasm_bindgen(method, getter)]
+    fn sort(this: &JsView) -> Option<JsSort>;
+
+    pub type JsSort;
+
+    #[wasm_bindgen(method, getter)]
+    fn column(this: &JsSort) -> f64;
+
+    #[wasm_bindgen(method, getter, js_name = isDown)]
+    fn is_down(this: &JsSort) -> bool;
 }
 
 #[wasm_bindgen]
@@ -67,13 +81,27 @@ impl Explorer {
         answer(find(path).and_then(|path| self.0.columns(&path, range(start, end))))
     }
 
-    pub fn rows(&self, path: &str, top: f64, bottom: f64, left: f64, right: f64) -> Answer {
-        let (rows, columns) = (range(top, bottom), range(left, right));
-        answer(find(path).and_then(|path| self.0.rows(&path, rows, columns)))
+    pub fn arrange(&self, path: &str, view: &JsView, row: Option<f64>) -> Answer {
+        let row = row.map(|row| row as u64);
+        answer(find(path).and_then(|path| self.0.arrange(&path, &view_of(view), row)))
     }
 
-    pub fn cell(&self, path: &str, row: f64, column: f64) -> Answer {
-        answer(find(path).and_then(|path| self.0.cell(&path, row as u64, column as u64)))
+    pub fn rows(
+        &self,
+        path: &str,
+        top: f64,
+        bottom: f64,
+        left: f64,
+        right: f64,
+        view: &JsView,
+    ) -> Answer {
+        let (rows, columns) = (range(top, bottom), range(left, right));
+        answer(find(path).and_then(|path| self.0.rows(&path, rows, columns, &view_of(view))))
+    }
+
+    pub fn cell(&self, path: &str, row: f64, column: f64, view: &JsView) -> Answer {
+        let (row, column) = (row as u64, column as u64);
+        answer(find(path).and_then(|path| self.0.cell(&path, row, column, &view_of(view))))
     }
 
     pub fn code(&self, path: &str) -> Answer {
@@ -130,6 +158,15 @@ fn plain(value: &impl Serialize) -> Option<JsValue> {
 
 fn find(path: &str) -> explorer::Result<Path> {
     path.parse().map_err(|_| Error::NotFound)
+}
+
+fn view_of(view: &JsView) -> View {
+    View {
+        sort: view.sort().map(|sort| Sort {
+            column: sort.column() as u64,
+            is_down: sort.is_down(),
+        }),
+    }
 }
 
 /// JavaScript counts with floating point numbers.

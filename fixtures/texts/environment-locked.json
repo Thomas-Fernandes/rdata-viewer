@@ -1,3 +1,3 @@
 [["",{"class":["environment"],"type":"environment","length":2,"children":[
-["fixed",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}],
-["free",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2"]]}}]]}]]
+["fixed",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}],
+["free",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2"]],"orders":[[[1],[1]]]}}]]}]]

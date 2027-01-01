@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Answer } from '../src';
+import type { Answer, View } from '../src';
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -17,6 +17,9 @@ const { hostile }: { hostile: { file: string }[] } = JSON.parse(
 /** They take seconds each, and the tests of the crates read them too. */
 const SLOW = ['hostile/huge-pairlist.rds', 'hostile/huge-zeros.rds'];
 export const hostileFiles = hostile.map(({ file }) => file).filter((file) => !SLOW.includes(file));
+
+/** The rows as they are in the file. */
+export const FILE: View = { sort: null };
 
 export function unwrap<T>(answer: Answer<T>): T {
   if (!answer.ok) throw new Error(answer.failure.message);

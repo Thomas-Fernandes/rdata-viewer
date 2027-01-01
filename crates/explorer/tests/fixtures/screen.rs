@@ -1,9 +1,10 @@
 //! What the screen needs and R has no words for.
 
-use explorer::{Error, Explorer, Origin, Path, Role, Shown, State};
+use explorer::{Error, Explorer, Origin, Path, Role, Shown, State, View};
 
 use crate::support::content;
 use crate::written::{self, doubles, expression, frame, integers, list, sequence, strings, with};
+use crate::{FILE, sorted};
 
 fn open(name: &str) -> Explorer {
     let file = format!("files/r-4.6/{name}.rds");
@@ -133,7 +134,9 @@ fn cells_of_unknown_classes_are_announced() {
     ];
     assert_eq!(cells, expected);
     let explorer = open("shown-list-cells");
-    let rows = explorer.rows(&Path::default(), 0..50, 1..2).expect("rows");
+    let rows = explorer
+        .rows(&Path::default(), 0..50, 1..2, &FILE)
+        .expect("rows");
     assert!(rows.iter().all(|row| row.cells[0].state == State::Value));
 }
 
@@ -148,7 +151,7 @@ fn the_sides_of_a_matrix_can_have_a_title() {
 #[test]
 fn missing_values_are_not_texts() {
     let states = |file, element| {
-        let rows = open(file).rows(&path(element), 0..9, 0..1);
+        let rows = open(file).rows(&path(element), 0..9, 0..1, &FILE);
         let states = rows
             .expect("rows")
             .into_iter()
@@ -172,7 +175,9 @@ fn missing_values_are_not_texts() {
 /// The cells of the first column of a file written by hand.
 fn cells(object: &str) -> Vec<Shown> {
     let explorer = crate::open(written::file(object), "UTC").expect("a file");
-    let rows = explorer.rows(&Path::default(), 0..9, 0..1).expect("rows");
+    let rows = explorer
+        .rows(&Path::default(), 0..9, 0..1, &FILE)
+        .expect("rows");
     rows.into_iter()
         .map(|mut row| row.cells.remove(0))
         .collect()
@@ -304,7 +309,9 @@ fn windows_that_are_too_large_are_errors() {
     let wide = open(&with(&doubles([]), [("dim", integers([0, i32::MAX]))]));
     assert_eq!(wide.table(&path).expect("a table").columns, i32::MAX as u64);
     assert!(is_refused(wide.columns(&path, 0..u64::MAX).map(drop)));
-    assert!(is_refused(wide.rows(&path, 0..9, 0..u64::MAX).map(drop)));
+    assert!(is_refused(
+        wide.rows(&path, 0..9, 0..u64::MAX, &FILE).map(drop)
+    ));
     assert_eq!(wide.columns(&path, 5..9).expect("columns").len(), 4);
     // More columns than can be counted.
     let array = with(
@@ -313,13 +320,22 @@ fn windows_that_are_too_large_are_errors() {
     );
     let widest = open(&frame(0, [array]));
     assert_eq!(widest.table(&path).expect("a table").columns, u64::MAX);
-    assert!(is_refused(widest.rows(&path, 0..1, 0..u64::MAX).map(drop)));
+    assert!(is_refused(
+        widest.rows(&path, 0..1, 0..u64::MAX, &FILE).map(drop)
+    ));
     let long = open(&frame(i32::MAX, []));
-    assert!(is_refused(long.rows(&path, 0..u64::MAX, 0..9).map(drop)));
-    assert!(is_refused(long.rows(&path, 0..100_000, 0..9).map(drop)));
-    assert_eq!(long.rows(&path, 0..1000, 0..9).expect("rows").len(), 1000);
+    assert!(is_refused(
+        long.rows(&path, 0..u64::MAX, 0..9, &FILE).map(drop)
+    ));
+    assert!(is_refused(
+        long.rows(&path, 0..100_000, 0..9, &FILE).map(drop)
+    ));
+    assert_eq!(
+        long.rows(&path, 0..1000, 0..9, &FILE).expect("rows").len(),
+        1000
+    );
     let last = i32::MAX as u64 - 3..u64::MAX;
-    assert_eq!(long.rows(&path, last, 0..9).expect("rows").len(), 3);
+    assert_eq!(long.rows(&path, last, 0..9, &FILE).expect("rows").len(), 3);
     let many = open(&list((0..20_000).map(|_| list([]))));
     assert!(is_refused(many.children(&path, 0..u64::MAX).map(drop)));
     assert_eq!(
@@ -335,7 +351,7 @@ fn vectors_that_are_too_large_are_errors() {
     let explorer = crate::open(written::file(&sequence(300_000_000)), "UTC");
     let explorer = explorer.expect("a file");
     assert_eq!(explorer.table(&path).expect("a table").rows, 300_000_000);
-    let rows = explorer.rows(&path, 0..3, 0..1);
+    let rows = explorer.rows(&path, 0..3, 0..1, &FILE);
     assert!(matches!(rows, Err(Error::TooLarge)), "{rows:?}");
 }
 
@@ -358,14 +374,16 @@ fn names_of_nested_data_frames_are_cut() {
         (name.text.as_str(), name.state),
         ("a.".repeat(500).as_str(), State::Cut)
     );
-    let inside = explorer.rows(&columns[1].path, 0..1, 0..1).expect("a row");
+    let inside = explorer
+        .rows(&columns[1].path, 0..1, 0..1, &FILE)
+        .expect("a row");
     assert_eq!(inside[0].cells[0].text, "2");
 }
 
 #[test]
 fn cells_have_an_exact_value() {
     let exact = |file, element, row| {
-        let cell = open(file).cell(&path(element), row, 0);
+        let cell = open(file).cell(&path(element), row, 0, &FILE);
         cell.expect("a cell").text
     };
     assert_eq!(exact("shown-numbers", "7", 0), "0.30000000000000004");
@@ -385,7 +403,7 @@ fn cells_end_with_the_last_row() {
         let explorer = open(file);
         let table = explorer.table(&Path::default()).expect("a table");
         assert_eq!(table.rows, rows, "{file}");
-        let cell = explorer.cell(&Path::default(), rows, 0);
+        let cell = explorer.cell(&Path::default(), rows, 0, &FILE);
         assert!(matches!(cell, Err(Error::NotFound)), "{cell:?}");
     }
 }
@@ -394,7 +412,9 @@ fn cells_end_with_the_last_row() {
 fn the_zone_of_the_computer_is_the_default() {
     let explorer = open("shown-date-times");
     let times = |element| {
-        let rows = explorer.rows(&path(element), 0..11, 0..1).expect("rows");
+        let rows = explorer
+            .rows(&path(element), 0..11, 0..1, &FILE)
+            .expect("rows");
         let texts = rows.into_iter().map(|row| row.cells[0].text.clone());
         texts.collect::<Vec<_>>()
     };
@@ -467,7 +487,10 @@ fn paths_lead_to_elements() {
 
     let array = open("array");
     assert_eq!(
-        array.rows(&path("#1"), 0..9, 0..9).expect("a slice").len(),
+        array
+            .rows(&path("#1"), 0..9, 0..9, &FILE)
+            .expect("a slice")
+            .len(),
         2
     );
     for wrong in ["0", "#9", "@9", "env", "#0/0", "#0/@0"] {
@@ -484,4 +507,43 @@ fn paths_lead_to_elements() {
         array.table(&Path::default()),
         Err(Error::NotATable)
     ));
+}
+
+#[test]
+fn a_view_has_its_own_rows() {
+    let explorer = open("data-frame");
+    let top = Path::default();
+    // The ages are 31, NA and 58.
+    let oldest = sorted(1, true);
+    let rows = explorer.rows(&top, 0..2, 0..1, &oldest).expect("rows");
+    let rows: Vec<_> = rows.iter().map(|x| (x.row, x.name.text.as_str())).collect();
+    assert_eq!(rows, [(2, "3"), (0, "1")]);
+    let cell = explorer.cell(&top, 1, 0, &oldest).expect("a cell");
+    assert_eq!(cell.text, "Ana");
+    assert!(explorer.cell(&top, 3, 0, &oldest).is_err());
+
+    let position = |view: &View, row| {
+        let arranged = explorer.arrange(&top, view, row).expect("an arrangement");
+        assert_eq!(arranged.rows, 3);
+        arranged.position
+    };
+    assert_eq!(position(&oldest, Some(1)), Some(2));
+    assert_eq!(position(&oldest, Some(3)), None);
+    assert_eq!(position(&sorted(1, false), Some(2)), Some(1));
+    assert_eq!(position(&FILE, Some(1)), Some(1));
+    assert_eq!(position(&FILE, None), None);
+
+    // Another table has its own.
+    let last = |column: &str| explorer.arrange(&path(column), &sorted(0, true), Some(2));
+    let last = ["1", "2"].map(|column| last(column).expect("an arrangement").position);
+    assert_eq!(last, [Some(0), Some(2)]);
+}
+
+#[test]
+fn some_columns_cannot_be_sorted() {
+    let top = Path::default();
+    let refused = |name, column| open(name).arrange(&top, &sorted(column, false), None);
+    assert!(matches!(refused("raw", 0), Err(Error::NotSortable)));
+    assert!(matches!(refused("posixlt-utc", 0), Err(Error::NotSortable)));
+    assert!(matches!(refused("data-frame", 3), Err(Error::NotFound)));
 }

@@ -1,4 +1,4 @@
 [["",{"class":["list"],"type":"list","length":1,"children":[
 ["вес",{"class":["name"],"type":"symbol","length":1,"code":"вес"}],
 ["вес",{"class":["pairlist"],"type":"pairlist","length":1,"children":[
-["вес",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}]]}]]
+["вес",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}]]}]]

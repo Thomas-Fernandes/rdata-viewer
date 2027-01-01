@@ -1,5 +1,5 @@
-[["",{"class":["data.frame"],"type":"list","dim":[2,2],"length":2,"table":{"rows":["1","2"],"names":["id","inner.p","inner.q"],"columns":[["10","20"],["a","b"],["TRUE","FALSE"]]},"children":[
-["id",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["10","20"]]}}],
-["inner",{"class":["data.frame"],"type":"list","dim":[2,2],"length":2,"table":{"rows":["1","2"],"names":["p","q"],"columns":[["a","b"],["TRUE","FALSE"]]},"children":[
-["p",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]]}}],
-["q",{"class":["logical"],"type":"logical","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["TRUE","FALSE"]]}}]]}]]}]]
+[["",{"class":["data.frame"],"type":"list","dim":[2,2],"length":2,"table":{"rows":["1","2"],"names":["id","inner.p","inner.q"],"columns":[["10","20"],["a","b"],["TRUE","FALSE"]],"orders":[[[1,2],[2,1]],null,[[2,1],[1,2]]]},"children":[
+["id",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["10","20"]],"orders":[[[1,2],[2,1]]]}}],
+["inner",{"class":["data.frame"],"type":"list","dim":[2,2],"length":2,"table":{"rows":["1","2"],"names":["p","q"],"columns":[["a","b"],["TRUE","FALSE"]],"orders":[null,[[2,1],[1,2]]]},"children":[
+["p",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]],"orders":[null]}}],
+["q",{"class":["logical"],"type":"logical","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["TRUE","FALSE"]],"orders":[[[2,1],[1,2]]]}}]]}]]}]]

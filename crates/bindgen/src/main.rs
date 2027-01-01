@@ -8,7 +8,7 @@ use std::fs;
 use std::mem;
 use std::path::Path;
 
-use explorer::{Code, Column, Element, Kind, Row, Table};
+use explorer::{Arrangement, Code, Column, Element, Kind, Row, Table, View};
 use ts_rs::{Config, TS, TypeVisitor};
 use walrus::ir::{
     BinaryOp, Binop, Const, GlobalGet, GlobalSet, Instr, InstrSeq, Value, VisitorMut,
@@ -72,12 +72,14 @@ impl VisitorMut for Counter {
     }
 }
 
-/// What the module answers, and all that these types hold.
+/// What the module reads and answers, and all that these types hold.
 fn answers() -> String {
     let mut types = Types::default();
     types.visit::<Element>();
     types.visit::<Table>();
     types.visit::<Column>();
+    types.visit::<View>();
+    types.visit::<Arrangement>();
     types.visit::<Row>();
     types.visit::<Code>();
     types.visit::<Kind>();

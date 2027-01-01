@@ -4,6 +4,7 @@
 //! The screen keeps nothing and decides nothing. It names an element by its
 //! [`Path`], and all that it receives is ready to be shown.
 
+mod arrange;
 mod calendar;
 mod code;
 mod file;
@@ -17,9 +18,12 @@ mod tree;
 mod vector;
 mod zone;
 
+use std::cell::RefCell;
 use std::fmt;
 use std::ops::Range;
+use std::rc::Rc;
 
+pub use arrange::{Arrangement, Sort, View};
 pub use code::{Code, Origin};
 pub use file::Open;
 pub use path::{Path, Step};
@@ -27,6 +31,7 @@ pub use shown::{Shown, State};
 pub use table::{Column, Row, Table};
 pub use tree::{Element, Role};
 
+use arrange::Rows;
 use file::File;
 use serde::Serialize;
 use table::Sheet;
@@ -37,11 +42,15 @@ use ts_rs::TS;
 /// still hold too much are errors.
 pub struct Explorer {
     file: File,
+    /// The last view of a table, and its rows: they take time to find.
+    last: RefCell<Option<(Path, View, Rows)>>,
 }
 
 /// Elements, or columns, that can be asked for at once.
 const MOST_ELEMENTS: u64 = 10_000;
 const MOST_CELLS: u64 = 100_000;
+/// Rows that can be sorted. Each takes 20 bytes, and a tiny file can have billions.
+const MOST_SORTED: u64 = 100_000_000;
 
 /// Why something cannot be shown, in words for the person who asked.
 #[derive(Debug)]
@@ -50,6 +59,7 @@ pub enum Error {
     NotFound,
     NotATable,
     NotCode,
+    NotSortable,
     /// Too many things, or too large ones: tiny files can announce billions.
     TooLarge,
 }
@@ -67,6 +77,7 @@ pub enum Kind {
     NotFound,
     NotATable,
     NotCode,
+    NotSortable,
     TooMuch,
 }
 
@@ -83,6 +94,7 @@ impl Error {
             Error::NotFound => Kind::NotFound,
             Error::NotATable => Kind::NotATable,
             Error::NotCode => Kind::NotCode,
+            Error::NotSortable => Kind::NotSortable,
             Error::TooLarge => Kind::TooMuch,
         }
     }
@@ -107,6 +119,7 @@ impl fmt::Display for Error {
             Error::NotFound => write!(f, "this element is not in the file"),
             Error::NotATable => write!(f, "this element cannot be shown as a table"),
             Error::NotCode => write!(f, "this element is not code"),
+            Error::NotSortable => write!(f, "this column cannot be sorted here"),
             Error::TooLarge => write!(f, "this is too much to show at once"),
         }
     }
@@ -121,7 +134,10 @@ impl Explorer {
     /// says where the next ones look.
     pub fn open(open: Open, zone: &str) -> Result<Self> {
         let file = File::new(open, zone).map_err(Error::File)?;
-        Ok(Explorer { file })
+        Ok(Explorer {
+            file,
+            last: RefCell::default(),
+        })
     }
 
     /// The objects of the file. An `.rds` file has one, without a name.
@@ -149,21 +165,39 @@ impl Explorer {
         Ok(sheet.headers(&self.file)?)
     }
 
-    /// Some rows of some columns.
-    pub fn rows(&self, path: &Path, rows: Range<u64>, columns: Range<u64>) -> Result<Vec<Row>> {
+    /// How many rows a view shows, and where a row of the file is in it.
+    pub fn arrange(&self, path: &Path, view: &View, row: Option<u64>) -> Result<Arrangement> {
+        let rows = self.arranged(path, view, &self.sheet(path, 0..0)?)?;
+        Ok(Arrangement {
+            rows: rows.len(),
+            position: row.and_then(|row| rows.position(row)),
+        })
+    }
+
+    /// Some rows of a view, and some columns.
+    pub fn rows(
+        &self,
+        path: &Path,
+        rows: Range<u64>,
+        columns: Range<u64>,
+        view: &View,
+    ) -> Result<Vec<Row>> {
         let sheet = self.sheet(path, columns)?;
-        let rows = cut(rows, sheet.rows);
+        let all = self.arranged(path, view, &sheet)?;
+        let rows = cut(rows, all.len());
         // With their names.
         let [height, width] = [&rows, &sheet.columns].map(|side| length(side).saturating_add(1));
         check(height.saturating_mul(width), MOST_CELLS)?;
-        Ok(sheet.rows(&self.file, rows)?)
+        Ok(sheet.rows(&self.file, rows.filter_map(|i| all.get(i)))?)
     }
 
-    /// One cell with all its digits, or its whole text.
-    pub fn cell(&self, path: &Path, row: u64, column: u64) -> Result<Shown> {
+    /// One cell with all its digits, or its whole text. The row is the one of a view.
+    pub fn cell(&self, path: &Path, row: u64, column: u64, view: &View) -> Result<Shown> {
         let sheet = self.sheet(path, column..column.saturating_add(1))?;
-        let cell = sheet.exact_cell(&self.file, row)?;
-        cell.ok_or(Error::NotFound)
+        let row = self.arranged(path, view, &sheet)?.get(row);
+        let row = row.ok_or(Error::NotFound)?;
+        let column = sheet.column(&self.file)?.ok_or(Error::NotFound)?;
+        Ok(column.exact_cell(row as usize)?)
     }
 
     /// The code of a function, a formula or a call.
@@ -177,6 +211,30 @@ impl Explorer {
 
     fn find(&self, path: &Path) -> Result<Place<'_>> {
         tree::find(&self.file, path).ok_or(Error::NotFound)
+    }
+
+    /// The rows of a table that a view shows. The last ones are kept.
+    fn arranged(&self, path: &Path, view: &View, sheet: &Sheet) -> Result<Rows> {
+        let Some(Sort { column, is_down }) = view.sort else {
+            return Ok(Rows::All(sheet.rows));
+        };
+        let mut last = self.last.borrow_mut();
+        if let Some((of, by, rows)) = &*last
+            && (of, by) == (path, view)
+        {
+            return Ok(rows.clone());
+        }
+        check(sheet.rows, MOST_SORTED)?;
+        // Gives its memory back first.
+        *last = None;
+        let sheet = self.sheet(path, column..column.saturating_add(1))?;
+        let column = sheet.column(&self.file)?.ok_or(Error::NotFound)?;
+        if !column.can_sort() {
+            return Err(Error::NotSortable);
+        }
+        let rows = Rows::Listed(Rc::new(arrange::sort(&column, is_down)?));
+        *last = Some((path.clone(), view.clone(), rows.clone()));
+        Ok(rows)
     }
 
     fn sheet(&self, path: &Path, columns: Range<u64>) -> Result<Sheet<'_>> {
