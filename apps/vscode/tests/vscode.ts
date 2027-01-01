@@ -8,6 +8,12 @@ export const given: { content: Uint8Array; provider?: CustomReadonlyEditorProvid
 };
 
 const file = (path: string) => ({ path, fsPath: path, scheme: 'file' });
+type Listener = (uri: ReturnType<typeof file>) => void;
+export const listeners: Listener[] = [];
+export function change(path: string): void {
+  for (const listener of listeners) listener(file(path));
+}
+
 export const Uri = {
   file,
   joinPath: ({ path }: { path: string }, ...names: string[]) => file([path, ...names].join('/')),
@@ -19,7 +25,11 @@ export class Disposable {
 export const commands = { executeCommand() {} };
 export const workspace = {
   fs: { readFile: async () => given.content },
-  createFileSystemWatcher: () => ({ onDidChange() {}, onDidCreate() {}, dispose() {} }),
+  createFileSystemWatcher: () => ({
+    onDidChange: (listener: Listener) => void listeners.push(listener),
+    onDidCreate() {},
+    dispose() {},
+  }),
 };
 export const window = {
   registerCustomEditorProvider(_: string, provider: CustomReadonlyEditorProvider) {
