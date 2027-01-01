@@ -1,0 +1,64 @@
+{
+  "name": "rdata-viewer-next",
+  "displayName": "RData Viewer (next)",
+  "description": "The next interface of RData Viewer.",
+  "private": true,
+  "version": "0.0.0",
+  "publisher": "Thomas-Fernandes",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./dist/extension.js",
+  "browser": "./dist/extension.js",
+  "files": [
+    "dist"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "rdataViewerNext.file",
+        "displayName": "RData Viewer (next)",
+        "selector": [
+          {
+            "filenamePattern": "*.rds"
+          },
+          {
+            "filenamePattern": "*.rdata"
+          },
+          {
+            "filenamePattern": "*.rda"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "pnpm --filter engine build && node build.mjs",
+    "start": "pnpm build && node start.mjs",
+    "types": "tsc && tsc -p tests",
+    "package": "vsce package --no-dependencies",
+    "test": "playwright-core install --only-shell chromium && vitest run",
+    "check": "pnpm build && pnpm types && pnpm test"
+  },
+  "devDependencies": {
+    "@rdata-viewer/engine": "workspace:*",
+    "@rdata-viewer/ui": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.85.0",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/test-web": "^0.0.81",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

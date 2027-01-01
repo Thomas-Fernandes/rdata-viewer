@@ -24,6 +24,17 @@
         "${workspaceFolder}/dist/**/*.js"
       ],
       "preLaunchTask": "npm: watch"
+    },
+    {
+      "name": "Run New Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/apps/vscode",
+        "--disable-extension=Thomas-Fernandes.rdata-viewer",
+        "${workspaceFolder}/fixtures/files/r-4.6"
+      ],
+      "preLaunchTask": "npm: build - apps/vscode"
     }
   ]
 }
