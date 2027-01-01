@@ -8,21 +8,23 @@ export function watch(uri: vscode.Uri, onChange: () => void): vscode.Disposable 
   let rest: ReturnType<typeof setTimeout> | undefined;
   const see = () => {
     clearTimeout(rest);
-    rest = setTimeout(() => {
-      // A link can have another target.
-      follow();
+    rest = setTimeout(async () => {
       onChange();
+      // What changed before VS Code watched the new target of a link was not seen.
+      if (await follow()) see();
     }, REST);
   };
   const own = watchName(uri, see);
   let target = { path: uri.path, watcher: own };
   let isOver = false;
 
-  async function follow() {
+  /** Says whether a link has another target. */
+  async function follow(): Promise<boolean> {
     const real = await targetOf(uri);
-    if (isOver || !real || real.path === target.path) return;
+    if (isOver || !real || real.path === target.path) return false;
     if (target.watcher !== own) target.watcher.dispose();
     target = { path: real.path, watcher: watchName(real, see) };
+    return true;
   }
   follow();
 
