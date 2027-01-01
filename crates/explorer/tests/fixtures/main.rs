@@ -75,6 +75,33 @@ fn files_are_shown_like_r_shows_them() {
     assert_eq!(accepted.len(), ACCEPTED.len(), "only {accepted:?} differ");
 }
 
+/// The others are not described, and some columns are in matrices or data frames.
+#[test]
+fn a_column_is_the_same_alone() {
+    let mut count = 0;
+    for (file, _) in cases("files") {
+        let explorer = open(content(&file), "UTC").expect("a valid file");
+        for path in explorer.objects().expect("objects").iter().map(|x| &x.path) {
+            let Ok(table) = explorer.table(path) else {
+                continue;
+            };
+            let columns = 0..table.columns.min(20);
+            let headers = explorer.columns(path, columns.clone()).expect("headers");
+            let rows = explorer.rows(path, 0..5, columns.clone()).expect("rows");
+            for (header, j) in headers.into_iter().zip(columns) {
+                let alone = explorer.columns(path, j..j + 1).expect("a header");
+                assert_eq!(alone, [header], "{file}, column {j}");
+                let alone = explorer.rows(path, 0..5, j..j + 1).expect("rows");
+                let alone: Vec<_> = alone.iter().flat_map(|row| &row.cells).collect();
+                let cells: Vec<_> = rows.iter().map(|row| &row.cells[j as usize]).collect();
+                assert_eq!(alone, cells, "{file}, column {j}");
+                count += 1;
+            }
+        }
+    }
+    assert!(count > 900, "only {count} columns");
+}
+
 #[test]
 fn hostile_files_do_not_crash() {
     with_limits("hostile_files_do_not_crash", || {

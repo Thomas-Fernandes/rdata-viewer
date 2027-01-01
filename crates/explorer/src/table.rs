@@ -10,6 +10,7 @@ use rdata::{RObject, Value};
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::cut;
 use crate::file::{Elements, File, Kind};
 use crate::object::{self, attribute, side_names};
 use crate::path::{Path, Step};
@@ -55,12 +56,18 @@ pub struct Row {
     pub cells: Vec<Shown>,
 }
 
-/// A table before it is written.
+/// A table before it is written, and some of its columns.
 pub struct Sheet<'a> {
     path: Path,
     pub rows: u64,
     row_names: RowNames<'a>,
+    /// Those that are asked for and that exist.
+    pub columns: Range<u64>,
+    count: u64,
+    /// What they are in. A data frame can have many others.
     groups: Vec<Group<'a>>,
+    /// How many columns come before the groups.
+    before: u64,
     titles: Option<&'a RObject>,
 }
 
@@ -138,39 +145,33 @@ fn has_rows(file: &File, column: &RObject, rows: u64) -> bool {
 
 impl<'a> Sheet<'a> {
     /// `None` for what is not a table.
-    pub fn of(file: &'a File, place: Place<'a>, path: &Path) -> rdata::Result<Option<Self>> {
+    pub fn of(
+        file: &'a File,
+        place: Place<'a>,
+        path: &Path,
+        columns: Range<u64>,
+    ) -> rdata::Result<Option<Self>> {
         if !is_table(file, place) {
             return Ok(None);
         }
         let Place { object, slice } = place;
         if object::is_data_frame(object) {
-            let names = attribute(object, "row.names");
-            let is_automatic = names
-                .is_none_or(|names| Elements::first(names).integers().first() == Some(&object::NA));
-            let mut groups = Vec::new();
-            add_columns(file, object, None, &mut groups)?;
-            return Ok(Some(Sheet {
-                path: path.clone(),
-                rows: object::rows(object).unwrap_or(0),
-                row_names: match names {
-                    Some(names) if !is_automatic => RowNames::Vector(names),
-                    _ => RowNames::Numbers,
-                },
-                groups,
-                titles: None,
-            }));
+            return Self::of_frame(file, object, path, columns).map(Some);
         }
         let side = |i: usize| side_names(object, i);
         Ok(Some(match object::dim(object).as_deref() {
-            Some([rows, columns, ..]) => Sheet {
+            Some([rows, count, ..]) => Sheet {
                 path: path.clone(),
                 rows: *rows,
                 row_names: side(0).map_or(RowNames::Brackets(",]"), RowNames::Vector),
+                columns: cut(columns, *count),
+                count: *count,
+                before: 0,
                 groups: vec![Group {
                     object,
                     level: None,
-                    start: object::count(&[*rows, *columns, slice.unwrap_or(0)]),
-                    columns: *columns,
+                    start: object::count(&[*rows, *count, slice.unwrap_or(0)]),
+                    columns: *count,
                     names: side(1).map_or(Names::Brackets, Names::Vector),
                     is_together: false,
                 }],
@@ -182,6 +183,9 @@ impl<'a> Sheet<'a> {
                     path: path.clone(),
                     rows: file.length(object),
                     row_names: names.map_or(RowNames::Brackets("]"), RowNames::Vector),
+                    columns: cut(columns, 1),
+                    count: 1,
+                    before: 0,
                     groups: vec![Group {
                         object,
                         level: None,
@@ -196,6 +200,43 @@ impl<'a> Sheet<'a> {
         }))
     }
 
+    fn of_frame(
+        file: &'a File,
+        frame: &'a RObject,
+        path: &Path,
+        columns: Range<u64>,
+    ) -> rdata::Result<Self> {
+        let names = attribute(frame, "row.names");
+        let is_automatic = names
+            .is_none_or(|names| Elements::first(names).integers().first() == Some(&object::NA));
+        let names_of_columns = names_of_columns(file, frame)?;
+        let (mut count, mut before, mut groups) = (0_u64, 0, Vec::new());
+        for (i, object) in items(frame).iter().enumerate() {
+            let next = count.saturating_add(count_columns(object));
+            if count < columns.end && columns.start < next {
+                if groups.is_empty() {
+                    before = count;
+                }
+                let names = names_of_columns.as_ref();
+                add_column(file, (object, i), names, None, &mut groups)?;
+            }
+            count = next;
+        }
+        Ok(Sheet {
+            path: path.clone(),
+            rows: object::rows(frame).unwrap_or(0),
+            row_names: match names {
+                Some(names) if !is_automatic => RowNames::Vector(names),
+                _ => RowNames::Numbers,
+            },
+            columns: cut(columns, count),
+            count,
+            before,
+            groups,
+            titles: None,
+        })
+    }
+
     pub fn table(&self, file: &File) -> rdata::Result<Table> {
         let titles = self
             .titles
@@ -207,49 +248,39 @@ impl<'a> Sheet<'a> {
         };
         Ok(Table {
             rows: self.rows,
-            columns: self.count_columns(),
+            columns: self.count,
             row_title: title(0),
             column_title: title(1),
         })
     }
 
-    pub fn count_columns(&self) -> u64 {
-        let columns = self.groups.iter().map(|group| group.columns);
-        columns.fold(0, u64::saturating_add)
-    }
-
-    /// The columns of `range`: which object they come from, and their position
-    /// in it.
-    fn columns(&self, range: Range<u64>) -> Vec<(&Group<'a>, u64)> {
+    /// The columns that are asked for: which object they come from, and their
+    /// position in it.
+    fn columns(&self) -> Vec<(&Group<'a>, u64)> {
         let mut found = Vec::new();
-        let mut first = 0;
+        let mut first = self.before;
         for group in &self.groups {
             let next = group.columns.saturating_add(first);
-            let start = range.start.clamp(first, next);
-            let end = range.end.clamp(start, next);
+            let start = self.columns.start.clamp(first, next);
+            let end = self.columns.end.clamp(start, next);
             found.extend((start..end).map(|j| (group, j - first)));
             first = next;
         }
         found
     }
 
-    pub fn headers(&self, file: &File, range: Range<u64>) -> rdata::Result<Vec<Column>> {
-        let columns = self.columns(range).into_iter();
+    pub fn headers(&self, file: &File) -> rdata::Result<Vec<Column>> {
+        let columns = self.columns().into_iter();
         let header = |(group, j): (&Group, u64)| group.header(file, &self.path, j);
         columns.map(header).collect()
     }
 
-    pub fn rows(
-        &self,
-        file: &File,
-        rows: Range<u64>,
-        columns: Range<u64>,
-    ) -> rdata::Result<Vec<Row>> {
+    pub fn rows(&self, file: &File, rows: Range<u64>) -> rdata::Result<Vec<Row>> {
         let names = match self.row_names {
             RowNames::Vector(names) => Some(names),
             _ => None,
         };
-        let vectors = self.vectors(file, columns, names)?;
+        let vectors = self.vectors(file, names)?;
         let names = names.map(|names| Vector::whole(file, names)).transpose()?;
         let row = |i: u64| {
             let cells = vectors.iter().map(|vector| vector.cell(i as usize));
@@ -261,27 +292,22 @@ impl<'a> Sheet<'a> {
         rows.map(row).collect()
     }
 
-    /// One cell with all its digits, or its whole text.
-    pub fn exact_cell(&self, file: &File, row: u64, column: u64) -> rdata::Result<Option<Shown>> {
+    /// A cell of the first column, with all its digits, or its whole text.
+    pub fn exact_cell(&self, file: &File, row: u64) -> rdata::Result<Option<Shown>> {
         if row >= self.rows {
             return Ok(None);
         }
-        let vectors = self.vectors(file, column..column.saturating_add(1), None)?;
+        let vectors = self.vectors(file, None)?;
         let vector = vectors.first();
         vector.map(|x| x.exact_cell(row as usize)).transpose()
     }
 
-    /// Some columns. All that they need is read at once, with `names`.
-    fn vectors<'b>(
-        &self,
-        file: &'b File,
-        columns: Range<u64>,
-        names: Option<&RObject>,
-    ) -> rdata::Result<Vec<Vector<'b>>>
+    /// The columns. All that they need is read at once, with `names`.
+    fn vectors<'b>(&self, file: &'b File, names: Option<&RObject>) -> rdata::Result<Vec<Vector<'b>>>
     where
         'a: 'b,
     {
-        let columns = self.columns(columns);
+        let columns = self.columns();
         let others = columns
             .iter()
             .flat_map(|(group, _)| vector::needs(group.object));
@@ -309,56 +335,74 @@ fn is_atomic(object: &RObject) -> bool {
     Elements::first(object).kind() < Kind::List
 }
 
+/// What a data frame stores as its columns.
+fn items(frame: &RObject) -> &[RObject] {
+    match &frame.value {
+        Value::List(items) => items,
+        _ => &[],
+    }
+}
+
+fn names_of_columns<'a>(file: &'a File, frame: &'a RObject) -> rdata::Result<Option<Elements<'a>>> {
+    let names = attribute(frame, "names");
+    names.map(|names| file.elements(names)).transpose()
+}
+
 /// R writes a matrix or a data frame that is in a data frame as several columns,
 /// named `m.1` and `m.2`. Answers how many there are.
-fn add_columns<'a>(
+fn count_columns(object: &RObject) -> u64 {
+    if object::is_data_frame(object) {
+        let inside = items(object).iter().map(count_columns);
+        return inside.fold(0, u64::saturating_add);
+    }
+    match object::dim(object).as_deref() {
+        Some([_, rest @ ..]) => object::count(rest),
+        _ => 1,
+    }
+}
+
+/// Adds the columns of an object, if it has any. `position` is its place in its data
+/// frame.
+fn add_column<'a>(
     file: &'a File,
-    frame: &'a RObject,
+    (object, position): (&'a RObject, usize),
+    names: Option<&Elements>,
     outer: Option<&Rc<Level>>,
     groups: &mut Vec<Group<'a>>,
-) -> rdata::Result<u64> {
-    let Value::List(columns) = &frame.value else {
-        return Ok(0);
-    };
-    let names = attribute(frame, "names");
-    let names = names.map(|names| file.elements(names)).transpose()?;
-    let mut count: u64 = 0;
-    for (object, i) in columns.iter().zip(0..) {
-        let name = names.as_ref().map(|names| names.string(i));
-        let level = Rc::new(Level {
-            position: i as u64,
-            name: name.map_or_else(|| Shown::value(""), Shown::string),
-            is_prefix: Cell::new(false),
-            outer: outer.cloned(),
-        });
-        let (inside, has_name) = if object::is_data_frame(object) {
-            (add_columns(file, object, Some(&level), groups)?, true)
-        } else {
-            let group = group_of_column(object, Rc::clone(&level));
-            let inside = (group.columns, !matches!(group.names, Names::Own));
-            groups.push(group);
-            inside
-        };
-        level.is_prefix.set(inside > 1 || !has_name);
-        count = count.saturating_add(inside);
+) -> rdata::Result<()> {
+    let name = names.map(|names| Shown::string(names.string(position)));
+    let level = Rc::new(Level {
+        position: position as u64,
+        name: name.unwrap_or_else(|| Shown::value("")),
+        is_prefix: Cell::new(false),
+        outer: outer.cloned(),
+    });
+    let first = groups.len();
+    let is_frame = object::is_data_frame(object);
+    if is_frame {
+        let names = names_of_columns(file, object)?;
+        for (i, object) in items(object).iter().enumerate() {
+            add_column(file, (object, i), names.as_ref(), Some(&level), groups)?;
+        }
+    } else {
+        let group = group_of_column(object, Rc::clone(&level));
+        groups.extend((group.columns > 0).then_some(group));
     }
-    Ok(count)
+    // To count the columns of each level would be slow when there are many levels.
+    level.is_prefix.set(match groups.get(first..) {
+        Some([one]) if one.columns == 1 => !is_frame && matches!(one.names, Names::Own),
+        _ => true,
+    });
+    Ok(())
 }
 
 fn group_of_column(object: &RObject, level: Rc<Level>) -> Group<'_> {
-    let dim = object::dim(object).unwrap_or_default();
-    let (columns, names) = match dim.as_slice() {
-        [_, rest @ ..] if !rest.is_empty() => {
-            let columns = object::count(rest);
-            let names = side_names(object, 1).filter(|_| rest.len() == 1);
-            let names = match names {
-                Some(names) => Names::Vector(names),
-                None if columns == 1 => Names::Own,
-                None => Names::Numbers,
-            };
-            (columns, names)
-        }
-        _ => (1, Names::Own),
+    let columns = count_columns(object);
+    let is_matrix = object::dim(object).is_some_and(|dim| dim.len() == 2);
+    let names = match side_names(object, 1).filter(|_| is_matrix) {
+        Some(names) => Names::Vector(names),
+        None if columns == 1 => Names::Own,
+        None => Names::Numbers,
     };
     Group {
         object,
