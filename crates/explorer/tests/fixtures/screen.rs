@@ -306,6 +306,14 @@ fn windows_that_are_too_large_are_errors() {
     assert!(is_refused(wide.columns(&path, 0..u64::MAX).map(drop)));
     assert!(is_refused(wide.rows(&path, 0..9, 0..u64::MAX).map(drop)));
     assert_eq!(wide.columns(&path, 5..9).expect("columns").len(), 4);
+    // More columns than can be counted.
+    let array = with(
+        &doubles([]),
+        [("dim", integers([0, i32::MAX, i32::MAX, i32::MAX]))],
+    );
+    let widest = open(&frame(0, [array]));
+    assert_eq!(widest.table(&path).expect("a table").columns, u64::MAX);
+    assert!(is_refused(widest.rows(&path, 0..1, 0..u64::MAX).map(drop)));
     let long = open(&frame(i32::MAX, []));
     assert!(is_refused(long.rows(&path, 0..u64::MAX, 0..9).map(drop)));
     assert!(is_refused(long.rows(&path, 0..100_000, 0..9).map(drop)));

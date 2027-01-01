@@ -138,31 +138,30 @@ impl Explorer {
     }
 
     pub fn table(&self, path: &Path) -> Result<Table> {
-        Ok(self.sheet(path)?.table(&self.file)?)
+        Ok(self.sheet(path, 0..0)?.table(&self.file)?)
     }
 
     /// The headers of some columns.
     pub fn columns(&self, path: &Path, columns: Range<u64>) -> Result<Vec<Column>> {
-        let sheet = self.sheet(path)?;
-        let columns = cut(columns, sheet.count_columns());
-        check(length(&columns), MOST_ELEMENTS)?;
-        Ok(sheet.headers(&self.file, columns)?)
+        let sheet = self.sheet(path, columns)?;
+        check(length(&sheet.columns), MOST_ELEMENTS)?;
+        Ok(sheet.headers(&self.file)?)
     }
 
     /// Some rows of some columns.
     pub fn rows(&self, path: &Path, rows: Range<u64>, columns: Range<u64>) -> Result<Vec<Row>> {
-        let sheet = self.sheet(path)?;
+        let sheet = self.sheet(path, columns)?;
         let rows = cut(rows, sheet.rows);
-        let columns = cut(columns, sheet.count_columns());
         // With their names.
-        let cells = (length(&rows) + 1).saturating_mul(length(&columns) + 1);
-        check(cells, MOST_CELLS)?;
-        Ok(sheet.rows(&self.file, rows, columns)?)
+        let [height, width] = [&rows, &sheet.columns].map(|side| length(side).saturating_add(1));
+        check(height.saturating_mul(width), MOST_CELLS)?;
+        Ok(sheet.rows(&self.file, rows)?)
     }
 
     /// One cell with all its digits, or its whole text.
     pub fn cell(&self, path: &Path, row: u64, column: u64) -> Result<Shown> {
-        let cell = self.sheet(path)?.exact_cell(&self.file, row, column)?;
+        let sheet = self.sheet(path, column..column.saturating_add(1))?;
+        let cell = sheet.exact_cell(&self.file, row)?;
         cell.ok_or(Error::NotFound)
     }
 
@@ -179,8 +178,9 @@ impl Explorer {
         tree::find(&self.file, path).ok_or(Error::NotFound)
     }
 
-    fn sheet(&self, path: &Path) -> Result<Sheet<'_>> {
-        Sheet::of(&self.file, self.find(path)?, path)?.ok_or(Error::NotATable)
+    fn sheet(&self, path: &Path, columns: Range<u64>) -> Result<Sheet<'_>> {
+        let sheet = Sheet::of(&self.file, self.find(path)?, path, columns)?;
+        sheet.ok_or(Error::NotATable)
     }
 }
 
