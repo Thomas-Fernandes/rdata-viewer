@@ -3,9 +3,10 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
-use crate::error::{Error, Path, Result, Step, shorten};
+use crate::error::{Error, Path, Result, Step, grouped, shorten};
 use crate::kept::{Kept, Role};
 use crate::memory::{LIMIT, Memory};
 use crate::number;
@@ -29,9 +30,9 @@ const ACTIVE_MASK: i32 = 1 << 15;
 /// workers of Chromium stop from 1000 on, whatever that stack.
 const MAX_DEPTH: u32 = 800;
 /// In bytes, for R as well.
-const LONGEST_NAME: usize = 10_000;
+const LONGEST_NAME: i64 = 10_000;
 /// For the name of an encoding, R has the same limit. No builtin comes close.
-const LONGEST_PLAIN_NAME: i32 = 63;
+const LONGEST_PLAIN_NAME: i64 = 63;
 /// The first elements, which stay with the description of a long vector.
 const FIRST: u64 = 10;
 /// The longest vector that R itself can hold.
@@ -431,9 +432,10 @@ impl<'a, W: Wire> Items<'a, W> {
         if encoding == TextEncoding::Bytes {
             return Err(self.malformed("a name that is not a text"));
         }
-        self.check_name(self.text.len())?;
+        self.check_name(self.text.len() as i64, 1..=LONGEST_NAME)?;
         let text = Text::new(encoding, &self.text).text;
-        self.check_name(text.as_ref().map_or(1, |text| text.len()))?;
+        let length = text.as_ref().map_or(1, |text| text.len());
+        self.check_name(length as i64, 1..=LONGEST_NAME)?;
         // R ignores the mark of a name that it cannot read.
         let bytes = text
             .as_ref()
@@ -455,19 +457,19 @@ impl<'a, W: Wire> Items<'a, W> {
         Ok(name)
     }
 
-    fn check_name(&self, length: usize) -> Result<()> {
-        if length == 0 || length > LONGEST_NAME {
-            return Err(self.malformed(format!("a name of {length} bytes")));
+    fn check_name(&self, length: i64, allowed: RangeInclusive<i64>) -> Result<()> {
+        if allowed.contains(&length) {
+            return Ok(());
         }
-        Ok(())
+        let sign = if length < 0 { "-" } else { "" };
+        let length = grouped(length.unsigned_abs());
+        Err(self.malformed(format!("a name of {sign}{length} bytes")))
     }
 
     /// The name of an encoding or of a builtin, which has no marks.
     fn plain_name(&mut self) -> Result<String> {
         let n = self.w.int()?;
-        if !(0..=LONGEST_PLAIN_NAME).contains(&n) {
-            return Err(self.malformed(format!("a name of {n} bytes")));
-        }
+        self.check_name(n.into(), 0..=LONGEST_PLAIN_NAME)?;
         self.w.string(n as u64, &mut self.text, &mut self.memory)?;
         Ok(String::from_utf8_lossy(&self.text).into_owned())
     }
@@ -1234,6 +1236,14 @@ mod tests {
         );
     }
 
+    /// A name of a builtin, where its length is not one.
+    #[test]
+    fn lengths_of_names_are_written_like_others() {
+        let message = |length: i32| read(&[8, length as u32]).unwrap_err().to_string();
+        assert_eq!(message(100_000), "a name of 100,000 bytes (byte 22)");
+        assert_eq!(message(-100_000), "a name of -100,000 bytes (byte 22)");
+    }
+
     /// Packages written in C make such calls. R shows them like any other, and
     /// hides the attributes of the second cell.
     #[test]
@@ -1485,10 +1495,7 @@ mod tests {
             for (largest, room) in [(u64::MAX, 0), (0, usize::MAX), (0, 0)] {
                 let cut = content.get(..end).unwrap();
                 let error = crate::read(|| Ok(cut), largest, room).unwrap_err();
-                assert_eq!(
-                    error.to_string(),
-                    format!("the file is incomplete: it ends after {end} bytes")
-                );
+                assert_eq!(error.to_string(), format!("it ends after {end} bytes"));
             }
         }
     }
@@ -1536,7 +1543,8 @@ mod tests {
             assert!(read(&nested(MAX_DEPTH - 1)).is_ok());
             let error = read(&nested(MAX_DEPTH)).unwrap_err().to_string();
             let place = "[[1]]".repeat(8);
-            let expected = format!("objects this deep inside each other at {place}... (byte 6418)");
+            let expected =
+                format!("objects this deep inside each other at {place}... (byte 6,418)");
             assert_eq!(error, format!("cannot read {expected}"));
         };
         if cfg!(target_family = "wasm") {
