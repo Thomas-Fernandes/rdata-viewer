@@ -197,12 +197,17 @@ function watchSize(
   row: HTMLElement,
   sheet: Sheet
 ): () => void {
-  let size = { width: 0, height: 0 };
-  const observer = new ResizeObserver((entries) => {
-    // Without the scrollbars.
-    size = entries.find(({ target }) => target === grid)?.contentRect ?? size;
+  // Without the scrollbars. It is less exact, but the first rows do not wait for the observer.
+  let size = { width: grid.clientWidth, height: grid.clientHeight };
+  const resize = () => {
     const heightOf = (element: HTMLElement) => element.getBoundingClientRect().height;
-    sheet.resize(size, size.height - heightOf(header), heightOf(row));
+    // Nothing has a size in a page that is not displayed.
+    if (heightOf(row) > 0) sheet.resize(size, size.height - heightOf(header), heightOf(row));
+  };
+  resize();
+  const observer = new ResizeObserver((entries) => {
+    size = entries.find(({ target }) => target === grid)?.contentRect ?? size;
+    resize();
   });
   for (const element of [grid, header, row]) observer.observe(element);
   return () => observer.disconnect();
