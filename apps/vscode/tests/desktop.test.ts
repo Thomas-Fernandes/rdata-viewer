@@ -26,6 +26,7 @@ const FILES = {
   'été à la mer.rds': valid('data-frame.rds'),
   'function.rda': valid('function-source.rds'),
   'long.rds': longTable(60_000),
+  'longer.rds': longTable(200_000),
   'not-r.rds': fixture('hostile/not-r.rds'),
   'people.rds': valid('data-frame.rds'),
   'script.R': new Uint8Array(),
@@ -71,6 +72,13 @@ test('a table', async () => {
   await expect.poll(() => status(viewer)).toMatch(/^3 rows · \d columns\s+name\[1\] Ana/);
   await viewer.page().keyboard.press('ArrowRight');
   await expect.poll(() => status(viewer)).toContain('age[1] 31');
+});
+
+test('a file in several parts', async () => {
+  const viewer = await open('longer.rds');
+  await cell(viewer, '7').click();
+  await viewer.page().keyboard.press('ControlOrMeta+ArrowDown');
+  await expect.poll(() => status(viewer)).toContain('n[200000] 200000');
 });
 
 test('several objects', async () => {
