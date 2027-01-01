@@ -7,7 +7,7 @@ mod damage;
 mod skipped;
 mod support;
 
-use rdata::{Error, Skipped};
+use rdata::{Document, Error, Skipped};
 use serde_json::Value as Json;
 
 use support::{cases, content, in_time, json, with_limits};
@@ -72,7 +72,8 @@ const REFUSED: [(&str, &str); 15] = [
 /// `largest` elements are left out at first, then read alone.
 fn check(file: &str, case: &Json, largest: u64) -> Result<(), String> {
     let content = content(file);
-    let document = rdata::read(content.as_slice(), largest).map_err(|e| format!(": {e}"))?;
+    let document =
+        rdata::read(|| Ok(content.as_slice()), largest, 0).map_err(|e| format!(": {e}"))?;
     let expected = json(case["expected"].as_str().expect("the values"));
     let not_known = compare::compare(&expected, &document, &content)?;
     let known = NOT_KNOWN.iter().find(|(name, _)| file.ends_with(name));
@@ -111,7 +112,7 @@ fn vectors_read_on_demand_are_identical_to_r() {
 fn many_vectors_can_be_read_at_once() {
     for (file, _) in cases("files") {
         let content = content(&file);
-        let document = rdata::read(content.as_slice(), 0).expect("a valid file");
+        let document = rdata::read(|| Ok(content.as_slice()), 0, 0).expect("a valid file");
         let mut parts = Vec::new();
         for vector in skipped::skipped(&document) {
             let middle = vector.len / 2;
@@ -127,6 +128,46 @@ fn many_vectors_can_be_read_at_once() {
             assert_eq!(format!("{together:?}"), format!("{alone:?}"), "{file}");
         }
     }
+}
+
+/// Keeping vectors changes neither the objects nor the errors of a file.
+fn assert_same(kept: &rdata::Result<Document>, document: &rdata::Result<Document>) {
+    match (kept, document) {
+        (Ok(kept), Ok(document)) => {
+            let text = |x: &Document| format!("{:?} {:?}", x.root, x.environments);
+            assert_eq!(text(kept), text(document));
+        }
+        (Err(kept), Err(error)) => assert_eq!(kept.to_string(), error.to_string()),
+        _ => panic!("{:?} {:?}", kept.as_ref().err(), document.as_ref().err()),
+    }
+}
+
+/// The vectors kept while reading are those that the file gives afterwards, and
+/// the file is only needed for the others.
+#[test]
+fn kept_vectors_are_those_of_the_file() {
+    let mut count = 0;
+    for (file, _) in cases("files") {
+        let content = content(&file);
+        let read = |room| rdata::read(|| Ok(content.as_slice()), 0, room);
+        let kept = read(usize::MAX);
+        assert_same(&kept, &read(0));
+        let document = kept.expect("a valid file");
+        for vector in skipped::skipped(&document) {
+            let all = [(vector, 0..vector.len)];
+            let kept = document.kept.iter().find(|x| x.0 == vector.offset);
+            if let Some((_, values)) = kept {
+                let read = document.read_vectors(content.as_slice(), &all);
+                let read = read.expect("the values").remove(0);
+                assert_eq!(format!("{values:?}"), format!("{read:?}"), "{file}");
+                count += 1;
+            } else if !document.is_partial {
+                let read = document.read_vectors(std::io::empty(), &all);
+                assert!(read.is_ok(), "{file}: {read:?}");
+            }
+        }
+    }
+    assert!(count > 1000, "only {count} vectors");
 }
 
 /// Crashing on a hostile file, or showing other values than R, is not fine.
@@ -148,14 +189,15 @@ fn hostile_files_are_refused_or_identical_to_r() {
 fn hostile(file: &str, case: &Json, largest: u64) {
     let opens = case["r"] == "opens";
     let refused = REFUSED.iter().find(|(name, _)| file.ends_with(name));
-    match rdata::read(content(file).as_slice(), largest) {
+    let content = content(file);
+    match rdata::read(|| Ok(content.as_slice()), largest, 0) {
         Err(error) => {
             println!("  {error}");
             assert!(!opens || refused.is_some(), "R opens this file");
             assert!(error.to_string().len() < 500, "the message is too long");
             let is_huge = file.contains("huge-");
             assert!(
-                is_huge || !matches!(error, Error::TooLarge),
+                is_huge || !matches!(error, Error::TooLarge | Error::OutOfMemory),
                 "not that large"
             );
         }
@@ -166,8 +208,7 @@ fn hostile(file: &str, case: &Json, largest: u64) {
             if opens && case["expected"].is_string() {
                 check(file, case, largest).expect("the values that R sees");
             }
-            let read =
-                |x: &Skipped| document.read_vectors(content(file).as_slice(), &[(x, 0..x.len)]);
+            let read = |x: &Skipped| document.read_vectors(content.as_slice(), &[(x, 0..x.len)]);
             let is_right = opens || vectors.into_iter().any(|vector| read(vector).is_err());
             assert!(is_right, "R refuses this file");
         }
@@ -189,8 +230,11 @@ fn damaged_files_do_not_crash() {
 /// Reads a file as a whole, then without its vectors, then parts of three of
 /// them.
 fn read_damaged(file: &[u8]) {
-    drop(rdata::read(file, u64::MAX));
-    let Ok(document) = rdata::read(file, 0) else {
+    let read = |largest, room| rdata::read(|| Ok(file), largest, room);
+    drop(read(u64::MAX, 0));
+    let (kept, document) = (read(0, usize::MAX), read(0, 0));
+    assert_same(&kept, &document);
+    let Ok(document) = document else {
         return;
     };
     let vectors = skipped::skipped(&document);

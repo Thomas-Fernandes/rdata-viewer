@@ -27,7 +27,9 @@ function start({ module, file, zone }: Start): Questions {
     buffer.set(part);
     return part.length;
   };
-  return new Explorer({ read }, zone);
+  // At once: an idle worker may never collect its garbage. Older browsers keep it.
+  const close = () => void file.buffer.transfer?.(0);
+  return new Explorer({ read, close }, zone);
 }
 
 /** What the module throws on purpose. */

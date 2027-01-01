@@ -15,6 +15,8 @@ pub enum Error {
     NotSerialized,
     /// What the file describes takes more memory than one file may use.
     TooLarge,
+    /// The computer has no memory left for it.
+    OutOfMemory,
     /// The file may be fine, but this reader does not know how to read it.
     Unsupported {
         what: String,
@@ -47,7 +49,9 @@ impl fmt::Display for Error {
                 write!(f, "the file is incomplete: it ends after {offset} bytes")
             }
             Error::NotSerialized => write!(f, "this is not an R data file"),
-            Error::TooLarge => write!(f, "opening this file takes too much memory"),
+            Error::TooLarge | Error::OutOfMemory => {
+                write!(f, "opening this file takes too much memory")
+            }
             Error::Unsupported { what, path, offset } => {
                 write!(f, "cannot read {what}{path} (byte {offset})")
             }

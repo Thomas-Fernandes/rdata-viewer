@@ -3,10 +3,11 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Read};
+use std::mem;
 use std::ops::Range;
 use std::rc::Rc;
 
-use rdata::{Document, RObject, Skipped, Strings, Text, Value};
+use rdata::{Document, Error, RObject, Skipped, Strings, Text, Value};
 
 use crate::object::{self, Position, Variables};
 use crate::vector::Format;
@@ -15,7 +16,7 @@ use crate::zone::Zone;
 /// Opens the file from its start, as many times as needed.
 pub type Open = Box<dyn Fn() -> io::Result<Box<dyn Read>>>;
 
-/// Longer vectors are only read when they are shown.
+/// Longer vectors are kept apart, or only read when they are shown.
 pub const LONG: u64 = 10_000;
 /// Elements that are always there, and enough for a preview.
 pub const FIRST: u64 = 10;
@@ -23,8 +24,7 @@ pub const FIRST: u64 = 10;
 const ROOM: usize = 1 << 30;
 
 pub struct File {
-    /// In a box, so that no object moves: the keys are addresses.
-    pub document: Box<Document>,
+    pub document: Document,
     /// The name of the one of the computer.
     zone: String,
     zones: RefCell<HashMap<String, Rc<Zone>>>,
@@ -33,17 +33,27 @@ pub struct File {
     kept: RefCell<Vec<Kept>>,
     /// How many bytes of them to keep.
     room: usize,
-    formats: RefCell<HashMap<Key, Format>>,
+    /// By type and offset: a time has the offset of its seconds.
+    formats: RefCell<HashMap<(&'static str, Key), Format>>,
     /// The variables of each environment, sorted.
     orders: RefCell<HashMap<usize, Rc<[Position]>>>,
 }
 
-/// The address of an object, and some of its elements.
-type Key = (*const RObject, u64, u64);
+/// The offset of a long vector, and some of its elements.
+type Key = (u64, Range<u64>);
 
 struct Kept {
     key: Key,
     values: Rc<Value>,
+    /// The file is gone: these values cannot be read again.
+    is_only_copy: bool,
+}
+
+impl Kept {
+    fn holds(&self, (vector, range): &Key) -> bool {
+        let (own, all) = &self.key;
+        own == vector && all.start <= range.start && range.end <= all.end
+    }
 }
 
 /// Elements of a vector: all of them, or those of one column of a matrix.
@@ -59,13 +69,30 @@ enum Values<'a> {
 
 impl File {
     pub fn new(open: Open, zone: &str) -> rdata::Result<Self> {
+        Self::with_room(open, zone, ROOM)
+    }
+
+    fn with_room(open: Open, zone: &str, room: usize) -> rdata::Result<Self> {
+        let mut document = rdata::read(&open, LONG, room)?;
+        let kept = mem::take(&mut document.kept).into_iter();
+        let kept = kept.map(|(offset, values)| Kept {
+            key: (offset, 0..u64::MAX),
+            values: Rc::new(values),
+            is_only_copy: !document.is_partial,
+        });
+        // When everything is in memory, nobody needs the file any more.
+        let empty = || Ok(Box::new(io::empty()) as Box<dyn Read>);
         Ok(File {
-            document: Box::new(rdata::read(open()?, LONG)?),
             zone: zone.into(),
             zones: RefCell::default(),
-            open,
-            kept: RefCell::default(),
-            room: ROOM,
+            open: if document.is_partial {
+                open
+            } else {
+                Box::new(empty)
+            },
+            kept: RefCell::new(kept.collect()),
+            document,
+            room,
             formats: RefCell::default(),
             orders: RefCell::default(),
         })
@@ -74,40 +101,46 @@ impl File {
     /// Reads in one pass the vectors that are needed and not there yet.
     pub fn load(&self, parts: &[(&RObject, Range<u64>)]) -> rdata::Result<()> {
         let mut needed = HashSet::new();
-        let mut missing: Vec<(Key, (&Skipped, Range<u64>))> = Vec::new();
+        let mut missing: Vec<(&Skipped, Range<u64>)> = Vec::new();
         for (object, range) in parts {
-            let key = key(object, range);
-            if let Value::Skipped(vector) = &object.value
-                && needed.insert(key)
-                && !self.use_again(key)
-            {
-                missing.push((key, (vector, range.clone())));
+            if let Value::Skipped(vector) = &object.value {
+                let key = (vector.offset, range.clone());
+                if let Some(kept) = self.use_again(&key) {
+                    needed.insert(kept);
+                } else if needed.insert(key) {
+                    missing.push((vector, range.clone()));
+                }
             }
         }
         if missing.is_empty() {
             return Ok(());
         }
-        let (keys, parts): (Vec<Key>, Vec<_>) = missing.into_iter().unzip();
-        let values = self.document.read_vectors((self.open)()?, &parts)?;
+        let read = || self.document.read_vectors((self.open)()?, &missing);
         let mut kept = self.kept.borrow_mut();
-        let new = keys.into_iter().zip(values);
-        kept.extend(new.map(|(key, values)| Kept {
-            key,
+        let values = match read() {
+            // What is kept may have taken the memory.
+            Err(Error::OutOfMemory) if forget(&mut kept, needed.len() - missing.len(), 0) => read(),
+            values => values,
+        }?;
+        let new = missing.into_iter().zip(values);
+        kept.extend(new.map(|((vector, range), values)| Kept {
+            key: (vector.offset, range),
             values: Rc::new(values),
+            is_only_copy: false,
         }));
         forget(&mut kept, needed.len(), self.room);
         Ok(())
     }
 
-    /// Moves a vector to the end, away from those that are forgotten first.
-    fn use_again(&self, key: Key) -> bool {
+    /// Finds the vector that holds these elements, and moves it to the end, away
+    /// from those that are forgotten first.
+    fn use_again(&self, key: &Key) -> Option<Key> {
         let mut kept = self.kept.borrow_mut();
-        let Some(position) = kept.iter().position(|kept| kept.key == key) else {
-            return false;
-        };
+        let position = kept.iter().rposition(|kept| kept.holds(key))?;
         let last = kept.remove(position);
+        let key = last.key.clone();
         kept.push(last);
-        true
+        Some(key)
     }
 
     pub fn elements<'a>(&self, object: &'a RObject) -> rdata::Result<Elements<'a>> {
@@ -115,20 +148,21 @@ impl File {
     }
 
     pub fn part<'a>(&self, object: &'a RObject, range: Range<u64>) -> rdata::Result<Elements<'a>> {
-        if !matches!(object.value, Value::Skipped(_)) {
+        let from = |start| (range.start - start) as usize..(range.end - start) as usize;
+        let Value::Skipped(vector) = &object.value else {
             return Ok(Elements {
                 values: Values::Here(&object.value),
-                range: range.start as usize..range.end as usize,
+                range: from(0),
             });
-        }
+        };
         self.load(&[(object, range.clone())])?;
-        let key = key(object, &range);
+        let key = (vector.offset, range.clone());
         let kept = self.kept.borrow();
-        let values = kept.iter().rfind(|kept| kept.key == key);
-        let values = values.map(|kept| Rc::clone(&kept.values));
+        let kept = kept.iter().rfind(|kept| kept.holds(&key));
+        let kept = kept.ok_or_else(|| Error::Io(io::ErrorKind::NotFound.into()))?;
         Ok(Elements {
-            values: Values::Kept(values.unwrap_or_else(|| Rc::new(Value::Null))),
-            range: 0..(range.end - range.start) as usize,
+            values: Values::Kept(Rc::clone(&kept.values)),
+            range: from(kept.key.1.start),
         })
     }
 
@@ -173,35 +207,34 @@ impl File {
         range: &Range<u64>,
         compute: impl FnOnce() -> Format,
     ) -> Format {
-        if range.end - range.start <= LONG {
-            return compute();
+        let first = match &object.value {
+            Value::List(fields) => fields.first(),
+            _ => Some(object),
+        };
+        let vector = match first.map(|first| &first.value) {
+            Some(Value::Skipped(vector)) if range.end - range.start > LONG => vector,
+            _ => return compute(),
+        };
+        let key = (object::type_of(object), (vector.offset, range.clone()));
+        *self.formats.borrow_mut().entry(key).or_insert_with(compute)
+    }
+}
+
+/// Keeps `room` bytes, or more for the last vectors, which are `needed` now, and
+/// for those that cannot be read again. Returns whether something was forgotten.
+fn forget(kept: &mut Vec<Kept>, needed: usize, room: usize) -> bool {
+    let count = kept.len();
+    let mut size: usize = kept.iter().map(|kept| kept.values.size()).sum();
+    let mut others = count.saturating_sub(needed);
+    kept.retain(|kept| {
+        let stays = size <= room || others == 0 || kept.is_only_copy;
+        others = others.saturating_sub(1);
+        if !stays {
+            size -= kept.values.size();
         }
-        let mut formats = self.formats.borrow_mut();
-        *formats.entry(key(object, range)).or_insert_with(compute)
-    }
-}
-
-fn key(object: &RObject, range: &Range<u64>) -> Key {
-    (object, range.start, range.end)
-}
-
-/// Keeps `room` bytes, or more for the last vectors, which are `needed` now.
-fn forget(kept: &mut Vec<Kept>, needed: usize, room: usize) {
-    let mut size: usize = kept.iter().map(|kept| size(&kept.values)).sum();
-    while size > room && kept.len() > needed {
-        size -= self::size(&kept.remove(0).values);
-    }
-}
-
-fn size(values: &Value) -> usize {
-    match values {
-        Value::Logical(x) | Value::Integer(x) => size_of_val(x.as_slice()),
-        Value::Real(x) => size_of_val(x.as_slice()),
-        Value::Complex(x) => size_of_val(x.as_slice()),
-        Value::Raw(x) => x.len(),
-        Value::Character(x) => x.size(),
-        _ => 0,
-    }
+        stays
+    });
+    kept.len() < count
 }
 
 /// How R combines what different vectors hold, from the first to the last.
@@ -335,25 +368,107 @@ mod tests {
 
     use super::*;
 
-    /// Even when it needs more than what is kept for the next ones.
-    #[test]
-    fn a_window_keeps_all_that_it_needs() {
-        let vector = [vec![13, 20_000], vec![0; 20_000]].concat();
-        let start = vec![2, 0x0004_0602, 0x0002_0300, 19, 3];
-        let words: Vec<i32> = [start, vector.repeat(3)].concat();
-        let words = words.into_iter().flat_map(i32::to_be_bytes);
-        let content: Vec<u8> = b"X\n".iter().copied().chain(words).collect();
+    const LENGTH: usize = 20_000;
+    /// The integers from 1 to 20,000, which R only describes.
+    const SEQUENCE: &str = "238\n2\n1\n262153\n14\ncompact_intseq\n2\n1\n262153\n4\nbase\n\
+        2\n13\n1\n13\n254\n14\n3\n20000\n1\n1\n254\n";
+
+    /// A list of a class, or without one. Also counts how many times it is opened.
+    fn open(vectors: &[String], class: bool, room: usize) -> (File, Rc<Cell<u32>>) {
+        let kind = if class { 19 + 256 } else { 19 };
+        let start = format!("A\n2\n263682\n131840\n{kind}\n{}\n", vectors.len());
+        let content = start + &vectors.concat();
         let count = Rc::new(Cell::new(0));
         let counted = Rc::clone(&count);
         let open = move || {
             counted.set(counted.get() + 1);
             Ok(Box::new(io::Cursor::new(content.clone())) as Box<_>)
         };
-        let mut file = File::new(Box::new(open), "UTC").unwrap();
-        file.room = 1;
-        let Value::List(vectors) = &file.document.root.value else {
-            panic!("not a list");
-        };
+        let file = File::with_room(Box::new(open), "UTC", room).unwrap();
+        (file, count)
+    }
+
+    /// Vectors that take 80,000 bytes each, full of their number.
+    fn vectors(count: usize) -> Vec<String> {
+        let vector = |i: usize| format!("13\n{LENGTH}\n") + &format!("{i}\n").repeat(LENGTH);
+        (0..count).map(vector).collect()
+    }
+
+    fn list(file: &File) -> &[RObject] {
+        match &file.document.root.value {
+            Value::List(vectors) => vectors,
+            _ => panic!("not a list"),
+        }
+    }
+
+    /// One of the values of a vector.
+    fn value(file: &File, vector: usize) -> i32 {
+        file.elements(&list(file)[vector]).unwrap().integers()[7]
+    }
+
+    #[test]
+    fn the_first_columns_are_kept_when_they_do_not_all_fit() {
+        let (file, count) = open(&vectors(4), true, 2 * 4 * LENGTH + 1);
+        assert_eq!([0, 1].map(|i| value(&file, i)), [0, 1]);
+        assert_eq!(count.get(), 1);
+        assert_eq!([2, 3].map(|i| value(&file, i)), [2, 3]);
+        assert_eq!(count.get(), 3);
+        assert_eq!(value(&file, 0), 0, "it had made room");
+    }
+
+    #[test]
+    fn a_file_that_is_all_in_memory_is_forgotten() {
+        let (_file, count) = open(&vectors(2), true, ROOM);
+        assert_eq!(Rc::strong_count(&count), 1);
+        let (_file, count) = open(&vectors(2), false, ROOM);
+        assert_eq!(Rc::strong_count(&count), 2, "its vectors were left out");
+    }
+
+    /// The sequence is not in the file, and there is no room for it.
+    #[test]
+    fn columns_stay_when_the_file_is_forgotten() {
+        let columns = [vectors(2), vec![SEQUENCE.into()]].concat();
+        let (file, _) = open(&columns, true, 2 * 4 * LENGTH);
+        assert_eq!([2, 0, 1, 2].map(|i| value(&file, i)), [8, 0, 1, 8]);
+        // This one takes too much memory.
+        let all = LENGTH.to_string();
+        let columns = [vectors(1), vec![SEQUENCE.replace(&all, "999999999")]].concat();
+        let (file, _) = open(&columns, true, ROOM);
+        let result = file.elements(&list(&file)[1]).map(|x| x.len());
+        assert!(matches!(result, Err(Error::TooLarge)), "{result:?}");
+        assert_eq!(value(&file, 0), 0);
+    }
+
+    /// Making room would not help.
+    #[test]
+    fn what_is_too_large_alone_does_not_take_the_place_of_columns() {
+        let all = LENGTH.to_string();
+        let columns = [vectors(2), vec![SEQUENCE.replace(&all, "999999999")]].concat();
+        let (file, count) = open(&columns, true, 4 * LENGTH);
+        let result = file.elements(&list(&file)[2]).map(|x| x.len());
+        assert!(matches!(result, Err(Error::TooLarge)), "{result:?}");
+        assert_eq!(value(&file, 0), 0);
+        assert_eq!(count.get(), 2);
+    }
+
+    /// The seconds of a time come first in it, and can also be shown alone.
+    #[test]
+    fn a_time_and_its_seconds_have_their_own_formats() {
+        let (file, _) = open(&vectors(1), true, ROOM);
+        let time = &file.document.root;
+        let range = 0..LENGTH as u64;
+        file.format(time, &range, || Format::Midnight);
+        file.format(&list(&file)[0], &range, || Format::Each);
+        let known = || panic!("it is computed once");
+        let formats = [time, &list(&file)[0]].map(|x| file.format(x, &range, known));
+        assert!(matches!(formats, [Format::Midnight, Format::Each]));
+    }
+
+    /// Even when it needs more than what is kept for the next ones.
+    #[test]
+    fn a_window_keeps_all_that_it_needs() {
+        let (file, count) = open(&vectors(3), false, 1);
+        let vectors = list(&file);
         file.elements(&vectors[0]).unwrap();
         // Two columns can come from the same vector.
         let all = vectors.iter().chain(vectors).map(|x| (x, 0..20_000));
@@ -370,12 +485,13 @@ mod tests {
     fn old_vectors_make_room_for_new_ones() {
         let sizes_after = |needed, room| {
             let vector = |n| Kept {
-                key: (std::ptr::null(), 0, n),
+                key: (0, 0..n),
                 values: Rc::new(Value::Raw(vec![0; n as usize])),
+                is_only_copy: false,
             };
             let mut kept: Vec<Kept> = [10, 20, 30].map(vector).into();
             forget(&mut kept, needed, room);
-            kept.iter().map(|kept| kept.key.2).collect::<Vec<_>>()
+            kept.iter().map(|kept| kept.key.1.end).collect::<Vec<_>>()
         };
         assert_eq!(sizes_after(1, 60), [10, 20, 30]);
         assert_eq!(sizes_after(1, 55), [20, 30]);

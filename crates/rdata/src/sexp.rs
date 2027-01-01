@@ -105,8 +105,24 @@ pub enum Value {
         sexptype: u8,
         info: Rc<Strings>,
     },
-    /// A vector longer than what the caller wanted.
+    /// A vector longer than what the caller wanted. It may be in
+    /// [`Document::kept`].
     Skipped(Box<Skipped>),
+}
+
+impl Value {
+    /// Bytes of memory that the elements of an atomic vector use, or a little
+    /// less.
+    pub fn size(&self) -> usize {
+        match self {
+            Value::Logical(x) | Value::Integer(x) => size_of_val(x.as_slice()),
+            Value::Real(x) => size_of_val(x.as_slice()),
+            Value::Complex(x) => size_of_val(x.as_slice()),
+            Value::Raw(x) => x.len(),
+            Value::Character(x) => x.size(),
+            _ => 0,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -178,6 +194,10 @@ pub struct Document {
     pub format: Format,
     pub root: RObject,
     pub environments: Vec<Environment>,
+    /// Long vectors that were read, by [`Skipped::offset`].
+    pub kept: Vec<(u64, Value)>,
+    /// Whether others are only in the file.
+    pub is_partial: bool,
     pub(crate) encoding: Encoding,
     pub(crate) native: Native,
 }

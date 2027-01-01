@@ -1,8 +1,8 @@
 //! Reads R data files (`.rds`, `.RData`, `.rda`) without R.
 //!
-//! A value is the one R sees, or the file is refused. The file is read once,
-//! forwards. [`read`] can leave long vectors out, and
-//! [`Document::read_vectors`] then reads all or part of some of them.
+//! A value is the one R sees, or the file is refused. The file is read forwards.
+//! [`read`] can leave long vectors out, except those that a screen shows first,
+//! and [`Document::read_vectors`] then reads all or part of the others.
 //!
 //! # Origin
 //!
@@ -14,6 +14,7 @@
 
 mod decompress;
 mod error;
+mod kept;
 mod memory;
 mod number;
 mod on_demand;
@@ -22,7 +23,9 @@ mod reader;
 mod sexp;
 mod text;
 
-use std::io::Read;
+use std::io::{self, Read};
+
+use kept::Kept;
 
 pub use error::{Error, Path, Result, Step};
 pub use on_demand::Skipped;
@@ -32,9 +35,29 @@ pub use text::{Name, Strings, Text, TextEncoding};
 /// Reads a file, compressed or not. Vectors of more than `largest` elements are
 /// only described, as [`Value::Skipped`]. Lists, expressions and pairlists are
 /// always read in full.
-pub fn read(file: impl Read, largest: u64) -> Result<Document> {
-    let mut content = decompress::Content::new(file)?;
-    let document = parser::parse(&mut content, largest)?;
-    content.verify()?;
-    Ok(document)
+///
+/// About `room` bytes of these vectors are in [`Document::kept`]: those at the top
+/// of the file, the columns of data frames, and their names and levels.
+///
+/// `open` gives the file from its start, always with the same bytes. It is called
+/// again when what is kept may be why the file is refused.
+pub fn read<R: Read>(
+    open: impl Fn() -> io::Result<R>,
+    largest: u64,
+    room: usize,
+) -> Result<Document> {
+    let read = |kept: &mut Kept| {
+        let mut content = decompress::Content::new(open()?)?;
+        let document = parser::parse(&mut content, largest, kept)?;
+        content.verify()?;
+        Ok(document)
+    };
+    let mut kept = Kept::new(room);
+    match read(&mut kept) {
+        Err(error) if kept.explains(&error) => {
+            drop(kept);
+            read(&mut Kept::default())
+        }
+        document => document,
+    }
 }

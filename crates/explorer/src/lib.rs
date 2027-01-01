@@ -79,7 +79,7 @@ impl Error {
             Error::File(rdata::Error::UnexpectedEof { .. }) => Kind::Incomplete,
             Error::File(rdata::Error::Io(_) | rdata::Error::Malformed { .. }) => Kind::Damaged,
             Error::File(rdata::Error::Unsupported { .. }) => Kind::Unsupported,
-            Error::File(rdata::Error::TooLarge) => Kind::TooLarge,
+            Error::File(rdata::Error::TooLarge | rdata::Error::OutOfMemory) => Kind::TooLarge,
             Error::NotFound => Kind::NotFound,
             Error::NotATable => Kind::NotATable,
             Error::NotCode => Kind::NotCode,
@@ -94,7 +94,7 @@ impl From<rdata::Error> for Error {
     fn from(error: rdata::Error) -> Self {
         match error {
             // The file is open: only what is asked for is too large.
-            rdata::Error::TooLarge => Error::TooLarge,
+            rdata::Error::TooLarge | rdata::Error::OutOfMemory => Error::TooLarge,
             error => Error::File(error),
         }
     }
@@ -113,9 +113,9 @@ impl fmt::Display for Error {
 }
 
 impl Explorer {
-    /// Reads a file, but its long vectors. `zone` is the time zone of the
-    /// computer, such as `Europe/Paris`: R shows in it the date-times that do not
-    /// name another one.
+    /// Reads a file. Of its long vectors, only those that a screen starts with.
+    /// `zone` is the time zone of the computer, such as `Europe/Paris`: R shows in
+    /// it the date-times that do not name another one.
     ///
     /// `open` must give the same bytes each time: what the first reading finds
     /// says where the next ones look.

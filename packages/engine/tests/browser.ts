@@ -122,7 +122,7 @@ export function testPackage(name: BrowserName): void {
 
   test.each([
     ['hostile/not-r.rds', 'notR', 'this is not an R data file'],
-    ['hostile/truncated-gzip.rds', 'incomplete', 'it ends after 4039 bytes'],
+    ['hostile/truncated-gzip.rds', 'incomplete', 'it ends after 4216 bytes'],
     ['hostile/corrupted-bzip2.rds', 'damaged', 'the file'],
     ['hostile/lzma.rds', 'unsupported', 'the old .lzma compression'],
   ])('%s is refused: %s', async (path, kind, message) => {

@@ -11,12 +11,16 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
-    /// A file that stays in the memory of JavaScript: the module has only 4 GB.
+    /// A file in the memory of JavaScript: the module has only 4 GB.
     type Source;
 
     /// Copies what is at this position, and returns how many bytes.
     #[wasm_bindgen(method)]
     fn read(this: &Source, position: f64, buffer: &mut [u8]) -> usize;
+
+    /// Gives the memory of the file back.
+    #[wasm_bindgen(method)]
+    fn close(this: &Source);
 
     /// An error when the text is longer than JavaScript allows.
     #[wasm_bindgen(catch, js_namespace = JSON)]
@@ -34,7 +38,7 @@ type Answer = Result<JsValue, JsValue>;
 impl Explorer {
     #[wasm_bindgen(constructor)]
     pub fn new(source: JsValue, zone: &str) -> Result<Self, JsValue> {
-        let source = Rc::new(source.unchecked_into::<Source>());
+        let source = Rc::new(Opened(source.unchecked_into()));
         let open = move || {
             let source = Rc::clone(&source);
             let file = File {
@@ -77,14 +81,23 @@ impl Explorer {
     }
 }
 
+/// Closed as soon as the explorer needs the file no more.
+struct Opened(Source);
+
+impl Drop for Opened {
+    fn drop(&mut self) {
+        self.0.close();
+    }
+}
+
 struct File {
-    source: Rc<Source>,
+    source: Rc<Opened>,
     position: f64,
 }
 
 impl Read for File {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        let count = self.source.read(self.position, buffer);
+        let count = self.source.0.read(self.position, buffer);
         self.position += count as f64;
         Ok(count)
     }

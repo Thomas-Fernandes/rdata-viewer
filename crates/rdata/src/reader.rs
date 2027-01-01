@@ -34,14 +34,29 @@ impl<'a> ByteReader<'a> {
         }
     }
 
-    /// Fill `out` completely; large reads bypass the internal buffer.
-    pub fn read_exact(&mut self, out: &mut [u8]) -> Result<()> {
-        self.inner.read_exact(out).map_err(|e| match e.kind() {
-            io::ErrorKind::UnexpectedEof => self.eof(),
-            _ => e.into(),
-        })?;
-        self.consumed += out.len() as u64;
+    /// Fill `out` completely; large reads bypass the internal buffer. They are as
+    /// large as it is: where a damaged file ends can depend on what is asked.
+    pub fn read_exact(&mut self, mut out: &mut [u8]) -> Result<()> {
+        while !out.is_empty() {
+            let step = out.len().min(BUF_SIZE);
+            let n = match self.inner.read(out.get_mut(..step).unwrap_or_default()) {
+                Ok(0) => return Err(self.eof()),
+                Ok(n) => n,
+                Err(error) => self.recover(error).map(|()| 0)?,
+            };
+            self.consumed += n as u64;
+            out = out.get_mut(n..).unwrap_or_default();
+        }
         Ok(())
+    }
+
+    /// Lets the caller try again, or not. A compressed file can also end too soon.
+    fn recover(&self, error: io::Error) -> Result<()> {
+        match error.kind() {
+            io::ErrorKind::Interrupted => Ok(()),
+            io::ErrorKind::UnexpectedEof => Err(self.eof()),
+            _ => Err(error.into()),
+        }
     }
 
     /// The next `N` bytes.
@@ -52,18 +67,31 @@ impl<'a> ByteReader<'a> {
     }
 
     /// Discard `n` bytes.
-    pub fn skip(&mut self, n: u64) -> Result<()> {
-        let skipped = io::copy(&mut self.inner.by_ref().take(n), &mut io::sink())?;
-        self.consumed += skipped;
-        if skipped < n {
-            return Err(self.eof());
+    pub fn skip(&mut self, mut n: u64) -> Result<()> {
+        while n > 0 {
+            let there = self.fill()?.len();
+            if there == 0 {
+                return Err(self.eof());
+            }
+            let step = usize::try_from(n).map_or(there, |n| n.min(there));
+            self.inner.consume(step);
+            self.consumed += step as u64;
+            n -= step as u64;
         }
         Ok(())
     }
 
+    /// The next bytes, without consuming them; none at EOF.
+    fn fill(&mut self) -> Result<&[u8]> {
+        while let Err(error) = self.inner.fill_buf() {
+            self.recover(error)?;
+        }
+        Ok(self.inner.buffer())
+    }
+
     /// Next byte without consuming it; `None` at EOF.
     pub fn peek(&mut self) -> Result<Option<u8>> {
-        Ok(self.inner.fill_buf()?.first().copied())
+        Ok(self.fill()?.first().copied())
     }
 
     pub fn byte(&mut self) -> Result<u8> {
@@ -408,6 +436,26 @@ fn parse_c_double(s: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_is_always_read_by_the_same_steps() {
+        struct Zeros(Vec<usize>);
+        impl Read for Zeros {
+            fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+                self.0.push(out.len());
+                out.fill(0);
+                Ok(out.len())
+            }
+        }
+        let mut zeros = Zeros(Vec::new());
+        let mut r = ByteReader::new(&mut zeros);
+        r.array::<4>().unwrap();
+        r.read_exact(&mut vec![1; 1_000_000]).unwrap();
+        r.skip(300_000).unwrap();
+        r.read_exact(&mut vec![1; 2 * BUF_SIZE]).unwrap();
+        assert_eq!(r.consumed(), 1_300_004 + 2 * BUF_SIZE as u64);
+        assert!(zeros.0.iter().all(|&n| n == BUF_SIZE), "{:?}", zeros.0);
+    }
 
     #[test]
     fn c_doubles() {

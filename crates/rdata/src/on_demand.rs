@@ -5,15 +5,19 @@ use std::ops::Range;
 
 use crate::decompress::Content;
 use crate::error::{Error, Result};
+use crate::kept::Kept;
 use crate::memory::{LIMIT, Memory};
 use crate::parser::{Items, texts};
 use crate::reader::{Ascii, Binary, ByteReader, Wire};
 use crate::sexp::sexptype::INT;
 use crate::sexp::{Document, Encoding, Value};
 
-/// A vector that was too long to be read with the others.
+/// A long vector. Its values are in [`Document::kept`], or only in the file.
 #[derive(Debug, Clone)]
 pub struct Skipped {
+    /// Where it is in the decompressed file, or where its description ends. No other
+    /// vector has the same.
+    pub offset: u64,
     pub sexptype: u8,
     pub len: u64,
     /// The first ten elements, or less: enough to say what it holds.
@@ -24,10 +28,8 @@ pub struct Skipped {
 /// Where the elements come from.
 #[derive(Debug, Clone)]
 pub(crate) enum Source {
-    /// Position of the first one, in the decompressed file.
-    File {
-        offset: u64,
-    },
+    /// The file, from the offset of the vector.
+    File,
     Sequence {
         start: f64,
         step: f64,
@@ -68,9 +70,9 @@ impl Document {
                 Source::Sequence { start, step } => {
                     stored.sequence(start, step, range, &mut memory)?
                 }
-                Source::File { offset } => {
+                Source::File => {
                     places.push(Place {
-                        offset,
+                        offset: stored.offset,
                         range,
                         sexptype: stored.sexptype,
                         position,
@@ -100,7 +102,8 @@ impl Document {
 
     /// `places` are in the order of the file.
     fn read_places(&self, w: impl Wire, places: Vec<Place>, values: &mut [Value]) -> Result<()> {
-        let mut items = Items::new(w, 0);
+        let mut kept = Kept::default();
+        let mut items = Items::new(w, 0, &mut kept);
         items.set_native(self.native);
         // The vector that the last elements came from, and the next one in it.
         let mut last = (u64::MAX, 0);

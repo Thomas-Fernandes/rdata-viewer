@@ -6,6 +6,7 @@ use std::io::Read;
 use std::rc::Rc;
 
 use crate::error::{Error, Path, Result, Step, shorten};
+use crate::kept::{Kept, Role};
 use crate::memory::{LIMIT, Memory};
 use crate::number;
 use crate::on_demand::{Skipped, Source};
@@ -14,6 +15,7 @@ use crate::sexp::sexptype::*;
 use crate::sexp::{Cell, Document, Encoding, Environment, Format, NA_INTEGER, RObject, Value};
 use crate::text::{Name, Native, Strings, Text, TextEncoding};
 
+const IS_OBJECT: i32 = 1 << 8;
 const HAS_ATTR: i32 = 1 << 9;
 const HAS_TAG: i32 = 1 << 10;
 const LATIN1_MASK: i32 = 1 << 2;
@@ -30,7 +32,7 @@ const MAX_DEPTH: u32 = 800;
 const LONGEST_NAME: usize = 10_000;
 /// For the name of an encoding, R has the same limit. No builtin comes close.
 const LONGEST_PLAIN_NAME: i32 = 63;
-/// Elements kept of a vector that is left out.
+/// The first elements, which stay with the description of a long vector.
 const FIRST: u64 = 10;
 /// The longest vector that R itself can hold.
 const MAX_LENGTH: f64 = 4_503_599_627_370_496.0;
@@ -58,7 +60,7 @@ fn is_pairlike(t: u8) -> bool {
 
 /// Reads one serialized document from an already decompressed stream (see
 /// [`crate::decompress`]), in any of R's encodings.
-pub fn parse(input: &mut dyn Read, largest: u64) -> Result<Document> {
+pub fn parse(input: &mut dyn Read, largest: u64, kept: &mut Kept) -> Result<Document> {
     let mut r = ByteReader::new(input);
     let mut head: [u8; 2] = r.array()?;
     let format = if &head == b"RD" {
@@ -84,16 +86,17 @@ pub fn parse(input: &mut dyn Read, largest: u64) -> Result<Document> {
         _ => return Err(Error::NotSerialized),
     };
     match encoding {
-        Encoding::Xdr => Items::new(Binary::xdr(r), largest).document(format, encoding),
-        Encoding::Binary => Items::new(Binary::native(r), largest).document(format, encoding),
-        Encoding::Ascii => Items::new(Ascii::new(r), largest).document(format, encoding),
+        Encoding::Xdr => Items::new(Binary::xdr(r), largest, kept).document(format, encoding),
+        Encoding::Binary => Items::new(Binary::native(r), largest, kept).document(format, encoding),
+        Encoding::Ascii => Items::new(Ascii::new(r), largest, kept).document(format, encoding),
     }
 }
 
-pub struct Items<W> {
+pub struct Items<'a, W> {
     w: W,
-    /// Longer vectors are skipped.
+    /// Longer vectors are skipped, or kept.
     largest: u64,
+    kept: &'a mut Kept,
     /// `None` for a pointer whose attributes are not read yet.
     refs: Vec<Option<Known>>,
     envs: Vec<Environment>,
@@ -113,11 +116,12 @@ pub struct Items<W> {
     converted: Vec<u8>,
 }
 
-impl<W: Wire> Items<W> {
-    pub fn new(w: W, largest: u64) -> Self {
+impl<'a, W: Wire> Items<'a, W> {
+    pub fn new(w: W, largest: u64, kept: &'a mut Kept) -> Self {
         Items {
             w,
             largest,
+            kept,
             refs: Vec::new(),
             envs: Vec::new(),
             path: Path::default(),
@@ -146,6 +150,8 @@ impl<W: Wire> Items<W> {
             format,
             root,
             environments: self.envs,
+            kept: std::mem::take(&mut self.kept.vectors),
+            is_partial: self.kept.is_partial,
             encoding,
             native: self.native,
         })
@@ -161,7 +167,10 @@ impl<W: Wire> Items<W> {
         if version == 3 {
             self.native = Native::from_name(&self.plain_name()?);
         }
-        let mut root = self.item()?;
+        let mut root = self.item_as(match format {
+            Format::RData => Role::File,
+            Format::Rds => Role::OBJECT,
+        })?;
         if format == Format::RData {
             self.named_objects(&mut root.value)?;
         }
@@ -244,8 +253,12 @@ impl<W: Wire> Items<W> {
     }
 
     fn item(&mut self) -> Result<RObject> {
+        self.item_as(Role::Inside)
+    }
+
+    fn item_as(&mut self, role: Role) -> Result<RObject> {
         let flags = self.w.int()?;
-        self.nested(|items| items.item_flags(flags))
+        self.nested(|items| items.item_flags(flags, role))
     }
 
     /// Objects inside objects use the stack, to read them and to drop them. It
@@ -364,12 +377,26 @@ impl<W: Wire> Items<W> {
         Ok(Some(encoding))
     }
 
-    fn strings(&mut self, n: u64) -> Result<Strings> {
+    /// The next `n` strings. When they take more than `room`, only the first ones,
+    /// with at least those that are always there.
+    fn strings(&mut self, n: u64, room: u64) -> Result<Strings> {
+        /// Enough to guess how much all of them take.
+        const MANY: u64 = 4096;
         let mut strings = Strings::default();
-        for _ in 0..n {
+        let mut size = 0;
+        for i in 1..=n {
             let encoding = self.string()?;
             let string = encoding.map(|encoding| (encoding, self.text.as_slice()));
             strings.push(string, &mut self.memory)?;
+            size += (Strings::EACH + string.map_or(0, |(_, text)| text.len())) as u64;
+            let all = if i.is_multiple_of(MANY) {
+                (size / i).saturating_mul(n)
+            } else {
+                size
+            };
+            if all > room && i >= FIRST {
+                break;
+            }
         }
         Ok(strings)
     }
@@ -431,24 +458,66 @@ impl<W: Wire> Items<W> {
             return Err(self.malformed("bad string vector"));
         }
         let n = self.length()?;
-        self.strings(n)
+        self.strings(n, u64::MAX)
     }
 
-    fn vector(&mut self, t: u8) -> Result<Value> {
+    fn vector(&mut self, t: u8, role: Role) -> Result<Value> {
         let len = self.length()?;
         if len <= self.largest {
             return self.elements(t, len);
         }
         let offset = self.w.consumed();
-        let kept = len.min(FIRST);
-        let first = self.elements(t, kept)?;
-        self.skip_elements(t, len - kept)?;
+        let size = match t {
+            REAL => 8,
+            CPLX => 16,
+            RAW => 1,
+            // Without the texts, which are counted when they come.
+            STR => Strings::EACH as u64,
+            _ => 4,
+        };
+        let (first, read) = if self.kept.accept(role, len.saturating_mul(size)) {
+            let kept = self.keep(t, len, offset);
+            // All of it was checked, and what stays in the file is not.
+            self.kept.is_damaged = matches!(kept, Err(Error::Malformed { .. }));
+            kept?
+        } else {
+            let read = len.min(FIRST);
+            (self.elements(t, read)?, read)
+        };
+        self.skip_elements(t, len - read)?;
         self.skipped(Skipped {
+            offset,
             sexptype: t,
             len,
             first,
-            source: Source::File { offset },
+            source: Source::File,
         })
+    }
+
+    /// Keeps a long vector if there is room. Gives its first elements, and how many
+    /// were read.
+    fn keep(&mut self, t: u8, len: u64, offset: u64) -> Result<(Value, u64)> {
+        fn first<T: Copy>(v: &[T]) -> Vec<T> {
+            v.iter().take(FIRST as usize).copied().collect()
+        }
+        let (elements, read) = if t == STR {
+            let strings = self.strings(len, self.kept.room as u64)?;
+            let read = strings.len() as u64;
+            (Value::Character(strings), read)
+        } else {
+            (self.elements(t, len)?, len)
+        };
+        let first = match &elements {
+            Value::Logical(v) => Value::Logical(first(v)),
+            Value::Integer(v) => Value::Integer(first(v)),
+            Value::Real(v) => Value::Real(first(v)),
+            Value::Complex(v) => Value::Complex(first(v)),
+            Value::Raw(v) => Value::Raw(first(v)),
+            Value::Character(v) => Value::Character(v.first(FIRST as usize, &mut self.memory)?),
+            _ => Value::Null,
+        };
+        self.kept.add(offset, elements, read == len);
+        Ok((first, read))
     }
 
     fn skipped(&mut self, vector: Skipped) -> Result<Value> {
@@ -467,7 +536,7 @@ impl<W: Wire> Items<W> {
                 memory.filled(n, |out: &mut [[f64; 2]]| w.reals(out.as_flattened_mut()))?,
             ),
             RAW => Value::Raw(memory.filled(n, |out| w.raw(out))?),
-            STR => Value::Character(self.strings(n)?),
+            STR => Value::Character(self.strings(n, u64::MAX)?),
             _ => return Err(self.unsupported(format!("vectors of type {t}"))),
         })
     }
@@ -490,12 +559,20 @@ impl<W: Wire> Items<W> {
         }
     }
 
-    fn list(&mut self) -> Result<Vec<RObject>> {
+    /// `role` is the one of each element.
+    fn list(&mut self, mut role: Role) -> Result<Vec<RObject>> {
         let n = self.length()?;
         let mut v = Vec::new();
         for k in 0..n {
             self.memory.make_room(&mut v, n)?;
-            v.push(self.at(Step::Element(k), Self::item)?);
+            let element = self.at(Step::Element(k), |items| items.item_as(role))?;
+            // The columns of a data frame are all as long as the first one, which
+            // can be a list. A model looks like one, but starts with a few numbers.
+            let is_column = matches!(element.value, Value::Skipped(_) | Value::List(_));
+            if k == 0 && matches!(role, Role::Shown(_)) && !is_column {
+                role = Role::Inside;
+            }
+            v.push(element);
         }
         Ok(v)
     }
@@ -537,7 +614,7 @@ impl<W: Wire> Items<W> {
             self.part("tag")?;
         }
         if has_attributes {
-            object.attributes = self.attributes()?;
+            object.attributes = self.attributes(Role::Inside)?;
             let known = Known {
                 object: self.rc(object.clone())?,
                 height: self.height + 1,
@@ -549,8 +626,9 @@ impl<W: Wire> Items<W> {
         Ok(object)
     }
 
-    fn item_flags(&mut self, flags: i32) -> Result<RObject> {
+    fn item_flags(&mut self, flags: i32, role: Role) -> Result<RObject> {
         let t = (flags & 0xff) as u8;
+        let has_class = flags & IS_OBJECT != 0;
         let is_s4 = flags >> 12 & S4_MASK != 0;
         let value = match t {
             NILVALUE => return Ok(RObject::null()),
@@ -571,13 +649,23 @@ impl<W: Wire> Items<W> {
                 return Ok(o);
             }
             ENV => return self.environment(),
-            t if is_pairlike(t) => return self.pairlist(flags, Step::Tag),
+            t if is_pairlike(t) => {
+                return self.pairlist(
+                    flags,
+                    Step::Tag,
+                    if t == LIST {
+                        role.of_elements(false)
+                    } else {
+                        Role::Inside
+                    },
+                );
+            }
             CLO => return self.closure(flags),
             PROM => return self.promise(flags),
-            ALTREP => self.altrep()?,
-            LGL | INT | REAL | CPLX | RAW | STR => self.vector(t)?,
-            VEC => Value::List(self.list()?),
-            EXPR => Value::Expression(self.list()?),
+            ALTREP => self.altrep(role)?,
+            LGL | INT | REAL | CPLX | RAW | STR => self.vector(t, role)?,
+            VEC => Value::List(self.list(role.of_elements(has_class))?),
+            EXPR => Value::Expression(self.list(Role::Inside)?),
             S4 => Value::S4,
             EXTPTR => return self.pointer(flags, Value::ExternalPointer),
             WEAKREF => return self.pointer(flags, Value::WeakReference),
@@ -593,7 +681,13 @@ impl<W: Wire> Items<W> {
         };
         // ALTREP always has them, without a flag.
         let attributes = if flags & HAS_ATTR != 0 || t == ALTREP {
-            self.attributes()?
+            // The attributes of an S4 object are its slots.
+            let is_shown = match role {
+                Role::Shown(_) | Role::Label => t != S4,
+                Role::Listed => t == VEC && has_class,
+                Role::File | Role::Inside => false,
+            };
+            self.attributes(if is_shown { Role::Label } else { Role::Inside })?
         } else {
             Vec::new()
         };
@@ -669,7 +763,7 @@ impl<W: Wire> Items<W> {
                 }
             };
             let a = if has_attr {
-                self.attributes()?
+                self.attributes(Role::Inside)?
             } else {
                 Vec::new()
             };
@@ -769,7 +863,8 @@ impl<W: Wire> Items<W> {
         Ok(RObject::new(Value::Environment(idx)))
     }
 
-    fn attributes(&mut self) -> Result<Attributes> {
+    /// `role` is the one of each of them.
+    fn attributes(&mut self, role: Role) -> Result<Attributes> {
         let flags = self.w.int()?;
         let t = (flags & 0xff) as u8;
         if t == NILVALUE {
@@ -779,7 +874,7 @@ impl<W: Wire> Items<W> {
             return Err(self.malformed(format!("attributes are of type {t}, expected a pairlist")));
         }
         let Value::Pairlist { mut items, .. } = self
-            .nested(|items| items.pairlist(flags, Step::Attribute))?
+            .nested(|items| items.pairlist(flags, Step::Attribute, role))?
             .value
         else {
             return Ok(Vec::new());
@@ -808,7 +903,7 @@ impl<W: Wire> Items<W> {
     fn start(&mut self, flags: i32) -> Result<(Attributes, Option<Box<RObject>>)> {
         let attributes = match flags & HAS_ATTR {
             0 => Vec::new(),
-            _ => self.attributes()?,
+            _ => self.attributes(Role::Inside)?,
         };
         let environment = match flags & HAS_TAG {
             0 => None,
@@ -847,14 +942,20 @@ impl<W: Wire> Items<W> {
     }
 
     /// Pairlist-like nodes, walked along CDR iteratively so long lists don't recurse.
-    fn pairlist(&mut self, mut flags: i32, step: fn(Rc<Name>) -> Step) -> Result<RObject> {
+    /// `role` is the one of each value.
+    fn pairlist(
+        &mut self,
+        mut flags: i32,
+        step: fn(Rc<Name>) -> Step,
+        role: Role,
+    ) -> Result<RObject> {
         let sexptype = (flags & 0xff) as u8;
         let is_s4 = flags >> 12 & S4_MASK != 0;
         let mut items: Vec<Cell> = Vec::new();
         let mut attributes = Vec::new();
         loop {
             if flags & HAS_ATTR != 0 {
-                let a = self.attributes()?;
+                let a = self.attributes(Role::Inside)?;
                 // R shows those of the first node only.
                 if items.is_empty() {
                     attributes = a;
@@ -868,7 +969,7 @@ impl<W: Wire> Items<W> {
                 Some(name) => step(Rc::clone(name)),
                 None => Step::Element(items.len() as u64),
             };
-            let value = self.at(place, Self::item)?;
+            let value = self.at(place, |items| items.item_as(role))?;
             let cell = Cell {
                 locked: flags >> 12 & LOCKED_MASK != 0,
                 active: flags >> 12 & ACTIVE_MASK != 0,
@@ -910,7 +1011,7 @@ impl<W: Wire> Items<W> {
 
     /// A vector that R stores in its own way. Packages can add theirs, and what R
     /// then shows depends on the packages that are installed.
-    fn altrep(&mut self) -> Result<Value> {
+    fn altrep(&mut self, role: Role) -> Result<Value> {
         let Value::Pairlist { items, .. } = self.part("altinfo")?.value else {
             return Err(self.malformed("ALTREP info is not a pairlist"));
         };
@@ -929,7 +1030,7 @@ impl<W: Wire> Items<W> {
                 "base",
                 "wrap_logical" | "wrap_integer" | "wrap_real" | "wrap_complex" | "wrap_string"
                 | "wrap_raw" | "wrap_list",
-            ) => self.wrapper(),
+            ) => self.wrapper(role),
             _ => {
                 let (class, package) = (shorten(class), shorten(package));
                 Err(self.unsupported(format!("vectors of class {class} of package {package}")))
@@ -963,6 +1064,7 @@ impl<W: Wire> Items<W> {
             return Err(self.malformed("a sequence of integers that are too large"));
         }
         let mut sequence = Skipped {
+            offset: self.w.consumed(),
             sexptype,
             len,
             first: Value::Null,
@@ -995,6 +1097,7 @@ impl<W: Wire> Items<W> {
         if let Value::Skipped(numbers) = numbers {
             let first = texts(&numbers.first, scipen, &mut self.memory)?;
             return self.skipped(Skipped {
+                offset: self.w.consumed(),
                 sexptype: STR,
                 len: numbers.len,
                 first,
@@ -1005,10 +1108,10 @@ impl<W: Wire> Items<W> {
     }
 
     /// A plain vector, with what R knows about it: whether it is sorted, has NAs.
-    fn wrapper(&mut self) -> Result<Value> {
+    fn wrapper(&mut self, role: Role) -> Result<Value> {
         self.pair()?;
         // R shows the attributes of the wrapper, not those of this vector.
-        let vector = self.item()?.value;
+        let vector = self.item_as(role)?.value;
         self.item()?;
         match vector {
             Value::Logical(_)
@@ -1087,7 +1190,12 @@ mod tests {
     }
 
     fn read(numbers: &[u32]) -> Result<RObject> {
-        parse(&mut file(numbers).as_slice(), u64::MAX).map(|document| document.root)
+        parse(
+            &mut file(numbers).as_slice(),
+            u64::MAX,
+            &mut Kept::default(),
+        )
+        .map(|document| document.root)
     }
 
     const NIL: u32 = NILVALUE as u32;
@@ -1225,7 +1333,8 @@ mod tests {
                 .take(14)
                 .read_to_end(&mut Vec::new())
                 .unwrap();
-            let mut items = Items::new(Binary::xdr(ByteReader::new(&mut input)), u64::MAX);
+            let mut kept = Kept::default();
+            let mut items = items(&mut input, &mut kept);
             items.memory = Memory::new(LIMIT);
             let error = items.item().unwrap_err();
             drop(items);
@@ -1243,7 +1352,8 @@ mod tests {
         let object = [13 + 512, 1, 7, 2 + 1024, 511, 13, 1, 5, NIL].repeat(COUNT);
         let file = file(&[&[19, 1 + COUNT as u32][..], &SYMBOL, &object].concat());
         let mut input = &file[14..];
-        let mut items = Items::new(Binary::xdr(ByteReader::new(&mut input)), u64::MAX);
+        let mut kept = Kept::default();
+        let mut items = items(&mut input, &mut kept);
         let allocated = [
             size_of::<i32>(),
             size_of::<(Rc<Name>, Rc<RObject>)>(),
@@ -1266,9 +1376,14 @@ mod tests {
         }
         let file = file(&list);
         let mut input = &file[14..];
-        let mut items = Items::new(Binary::xdr(ByteReader::new(&mut input)), u64::MAX);
+        let mut kept = Kept::default();
+        let mut items = items(&mut input, &mut kept);
         items.memory = Memory::new(10_000 * u64::from(COUNT));
         assert!(matches!(items.item(), Err(Error::TooLarge)));
+    }
+
+    fn items<'a>(input: &'a mut dyn Read, kept: &'a mut Kept) -> Items<'a, Binary<'a>> {
+        Items::new(Binary::xdr(ByteReader::new(input)), u64::MAX, kept)
     }
 
     struct Endless(io::Cursor<Vec<u8>>);
@@ -1331,11 +1446,30 @@ mod tests {
             let rest = rest.concat();
             let mut bytes = bytes[..bytes.len() - 1].to_vec();
             bytes.extend(rest.iter().chain(&[NIL]).flat_map(|x| x.to_be_bytes()));
-            parse(&mut bytes.as_slice(), u64::MAX)
+            parse(&mut bytes.as_slice(), u64::MAX, &mut Kept::default())
         };
         assert!(read(&[13, 1, 0]).is_ok());
         for options in [&[13, 0][..], &[10, 1, 0], &[14, 1, 0, 0], &[NIL]] {
             assert!(read(options).is_err());
+        }
+    }
+
+    /// Whether its vectors are read, kept or left out.
+    #[test]
+    fn a_cut_file_says_where_it_ends() {
+        let text = 0x6161_6161;
+        let strings = [16, 2, 9, 4, text, 9, 8, text, text];
+        let numbers = [14, 2, 1, 2, 3, 4];
+        let content = file(&[&[19 + 256, 3][..], &numbers, &strings, &[13, 2, 1, 2]].concat());
+        for end in 14..content.len() {
+            for (largest, room) in [(u64::MAX, 0), (0, usize::MAX), (0, 0)] {
+                let cut = content.get(..end).unwrap();
+                let error = crate::read(|| Ok(cut), largest, room).unwrap_err();
+                assert_eq!(
+                    error.to_string(),
+                    format!("the file is incomplete: it ends after {end} bytes")
+                );
+            }
         }
     }
 
@@ -1398,9 +1532,8 @@ mod tests {
             numbers.extend(state);
             let file = file(&numbers);
             let mut input = file.get(14..).unwrap();
-            let r = ByteReader::new(&mut input);
-            let mut items = Items::new(Binary::xdr(r), u64::MAX);
-            items.compact_sequence(INT)
+            let mut kept = Kept::default();
+            items(&mut input, &mut kept).compact_sequence(INT)
         };
         let Value::Integer(numbers) = sequence(2_147_483_645.0).unwrap() else {
             panic!("not integers");
