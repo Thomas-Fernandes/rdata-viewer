@@ -134,7 +134,7 @@ test('a file that changes', async () => {
   await viewer.page().keyboard.press('ControlOrMeta+ArrowDown');
   await expect.poll(() => status(viewer)).toContain('n[60000] 60000');
   await writeFile(join(files, 'long.rds'), longTable(70_000));
-  await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('70,000 rows');
+  await expect.poll(() => status(viewer)).toContain('70,000 rows');
   await expect.poll(() => status(viewer)).toContain('n[60000] 60000');
   // The keys still work.
   await viewer.page().keyboard.press('ArrowDown');
@@ -143,7 +143,7 @@ test('a file that changes', async () => {
   // Many programs write another file, and give it this name.
   await writeFile(join(dir, 'new.rds'), longTable(80_000));
   await rename(join(dir, 'new.rds'), join(files, 'long.rds'));
-  await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('80,000 rows');
+  await expect.poll(() => status(viewer)).toContain('80,000 rows');
   await expect.poll(() => status(viewer)).toContain('n[60001] 60001');
 });
 
@@ -161,16 +161,16 @@ test.each([
   const viewer = await open(target === '.' ? 'real.rds' : item);
   for (const rows of [200, 300]) {
     await writeFile(join(outside, 'real.rds'), longTable(rows));
-    await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain(`${rows} rows`);
+    await expect.poll(() => status(viewer)).toContain(`${rows} rows`);
   }
   // The same link, to another file.
   if (target !== '.') {
     await writeFile(join(outside, 'other.rds'), longTable(400));
     await symlink(join(outside, 'other.rds'), join(dir, 'new link'), 'file');
     await rename(join(dir, 'new link'), join(files, link));
-    await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('400 rows');
+    await expect.poll(() => status(viewer)).toContain('400 rows');
     await writeFile(join(outside, 'other.rds'), longTable(500));
-    await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('500 rows');
+    await expect.poll(() => status(viewer)).toContain('500 rows');
   }
   await unlink(join(files, link));
 });
@@ -183,7 +183,7 @@ test.skipIf(process.platform === 'linux')('a name in another case', async () => 
   const viewer = await waitForViewer(vscode.page);
   expect(await status(viewer)).toContain('100 rows');
   await writeFile(join(files, 'long.rds'), longTable(200));
-  await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('200 rows');
+  await expect.poll(() => status(viewer)).toContain('200 rows');
 });
 
 test('a name with its accents apart', async () => {
@@ -192,7 +192,7 @@ test('a name with its accents apart', async () => {
   // macOS puts them together.
   const viewer = await open(/^(é|e\u0301)crit\.rds$/);
   await writeFile(path, longTable(200));
-  await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('200 rows');
+  await expect.poll(() => status(viewer)).toContain('200 rows');
 });
 
 test('the keys stay where they were', async () => {
@@ -212,7 +212,7 @@ test('the keys stay where they were', async () => {
   await viewer.locator('.status').waitFor();
   await page.keyboard.type('a <- 1');
   await writeFile(join(files, 'long.rds'), longTable(90_000));
-  await expect.poll(() => status(viewer), { timeout: 10_000 }).toContain('90,000 rows');
+  await expect.poll(() => status(viewer)).toContain('90,000 rows');
   await page.keyboard.type(' + 2');
   await page.keyboard.press('ControlOrMeta+s');
   await expect.poll(() => readFile(join(files, 'script.R'), 'utf8')).toBe('a <- 1 + 2');
