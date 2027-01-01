@@ -65,10 +65,6 @@ export function typeOf({ class: [first = ''], typeOf }: Column): string {
   return TYPES[first] ?? (first || typeOf);
 }
 
-export function isText(column: Column): boolean {
-  return column.typeOf === 'character' || column.class.includes('factor');
-}
-
 /** The place of a cell, as R writes it. The screen shows one slice of an array. */
 export function placeOf(
   name: string,

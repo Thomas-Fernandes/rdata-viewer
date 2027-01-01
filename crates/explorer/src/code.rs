@@ -46,7 +46,7 @@ pub fn is_code(object: &RObject) -> bool {
 
 /// Bytes of code shown at most: some calls hold all their data.
 pub const LONGEST: usize = 1 << 20;
-/// Enough for a line of preview, or a cell.
+/// Enough for a line of preview.
 pub const SHORT: usize = 2000;
 
 /// `longest` only limits code that has no source.
