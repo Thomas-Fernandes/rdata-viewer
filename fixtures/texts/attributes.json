@@ -1,0 +1,6 @@
+[["",{"class":["numeric"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5","2.5"]]},"children":[
+["unit",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["kg"]]}}],
+["nested",{"class":["list"],"type":"list","length":2,"children":[
+["a",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}],
+["b",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["x"]]},"children":[
+["deeper",{"class":["logical"],"type":"logical","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["TRUE"]]}}]]}]]}]]}]]

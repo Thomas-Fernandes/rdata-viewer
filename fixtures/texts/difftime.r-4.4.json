@@ -1,0 +1,11 @@
+[["",{"class":["list"],"type":"list","length":5,"children":[
+["secs",{"class":["difftime"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5 secs","NA secs"]]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["secs"]]}}]]}],
+["mins",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["90 mins"]]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["mins"]]}}]]}],
+["hours",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["-1 hours"]]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["hours"]]}}]]}],
+["days",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2 days"]]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["days"]]}}]]}],
+["weeks",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["3 weeks"]]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["weeks"]]}}]]}]]}]]

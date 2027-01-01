@@ -1,0 +1,22 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["numeric_version"],
+   "dim": null,
+   "length": 3,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["numeric_version"]}}
+    ],
+    "length": 3,
+    "values": [
+     {"type": "integer", "length": 3, "values": [1,2,3]},
+     {"type": "integer", "length": 2, "values": [10,0]},
+     {"type": "integer", "length": 3, "values": [4,6,2]}
+    ]
+   }
+  }
+ ]
+}

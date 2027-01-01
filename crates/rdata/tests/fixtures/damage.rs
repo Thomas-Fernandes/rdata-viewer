@@ -2,14 +2,9 @@
 
 use std::io::Read;
 
-use crate::skipped::skipped;
-
-/// Damaged copies tried for each file.
-const COPIES: u64 = 200;
-
 /// The damaged copies of a file. The damage is done under the compression,
 /// which would hide it from the parser.
-pub fn copies(file: &[u8]) -> impl Iterator<Item = Vec<u8>> {
+pub fn copies(file: &[u8], count: u64) -> impl Iterator<Item = Vec<u8>> {
     let mut content = Vec::new();
     if file.starts_with(&[0x1f, 0x8b]) {
         let mut decoder = flate2::read::GzDecoder::new(file);
@@ -17,24 +12,7 @@ pub fn copies(file: &[u8]) -> impl Iterator<Item = Vec<u8>> {
     } else {
         content.extend(file);
     }
-    (1..=COPIES).map(move |seed| damaged(content.clone(), seed))
-}
-
-/// Reads a file as a whole, then without its vectors, then parts of three of
-/// them.
-pub fn read(file: &[u8]) {
-    drop(rdata::read(file, u64::MAX));
-    let Ok(document) = rdata::read(file, 0) else {
-        return;
-    };
-    let vectors = skipped(&document);
-    let last = vectors.len().saturating_sub(1);
-    for vector in [0, last / 2, last].iter().filter_map(|&i| vectors.get(i)) {
-        let n = vector.len;
-        for range in [0..100, n.saturating_sub(100)..n, n..0] {
-            drop(document.read_vector(file, vector, range));
-        }
-    }
+    (1..=count).map(move |seed| damaged(content.clone(), seed))
 }
 
 fn damaged(mut content: Vec<u8>, seed: u64) -> Vec<u8> {

@@ -1,0 +1,120 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 5,
+   "value": {
+    "type": "list",
+    "length": 5,
+    "values": [
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 4, "values": [2,2,2,2]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 4, "values": ["","side","third",""]}
+          }
+         ],
+         "length": 4,
+         "values": [
+          {"type": "NULL"},
+          {"type": "character", "length": 2, "values": ["l","r"]},
+          {"type": "character", "length": 2, "values": ["u",null]},
+          {"type": "NULL"}
+         ]
+        }
+       }
+      ],
+      "length": 16,
+      "values": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 3, "values": [0,2,2]}}
+      ],
+      "length": 0,
+      "values": []
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["table"]}},
+       {"name": "dim", "value": {"type": "integer", "length": 3, "values": [2,2,2]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 3, "values": ["","",""]}}
+         ],
+         "length": 3,
+         "values": [
+          {"type": "character", "length": 2, "values": ["a","b"]},
+          {"type": "character", "length": 2, "values": ["a","b"]},
+          {"type": "character", "length": 2, "values": ["u","v"]}
+         ]
+        }
+       }
+      ],
+      "length": 8,
+      "values": [1,0,0,0,0,0,0,1]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 3, "values": [1,1,2]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 3, "values": ["a","b",null]}}
+         ],
+         "length": 3,
+         "values": [
+          {"type": "NULL"},
+          {"type": "NULL"},
+          {"type": "character", "length": 2, "values": ["u","v"]}
+         ]
+        }
+       }
+      ],
+      "length": 2,
+      "values": [1,2]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 1, "values": [3]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "length": 1,
+         "values": [
+          {"type": "character", "length": 3, "values": ["a","b","c"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": [
+       {"type": "integer", "length": 2, "values": [1,2]},
+       {"type": "integer", "length": 2, "values": [3,4]},
+       {"type": "integer", "length": 2, "values": [5,6]}
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

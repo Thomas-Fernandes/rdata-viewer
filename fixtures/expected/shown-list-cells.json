@@ -1,0 +1,586 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [47,2],
+   "length": 2,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {"name": "names", "value": {"type": "character", "length": 2, "values": ["id","cell"]}},
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-47]}}
+    ],
+    "length": 2,
+    "values": [
+     {
+      "type": "integer",
+      "length": 47,
+      "values": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47]
+     },
+     {
+      "type": "list",
+      "length": 47,
+      "values": [
+       {"type": "double", "length": 2, "values": ["1","2.5"]},
+       {"type": "character", "length": 3, "values": ["a",null,"long text"]},
+       {
+        "type": "list",
+        "length": 3,
+        "values": [
+         {"type": "double", "length": 1, "values": ["1"]},
+         {"type": "character", "length": 1, "values": ["a"]},
+         {"type": "logical", "length": 1, "values": [true]}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {"type": "integer", "length": 1, "values": [1]},
+         {
+          "type": "list",
+          "length": 2,
+          "values": [
+           {"type": "double", "length": 1, "values": ["2.5"]},
+           {"type": "NULL"}
+          ]
+         }
+        ]
+       },
+       {"type": "list", "length": 0, "values": []},
+       {"type": "character", "length": 0, "values": []},
+       {
+        "type": "integer",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+         {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+        ],
+        "length": 1,
+        "values": [1]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         },
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["v"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         }
+        ]
+       },
+       {
+        "type": "double",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["Date"]}}
+        ],
+        "length": 1,
+        "values": ["19723"]
+       },
+       {
+        "type": "list",
+        "length": 1,
+        "values": [
+         {
+          "type": "double",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["Date"]}}
+          ],
+          "length": 1,
+          "values": ["19723"]
+         }
+        ]
+       },
+       {
+        "type": "double",
+        "attributes": [
+         {
+          "name": "class",
+          "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+         },
+         {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["UTC"]}}
+        ],
+        "length": 1,
+        "values": ["0"]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "f"},
+         {"type": "symbol", "name": "x"}
+        ]
+       },
+       {
+        "type": "language",
+        "attributes": [
+         {"name": ".Environment", "value": {"type": "environment", "special": "global"}},
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["formula"]}}
+        ],
+        "values": [
+         {"type": "symbol", "name": "~"},
+         {"type": "symbol", "name": "y"},
+         {"type": "symbol", "name": "x"}
+        ]
+       },
+       {"type": "symbol", "name": "name"},
+       {
+        "type": "closure",
+        "formals": {
+         "type": "pairlist",
+         "tags": ["x","y"],
+         "values": [
+          {"type": "symbol", "name": ""},
+          {"type": "double", "length": 1, "values": ["2"]}
+         ]
+        },
+        "body": {
+         "type": "language",
+         "values": [
+          {"type": "symbol", "name": "{"},
+          {
+           "type": "language",
+           "values": [
+            {"type": "symbol", "name": "+"},
+            {"type": "symbol", "name": "x"},
+            {"type": "symbol", "name": "y"}
+           ]
+          }
+         ]
+        },
+        "environment": {"type": "environment", "special": "global"}
+       },
+       {"type": "builtin", "name": "sum"},
+       {"type": "environment", "special": "global"},
+       {
+        "type": "list",
+        "length": 3,
+        "values": [
+         {"type": "complex", "length": 2, "values": [["0","1"],["NA","0"]]},
+         {"type": "raw", "length": 1, "values": "00"},
+         {"type": "double", "length": 1, "values": ["0.33333333333333331"]}
+        ]
+       },
+       {"type": "complex", "length": 2, "values": [["1","10"],["1.5","2"]]},
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         },
+         {"type": "NULL"}
+        ]
+       },
+       {
+        "type": "S4",
+        "s4": true,
+        "attributes": [
+         {"name": "age", "value": {"type": "double", "length": 1, "values": ["31"]}},
+         {
+          "name": "class",
+          "value": {
+           "type": "character",
+           "attributes": [
+            {"name": "package", "value": {"type": "character", "length": 1, "values": [".GlobalEnv"]}}
+           ],
+           "length": 1,
+           "values": ["Person"]
+          }
+         },
+         {"name": "name", "value": {"type": "character", "length": 1, "values": ["Ana"]}},
+         {"name": "note", "value": {"type": "NULL"}}
+        ]
+       },
+       {
+        "type": "S4",
+        "s4": true,
+        "attributes": [
+         {
+          "name": "class",
+          "value": {
+           "type": "character",
+           "attributes": [
+            {"name": "package", "value": {"type": "character", "length": 1, "values": [".GlobalEnv"]}}
+           ],
+           "length": 1,
+           "values": ["Single"]
+          }
+         },
+         {"name": "name", "value": {"type": "character", "length": 1, "values": ["Bo"]}}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {"type": "integer", "length": 1, "values": [100000]},
+         {"type": "integer", "length": 1, "values": [1]}
+        ]
+       },
+       {
+        "type": "list",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+         {"name": "names", "value": {"type": "character", "length": 1, "values": ["n"]}},
+         {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+        ],
+        "length": 1,
+        "values": [
+         {"type": "integer", "length": 2, "values": [100000,7]}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {"type": "logical", "length": 1, "values": [true]},
+         {"type": "integer", "length": 1, "values": [100000]}
+        ]
+       },
+       {
+        "type": "double",
+        "attributes": [
+         {
+          "name": "class",
+          "value": {"type": "character", "length": 3, "values": ["haven_labelled","vctrs_vctr","double"]}
+         },
+         {
+          "name": "labels",
+          "value": {
+           "type": "double",
+           "attributes": [
+            {"name": "names", "value": {"type": "character", "length": 1, "values": ["Yes"]}}
+           ],
+           "length": 1,
+           "values": ["1"]
+          }
+         }
+        ],
+        "length": 2,
+        "values": ["1","200"]
+       },
+       {
+        "type": "integer",
+        "attributes": [
+         {
+          "name": "class",
+          "value": {"type": "character", "length": 3, "values": ["haven_labelled","vctrs_vctr","integer"]}
+         },
+         {
+          "name": "labels",
+          "value": {
+           "type": "integer",
+           "attributes": [
+            {"name": "names", "value": {"type": "character", "length": 1, "values": ["Yes"]}}
+           ],
+           "length": 1,
+           "values": [1]
+          }
+         }
+        ],
+        "length": 2,
+        "values": [1,200]
+       },
+       {
+        "type": "list",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["numeric_version"]}}
+        ],
+        "length": 1,
+        "values": [
+         {"type": "integer", "length": 12, "values": [1,2,3,4,5,6,7,8,9,10,11,12]}
+        ]
+       },
+       {"type": "externalptr"},
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {"type": "externalptr"},
+         {"type": "double", "length": 1, "values": ["1"]}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "expression",
+          "length": 1,
+          "values": [
+           {"type": "symbol", "name": "a"}
+          ]
+         },
+         {"type": "double", "length": 1, "values": ["2"]}
+        ]
+       },
+       {
+        "type": "expression",
+        "length": 1,
+        "values": [
+         {"type": "symbol", "name": "a"}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "expression",
+          "length": 2,
+          "values": [
+           {"type": "symbol", "name": "a"},
+           {
+            "type": "language",
+            "values": [
+             {"type": "symbol", "name": "+"},
+             {"type": "symbol", "name": "b"},
+             {"type": "double", "length": 1, "values": ["1"]}
+            ]
+           }
+          ]
+         },
+         {"type": "logical", "length": 1, "values": [true]}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {"type": "logical", "length": 1, "values": [true]},
+         {
+          "type": "expression",
+          "length": 1,
+          "values": [
+           {"type": "double", "length": 1, "values": ["1"]}
+          ]
+         }
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {"type": "double", "length": 1, "values": ["1.5"]},
+         {"type": "expression", "length": 0, "values": []}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "expression",
+          "length": 2,
+          "values": [
+           {"type": "integer", "length": 2, "values": [1,2]},
+           {
+            "type": "list",
+            "length": 1,
+            "values": [
+             {"type": "character", "length": 1, "values": ["b"]}
+            ]
+           }
+          ]
+         },
+         {"type": "double", "length": 1, "values": ["0.33333333333333331"]}
+        ]
+       },
+       {
+        "type": "pairlist",
+        "tags": ["a","b"],
+        "values": [
+         {"type": "double", "length": 1, "values": ["1"]},
+         {"type": "character", "length": 1, "values": ["x"]}
+        ]
+       },
+       {
+        "type": "pairlist",
+        "tags": ["a"],
+        "values": [
+         {"type": "NULL"}
+        ]
+       },
+       {
+        "type": "pairlist",
+        "values": [
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         },
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["v"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         }
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "pairlist",
+          "values": [
+           {
+            "type": "integer",
+            "attributes": [
+             {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+             {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+            ],
+            "length": 1,
+            "values": [1]
+           }
+          ]
+         },
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["v"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         }
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "expression",
+          "length": 1,
+          "values": [
+           {
+            "type": "integer",
+            "attributes": [
+             {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+             {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+            ],
+            "length": 1,
+            "values": [1]
+           }
+          ]
+         },
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["v"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         }
+        ]
+       },
+       {
+        "type": "pairlist",
+        "tags": ["a","b"],
+        "values": [
+         {"type": "symbol", "name": ""},
+         {
+          "type": "language",
+          "values": [
+           {"type": "symbol", "name": "f"},
+           {"type": "symbol", "name": "x"}
+          ]
+         }
+        ]
+       },
+       {
+        "type": "expression",
+        "length": 1,
+        "values": [
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+          ],
+          "length": 2,
+          "values": [1,null]
+         }
+        ]
+       },
+       {
+        "type": "expression",
+        "length": 2,
+        "values": [
+         {
+          "type": "integer",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["factor"]}},
+           {"name": "levels", "value": {"type": "character", "length": 1, "values": ["u"]}}
+          ],
+          "length": 1,
+          "values": [1]
+         },
+         {"type": "double", "length": 1, "values": ["1"]}
+        ]
+       },
+       {
+        "type": "language",
+        "values": [
+         {"type": "symbol", "name": "f"},
+         {"type": "character", "length": 1, "values": ["a\\b\u000a"]}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 3,
+        "values": [
+         {"type": "double", "length": 1, "values": ["1.5"]},
+         {"type": "double", "length": 1, "values": ["2"]},
+         {"type": "symbol", "name": "a"}
+        ]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "double",
+          "length": 12,
+          "values": ["0.5","1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6"]
+         },
+         {"type": "symbol", "name": "a"}
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,191 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 12,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 12,
+       "values": ["Europe/Paris","Europe/Dublin","Europe/Moscow","America/New_York","America/St_Johns","America/Santiago","Africa/Casablanca","Asia/Anadyr","Asia/Tehran","Australia/Lord_Howe","Australia/Sydney","Antarctica/Troll"]
+      }
+     }
+    ],
+    "length": 12,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Europe/Paris"]}}
+      ],
+      "length": 28,
+      "values": ["-1348448401","-1348448400","-1333328401","-1333328400","-781052401","-781052400","-766623601","-766623600","386125199","386125200","401849999","401850000","575427599","575427600","591152399","591152400","922582799","922582800","941331599","941331600","1711846799","1711846800","1729990799","1729990800","1743296399","1743296400","1761440399","1761440400"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Europe/Dublin"]}}
+      ],
+      "length": 24,
+      "values": ["-1348437601","-1348437600","-1333317601","-1333317600","386125199","386125200","404269199","404269200","575427599","575427600","593571599","593571600","922582799","922582800","941331599","941331600","1711846799","1711846800","1729990799","1729990800","1743296399","1743296400","1761440399","1761440400"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Europe/Moscow"]}}
+      ],
+      "length": 12,
+      "values": ["386456399","386456400","402263999","402264000","575420399","575420400","591145199","591145200","922575599","922575600","941324399","941324400"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["America/New_York"]}
+       }
+      ],
+      "length": 28,
+      "values": ["-1347210001","-1347210000","-1333908001","-1333908000","-769395601","-769395600","-765396001","-765396000","388565999","388566000","404891999","404892000","576053999","576054000","594194399","594194400","923209199","923209200","941349599","941349600","1710053999","1710054000","1730613599","1730613600","1741503599","1741503600","1762063199","1762063200"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["America/St_Johns"]}
+       }
+      ],
+      "length": 28,
+      "values": ["-1346534949","-1346534948","-1330813749","-1330813748","-769395601","-769395600","-765401401","-765401400","388560599","388560600","404886599","404886600","576041459","576041460","594178259","594178260","923196659","923196660","941337059","941337060","1710048599","1710048600","1730608199","1730608200","1741498199","1741498200","1762057799","1762057800"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["America/Santiago"]}
+       }
+      ],
+      "length": 22,
+      "values": ["-1335986236","-1335986235","384922799","384922800","403070399","403070400","574225199","574225200","592372799","592372800","923194799","923194800","939527999","939528000","1712458799","1712458800","1725767999","1725768000","1743908399","1743908400","1757217599","1757217600"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["Africa/Casablanca"]}
+       }
+      ],
+      "length": 10,
+      "values": ["-761187601","-761187600","1710035999","1710036000","1713059999","1713060000","1740275999","1740276000","1743904799","1743904800"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Asia/Anadyr"]}}
+      ],
+      "length": 10,
+      "values": ["402231599","402231600","575387999","575388000","591112799","591112800","922543199","922543200","941291999","941292000"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Asia/Tehran"]}}
+      ],
+      "length": 4,
+      "values": ["922048199","922048200","937942199","937942200"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["Australia/Lord_Howe"]}
+       }
+      ],
+      "length": 20,
+      "values": ["384272999","384273000","404839799","404839800","574786799","574786800","594142199","594142200","922546799","922546800","941297399","941297400","1712415599","1712415600","1728142199","1728142200","1743865199","1743865200","1759591799","1759591800"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["Australia/Sydney"]}
+       }
+      ],
+      "length": 20,
+      "values": ["386697599","386697600","404841599","404841600","574790399","574790400","594143999","594144000","922550399","922550400","941299199","941299200","1712419199","1712419200","1728143999","1728144000","1743868799","1743868800","1759593599","1759593600"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["Antarctica/Troll"]}
+       }
+      ],
+      "length": 8,
+      "values": ["1711846799","1711846800","1729990799","1729990800","1743296399","1743296400","1761440399","1761440400"]
+     }
+    ]
+   }
+  }
+ ]
+}

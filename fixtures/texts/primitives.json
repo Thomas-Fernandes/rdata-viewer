@@ -1,0 +1,4 @@
+[["",{"class":["list"],"type":"list","length":3,"children":[
+["[[1]]",{"class":["function"],"type":"builtin","length":1,"code":".Primitive(\"sum\")"}],
+["[[2]]",{"class":["function"],"type":"special","length":1,"code":".Primitive(\"if\")"}],
+["[[3]]",{"class":["function"],"type":"special","length":1,"code":".Primitive(\"[[\")"}]]}]]

@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::ops::Range;
 use std::rc::Rc;
 
 use crate::error::{Error, Path, Result, Step, shorten};
@@ -30,6 +29,8 @@ const MAX_DEPTH: u32 = 1500;
 const LONGEST_NAME: usize = 10_000;
 /// For the name of an encoding, R has the same limit. No builtin comes close.
 const LONGEST_PLAIN_NAME: i32 = 63;
+/// Elements kept of a vector that is left out.
+const FIRST: u64 = 10;
 /// The longest vector that R itself can hold.
 const MAX_LENGTH: f64 = 4_503_599_627_370_496.0;
 /// Compiled code can end many pairlists with the same cells, and each of them
@@ -216,11 +217,13 @@ impl<W: Wire> Items<W> {
         Ok(repeated)
     }
 
-    /// The elements of `range` in a vector that starts at the current position.
-    pub fn window(mut self, t: u8, native: Native, range: Range<u64>) -> Result<Value> {
+    pub fn set_native(&mut self, native: Native) {
         self.native = native;
-        self.skip_elements(t, range.start)?;
-        self.elements(t, range.end - range.start)
+    }
+
+    /// Goes forwards to a position in the decompressed file.
+    pub fn go_to(&mut self, offset: u64) -> Result<()> {
+        self.w.skip_bytes(offset.saturating_sub(self.w.consumed()))
     }
 
     fn malformed(&self, msg: impl Into<String>) -> Error {
@@ -436,10 +439,13 @@ impl<W: Wire> Items<W> {
             return self.elements(t, len);
         }
         let offset = self.w.consumed();
-        self.skip_elements(t, len)?;
+        let kept = len.min(FIRST);
+        let first = self.elements(t, kept)?;
+        self.skip_elements(t, len - kept)?;
         self.skipped(Skipped {
             sexptype: t,
             len,
+            first,
             source: Source::File { offset },
         })
     }
@@ -450,7 +456,7 @@ impl<W: Wire> Items<W> {
     }
 
     /// The next `n` elements of an atomic vector.
-    fn elements(&mut self, t: u8, n: u64) -> Result<Value> {
+    pub fn elements(&mut self, t: u8, n: u64) -> Result<Value> {
         let (w, memory) = (&mut self.w, &mut self.memory);
         Ok(match t {
             LGL => Value::Logical(memory.filled(n, |out| w.ints(out))?),
@@ -465,7 +471,7 @@ impl<W: Wire> Items<W> {
         })
     }
 
-    fn skip_elements(&mut self, t: u8, n: u64) -> Result<()> {
+    pub fn skip_elements(&mut self, t: u8, n: u64) -> Result<()> {
         match t {
             LGL | INT => self.w.skip_ints(n),
             REAL => self.w.skip_reals(n),
@@ -955,12 +961,14 @@ impl<W: Wire> Items<W> {
         if sexptype == INT && !(integers.contains(&start) && integers.contains(&last)) {
             return Err(self.malformed("a sequence of integers that are too large"));
         }
-        let sequence = Skipped {
+        let mut sequence = Skipped {
             sexptype,
             len,
+            first: Value::Null,
             source: Source::Sequence { start, step },
         };
         if len > self.largest {
+            sequence.first = sequence.sequence(start, step, 0..len.min(FIRST), &mut self.memory)?;
             return self.skipped(sequence);
         }
         sequence.sequence(start, step, 0..len, &mut self.memory)
@@ -984,9 +992,11 @@ impl<W: Wire> Items<W> {
         };
         let scipen = scipen.ok_or_else(|| self.malformed("strings without their options"))?;
         if let Value::Skipped(numbers) = numbers {
+            let first = texts(&numbers.first, scipen, &mut self.memory)?;
             return self.skipped(Skipped {
                 sexptype: STR,
                 len: numbers.len,
+                first,
                 source: Source::Numbers { numbers, scipen },
             });
         }

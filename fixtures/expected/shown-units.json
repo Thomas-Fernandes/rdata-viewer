@@ -1,0 +1,354 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [3,11],
+   "length": 11,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 11,
+       "values": ["id","length","speed","energy","none","rate","one","kidney","car","digits","cell"]
+      }
+     },
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-3]}}
+    ],
+    "length": 11,
+    "values": [
+     {"type": "integer", "length": 3, "values": [1,2,3]},
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 1, "values": ["km"]},
+          {"type": "character", "length": 0, "values": []}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1.5","NA","20"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 1, "values": ["km"]},
+          {"type": "character", "length": 1, "values": ["h"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1","2","3"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 3, "values": ["kg","m","m"]},
+          {"type": "character", "length": 2, "values": ["s","s"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["10000000000","1.0000000000000001e-05","NaN"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 0, "values": []},
+          {"type": "character", "length": 0, "values": []}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1","2","3"]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 0, "values": []},
+          {"type": "character", "length": 3, "values": ["s","m","s"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": [1,2,3]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 4, "values": ["1","m","s","m"]},
+          {"type": "character", "length": 1, "values": ["1"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": [1,2,3]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 1, "values": ["mL"]},
+          {"type": "character", "length": 4, "values": ["min","1.73","m","m"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1","2","3"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 1, "values": ["L"]},
+          {"type": "character", "length": 2, "values": ["100","km"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": ["1","2","3"]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+       {
+        "name": "units",
+        "value": {
+         "type": "list",
+         "attributes": [
+          {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+          {
+           "name": "names",
+           "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+          }
+         ],
+         "length": 2,
+         "values": [
+          {"type": "character", "length": 5, "values": ["10","m","10","2b","s"]},
+          {"type": "character", "length": 2, "values": ["s","10"]}
+         ]
+        }
+       }
+      ],
+      "length": 3,
+      "values": [1,2,3]
+     },
+     {
+      "type": "list",
+      "length": 3,
+      "values": [
+       {
+        "type": "double",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+         {
+          "name": "units",
+          "value": {
+           "type": "list",
+           "attributes": [
+            {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+            {
+             "name": "names",
+             "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+            }
+           ],
+           "length": 2,
+           "values": [
+            {"type": "character", "length": 1, "values": ["km"]},
+            {"type": "character", "length": 0, "values": []}
+           ]
+          }
+         }
+        ],
+        "length": 3,
+        "values": ["1.5","NA","20"]
+       },
+       {
+        "type": "list",
+        "length": 2,
+        "values": [
+         {
+          "type": "double",
+          "attributes": [
+           {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+           {
+            "name": "units",
+            "value": {
+             "type": "list",
+             "attributes": [
+              {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+              {
+               "name": "names",
+               "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+              }
+             ],
+             "length": 2,
+             "values": [
+              {"type": "character", "length": 1, "values": ["km"]},
+              {"type": "character", "length": 0, "values": []}
+             ]
+            }
+           }
+          ],
+          "length": 3,
+          "values": ["1.5","NA","20"]
+         },
+         {"type": "double", "length": 1, "values": ["1"]}
+        ]
+       },
+       {
+        "type": "double",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["units"]}},
+         {
+          "name": "units",
+          "value": {
+           "type": "list",
+           "attributes": [
+            {"name": "class", "value": {"type": "character", "length": 1, "values": ["symbolic_units"]}},
+            {
+             "name": "names",
+             "value": {"type": "character", "length": 2, "values": ["numerator","denominator"]}
+            }
+           ],
+           "length": 2,
+           "values": [
+            {"type": "character", "length": 1, "values": ["m"]},
+            {"type": "character", "length": 1, "values": ["s"]}
+           ]
+          }
+         }
+        ],
+        "length": 1,
+        "values": ["2"]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+[["",{"class":["data.frame"],"type":"list","dim":[3,3],"length":3,"table":{"rows":["1","2","3"],"names":["name","age","size"],"columns":[["Ana","Bo",null],["31","NA","58"],["1.62","1.80","NA"]]},"children":[
+["name",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["Ana","Bo",null]]}}],
+["age",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["31","NA","58"]]}}],
+["size",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.62","1.80","NA"]]}}]]}]]

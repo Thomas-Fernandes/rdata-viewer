@@ -5,17 +5,16 @@
 mod compare;
 mod damage;
 mod skipped;
-
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::{Duration, Instant};
+mod support;
 
 use rdata::{Error, Skipped};
 use serde_json::Value as Json;
 
+use support::{cases, content, in_time, json, with_limits};
+
 /// Files in `manifest.json`. All the valid ones must be read.
-const VALID: usize = 769;
-const HOSTILE: usize = 96;
+const VALID: usize = 822;
+const HOSTILE: usize = 97;
 
 /// The texts that R knows and that the reader says it does not know.
 const NOT_KNOWN: [(&str, &[&str]); 6] = [
@@ -68,35 +67,6 @@ const REFUSED: [(&str, &str); 14] = [
     ("huge-sequence.rds", "more memory than one file may use"),
 ];
 
-/// Far more than any small file needs.
-const LONGEST: Duration = Duration::from_secs(20);
-
-fn fixtures() -> PathBuf {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2);
-    root.expect("the root of the repository").join("fixtures")
-}
-
-fn content(file: &str) -> Vec<u8> {
-    std::fs::read(fixtures().join(file)).unwrap_or_else(|e| panic!("{file}: {e}"))
-}
-
-fn json(file: &str) -> Json {
-    let content = content(file);
-    let mut json = serde_json::Deserializer::from_slice(&content);
-    // Calls inside functions nest a lot.
-    json.disable_recursion_limit();
-    let first = json.into_iter().next().expect("a value");
-    first.unwrap_or_else(|e| panic!("{file}: {e}"))
-}
-
-/// The files of a section of the manifest, with their names.
-fn cases(section: &str) -> Vec<(String, Json)> {
-    let manifest = json("manifest.json");
-    let cases = manifest[section].as_array().expect("a list of files");
-    let name = |case: &Json| case["file"].as_str().expect("a file name").to_owned();
-    cases.iter().map(|x| (name(x), x.clone())).collect()
-}
-
 /// Reads a file and compares it with what R sees in it. Vectors of more than
 /// `largest` elements are left out at first, then read alone.
 fn check(file: &str, case: &Json, largest: u64) -> Result<(), String> {
@@ -135,6 +105,29 @@ fn vectors_read_on_demand_are_identical_to_r() {
     assert_valid_files(0);
 }
 
+/// In any order, and with several parts of the same vector.
+#[test]
+fn many_vectors_can_be_read_at_once() {
+    for (file, _) in cases("files") {
+        let content = content(&file);
+        let document = rdata::read(content.as_slice(), 0).expect("a valid file");
+        let mut parts = Vec::new();
+        for vector in skipped::skipped(&document) {
+            let middle = vector.len / 2;
+            parts.extend([(vector, 0..middle), (vector, middle..vector.len)]);
+        }
+        parts.reverse();
+        let read = |parts| {
+            let values = document.read_vectors(content.as_slice(), parts);
+            values.expect("the values")
+        };
+        for (part, together) in parts.iter().zip(read(&parts)) {
+            let alone = read(std::slice::from_ref(part)).remove(0);
+            assert_eq!(format!("{together:?}"), format!("{alone:?}"), "{file}");
+        }
+    }
+}
+
 /// Crashing on a hostile file, or showing other values than R, is not fine.
 /// Refusing it is, but not by accident: see `REFUSED`.
 #[test]
@@ -145,9 +138,7 @@ fn hostile_files_are_refused_or_identical_to_r() {
         for (file, case) in cases {
             for largest in [u64::MAX, 0] {
                 println!("{file}, vectors up to {largest}");
-                let start = Instant::now();
-                hostile(&file, &case, largest);
-                assert!(start.elapsed() < LONGEST, "{:?}", start.elapsed());
+                in_time(|| hostile(&file, &case, largest));
             }
         }
     });
@@ -174,7 +165,8 @@ fn hostile(file: &str, case: &Json, largest: u64) {
             if opens && case["expected"].is_string() {
                 check(file, case, largest).expect("the values that R sees");
             }
-            let read = |x: &Skipped| document.read_vector(content(file).as_slice(), x, 0..x.len);
+            let read =
+                |x: &Skipped| document.read_vectors(content(file).as_slice(), &[(x, 0..x.len)]);
             let is_right = opens || vectors.into_iter().any(|vector| read(vector).is_err());
             assert!(is_right, "R refuses this file");
         }
@@ -186,35 +178,26 @@ fn damaged_files_do_not_crash() {
     with_limits("damaged_files_do_not_crash", || {
         for (file, _) in cases("files") {
             println!("{file}");
-            for copy in damage::copies(&content(&file)) {
-                let start = Instant::now();
-                damage::read(&copy);
-                assert!(start.elapsed() < LONGEST, "{:?}", start.elapsed());
+            for copy in damage::copies(&content(&file), 200) {
+                in_time(|| read_damaged(&copy));
             }
         }
     });
 }
 
-/// Runs a test of this program again, alone in a process whose time and memory
-/// are limited. The file that broke a limit is the last one printed.
-fn with_limits(test: &str, work: fn()) {
-    // WebAssembly has limits of its own.
-    if cfg!(not(target_os = "linux")) || std::env::var_os("LIMITED").is_some() {
-        return work();
+/// Reads a file as a whole, then without its vectors, then parts of three of
+/// them.
+fn read_damaged(file: &[u8]) {
+    drop(rdata::read(file, u64::MAX));
+    let Ok(document) = rdata::read(file, 0) else {
+        return;
+    };
+    let vectors = skipped::skipped(&document);
+    let last = vectors.len().saturating_sub(1);
+    for vector in [0, last / 2, last].iter().filter_map(|&i| vectors.get(i)) {
+        let n = vector.len;
+        for range in [0..100, n.saturating_sub(100)..n, n..0] {
+            drop(document.read_vectors(file, &[(vector, range)]));
+        }
     }
-    let program = std::env::current_exe().expect("this program");
-    let limits = "ulimit -c 0; ulimit -v 4194304; exec timeout -s KILL 240 \"$@\"";
-    let output = Command::new("sh")
-        .args(["-c", limits, "sh"])
-        .arg(program)
-        .args(["--exact", test, "--nocapture"])
-        .env("LIMITED", "1")
-        // What WebAssembly is given: see `.cargo/config.toml`.
-        .env("RUST_MIN_STACK", (8 << 20).to_string())
-        .output()
-        .expect("a process");
-    let text = String::from_utf8_lossy(&output.stdout);
-    let done = output.status.success() && text.contains("1 passed");
-    let errors = String::from_utf8_lossy(&output.stderr);
-    assert!(done, "{}\n{text}\n{errors}", output.status);
 }

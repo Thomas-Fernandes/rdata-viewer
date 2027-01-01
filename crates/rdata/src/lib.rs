@@ -2,7 +2,7 @@
 //!
 //! A value is the one R sees, or the file is refused. The file is read once,
 //! forwards. [`read`] can leave long vectors out, and
-//! [`Document::read_vector`] then reads all or part of one of them.
+//! [`Document::read_vectors`] then reads all or part of some of them.
 //!
 //! # Origin
 //!

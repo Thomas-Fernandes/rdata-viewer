@@ -1,0 +1,243 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [2,18],
+   "length": 18,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 18,
+       "values": ["id","unknown","IDate","ordered","version","system","protected","numbers","quiet","glue","table","series","several","logical","integer","double","list","spss"]
+      }
+     },
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+    ],
+    "length": 18,
+    "values": [
+     {"type": "integer", "length": 2, "values": [1,2]},
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 3, "values": ["unknown","IDate","Date"]}
+       }
+      ],
+      "length": 2,
+      "values": ["19000","19100"]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 2, "values": ["IDate","Date"]}}
+      ],
+      "length": 2,
+      "values": [19000,19100]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["ordered","factor"]}
+       },
+       {"name": "levels", "value": {"type": "character", "length": 2, "values": ["a","b"]}}
+      ],
+      "length": 2,
+      "values": [2,1]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["package_version","numeric_version"]}
+       }
+      ],
+      "length": 2,
+      "values": [
+       {"type": "integer", "length": 2, "values": [1,0]},
+       {"type": "integer", "length": 2, "values": [2,1]}
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {
+         "type": "character",
+         "length": 3,
+         "values": ["R_system_version","package_version","numeric_version"]
+        }
+       }
+      ],
+      "length": 2,
+      "values": [
+       {"type": "integer", "length": 3, "values": [4,6,2]},
+       {"type": "integer", "length": 3, "values": [4,10,0]}
+      ]
+     },
+     {
+      "type": "character",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["AsIs"]}}
+      ],
+      "length": 2,
+      "values": ["u","v"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["AsIs"]}}
+      ],
+      "length": 2,
+      "values": ["1.5","2"]
+     },
+     {
+      "type": "character",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["noquote"]}}
+      ],
+      "length": 2,
+      "values": ["u",null]
+     },
+     {
+      "type": "character",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["glue","character"]}
+       }
+      ],
+      "length": 2,
+      "values": ["u","v"]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["table"]}},
+       {"name": "dim", "value": {"type": "integer", "length": 1, "values": [2]}}
+      ],
+      "length": 2,
+      "values": [1,1]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["ts"]}},
+       {"name": "tsp", "value": {"type": "double", "length": 3, "values": ["1","2","1"]}}
+      ],
+      "length": 2,
+      "values": ["1.5","2"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 4, "values": ["mts","ts","matrix","array"]}
+       },
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "length": 2,
+         "values": [
+          {"type": "NULL"},
+          {"type": "character", "length": 2, "values": ["Series 1","Series 2"]}
+         ]
+        }
+       },
+       {"name": "tsp", "value": {"type": "double", "length": 3, "values": ["1","2","1"]}}
+      ],
+      "length": 4,
+      "values": ["1.5","2","3","4"]
+     },
+     {
+      "type": "logical",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["vctrs_vctr","logical"]}
+       }
+      ],
+      "length": 2,
+      "values": [true,null]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["vctrs_vctr","integer"]}
+       }
+      ],
+      "length": 2,
+      "values": [1,2]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["vctrs_vctr","double"]}
+       }
+      ],
+      "length": 2,
+      "values": ["1.5","2"]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 3, "values": ["vctrs_list_of","vctrs_vctr","list"]}
+       },
+       {"name": "ptype", "value": {"type": "integer", "length": 0, "values": []}}
+      ],
+      "length": 2,
+      "values": [
+       {"type": "integer", "length": 2, "values": [1,2]},
+       {"type": "integer", "length": 1, "values": [3]}
+      ]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {
+         "type": "character",
+         "length": 4,
+         "values": ["haven_labelled_spss","haven_labelled","vctrs_vctr","double"]
+        }
+       },
+       {
+        "name": "labels",
+        "value": {
+         "type": "double",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 1, "values": ["Yes"]}}
+         ],
+         "length": 1,
+         "values": ["1"]
+        }
+       }
+      ],
+      "length": 2,
+      "values": ["1","2"]
+     }
+    ]
+   }
+  }
+ ]
+}

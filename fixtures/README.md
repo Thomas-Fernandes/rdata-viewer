@@ -15,6 +15,7 @@ This needs Docker only. The first run also needs the network, to install R packa
 | `manifest.json` | Every file, how it was written, and the JSON to compare it with |
 | `files/<writer>/` | Valid files, by R version. `container-*` hold the same objects in every serialization version, encoding and compression |
 | `expected/` | The JSON. Versions share one when they agree. Otherwise it is named after the first version that gives that answer: `matrix.r-3.6.json`, `matrix.r-4.4.json` |
+| `texts/` | How R 4.6 shows the same objects, under the same names |
 | `hostile/` | Damaged or abusive files. In the manifest, `r` is what R does: `opens`, or its error |
 
 For a hostile file that R opens, `expected` is what R sees, or `null` when that would be too large or too deep. A reader must never crash on them or show other values. Refusing one that R opens needs a reason, which is in the test of the reader.
@@ -66,6 +67,17 @@ A node always has a `type`, the result of `typeof()`. It may also have:
 - `ref`: the environment that has this `id`, already described above in the document
 
 The files in `large/` have a shorter JSON: for each vector, its `length`, its `first` and `last` values, and the `md5` of all of them, as little-endian integers or doubles, or as UTF-8 lines.
+
+## Text format
+
+`texts/` has one list per file, with a `[name, node]` for each object. A node has:
+
+- `class`, `type`, `dim`, `length`: what these R functions return, with `typeof()` for `type`. There is no `length` when the file does not say it: S4 objects, and the environments of R
+- `code`: for functions, formulas, calls and names, the source if the file has it, or what `deparse()` gives
+- `table`: for data frames, matrices, vectors and factors, the names of `rows` and `columns` and the text of each column, as a printed data frame has them, without the spaces that align them. Date-times say their zone. `null` is a missing string, factor or date
+- `children`: a list of `[name, node]` for elements, columns, slots, variables, attributes, and the matrices of an array. `null` for an environment that contains itself
+
+`{}` is something that R cannot show without running code.
 
 ## Good to know
 

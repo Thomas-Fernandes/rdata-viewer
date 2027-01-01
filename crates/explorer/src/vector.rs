@@ -1,0 +1,826 @@
+//! Vectors, written like `format()` with what their class means.
+
+use std::cell::OnceCell;
+use std::collections::HashMap;
+use std::ops::Range;
+use std::rc::Rc;
+
+use rdata::{RObject, Text, Value};
+
+use crate::calendar::{DAY, Date, clock, date, month, quarter, whole};
+use crate::file::{Elements, FIRST, File, Kind};
+use crate::list;
+use crate::number::{NumberFormat, SHOWN, exact, is_na};
+use crate::object::{self, NA, attribute, strings};
+use crate::shown::{Shown, State};
+use crate::zone::Zone;
+
+/// Elements of a vector, and how to write them.
+pub struct Vector<'a> {
+    file: &'a File,
+    elements: Elements<'a>,
+    len: usize,
+    meaning: Meaning<'a>,
+    /// Another class comes first, and we do not know what it changes.
+    pub has_unknown_class: bool,
+    format: Format,
+    /// Whether date-times say their zone.
+    has_zone: bool,
+}
+
+/// What the class of a vector says about its elements.
+enum Meaning<'a> {
+    /// Nothing that we know: they are shown as they are stored.
+    Stored,
+    /// They cannot be shown, and this says why.
+    Hidden(String),
+    /// The position of a level, from 1.
+    Factor(&'a RObject),
+    /// Days from 1970-01-01.
+    Date,
+    /// Seconds from 1970, UTC.
+    DateTime(Rc<Zone>),
+    /// The parts of date-times: year, month...
+    DateTimeParts(Box<DateTimeParts<'a>>),
+    /// Numbers with a unit after them: `days` for a `difftime`, `[km/h]` for the
+    /// package units.
+    WithUnit(String),
+    /// Years, where a month is a twelfth: `yearmon` and `yearqtr` of zoo.
+    Month,
+    Quarter,
+    /// Seconds since midnight: `hms`, and `ITime` of data.table.
+    Time,
+    WholeTime,
+    /// 64-bit integers, in the bits of doubles.
+    Integer64,
+    /// Values with a label, from haven.
+    Labelled(Box<Labels<'a>>),
+    /// The same without their label, and as wide as the widest one.
+    Tagged(usize),
+    /// Lists of whole numbers, such as 4.6.2.
+    Version,
+}
+
+/// What the elements have in common once they are written.
+#[derive(Debug, Clone, Copy)]
+pub enum Format {
+    /// Nothing: each is written alone.
+    Each,
+    Real(NumberFormat),
+    /// The two parts, and the width of the second one.
+    Complex(NumberFormat, NumberFormat, usize),
+    /// Date-times that are all at midnight have no time.
+    Midnight,
+    /// Letters for the hours, and decimals of the seconds.
+    Time(usize, usize),
+}
+
+impl<'a> Vector<'a> {
+    /// Elements of `object`, a vector. Those of `together`, which contains
+    /// `range`, are written with the same number of decimals.
+    pub fn new(
+        file: &'a File,
+        object: &'a RObject,
+        range: Range<u64>,
+        together: Range<u64>,
+    ) -> rdata::Result<Self> {
+        let all = file.part(object, together.clone())?;
+        let read = |object| file.elements(object);
+        let (meaning, has_unknown_class) = Meaning::of(file, object, all.kind(), &read)?;
+        let format = file.format(object, &together, || Format::of(&meaning, &all));
+        let start = range.start - together.start..range.end - together.start;
+        Ok(Vector {
+            file,
+            elements: all.within(start),
+            len: (range.end - range.start) as usize,
+            meaning,
+            has_unknown_class,
+            format,
+            has_zone: true,
+        })
+    }
+
+    pub fn whole(file: &'a File, object: &'a RObject) -> rdata::Result<Self> {
+        let all = 0..file.length(object);
+        Self::new(file, object, all.clone(), all)
+    }
+
+    /// The first ten elements, without reading the others.
+    pub fn first(file: &'a File, object: &'a RObject) -> rdata::Result<Self> {
+        let elements = Elements::first(object);
+        let read = |object| Ok(Elements::here(object));
+        let (meaning, has_unknown_class) = Meaning::of(file, object, elements.kind(), &read)?;
+        let format = Format::of(&meaning, &elements);
+        Ok(Vector {
+            file,
+            elements,
+            len: file.length(object).min(FIRST) as usize,
+            meaning,
+            has_unknown_class,
+            format,
+            has_zone: true,
+        })
+    }
+
+    /// As R writes the elements that share a cell: without a zone nor labels, and
+    /// not aligned.
+    pub fn in_one_cell(mut self) -> Self {
+        self.has_zone = false;
+        if let Format::Complex(_, _, width) = &mut self.format {
+            *width = 0;
+        }
+        if let Meaning::Labelled(_) = self.meaning {
+            // But haven aligns numbers.
+            let is_aligned = self.kind() == Kind::Real;
+            let widths = (0..self.len).map(|i| self.tagged(i, false).text.len());
+            let width = widths.max().filter(|_| is_aligned).unwrap_or(0);
+            self.meaning = Meaning::Tagged(width);
+        }
+        self
+    }
+
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    pub fn kind(&self) -> Kind {
+        self.elements.kind()
+    }
+
+    /// The class of one element of a matrix.
+    pub fn class_of_elements(&self) -> &'static str {
+        match self.kind() {
+            Kind::Raw => "raw",
+            Kind::Logical => "logical",
+            Kind::Integer => "integer",
+            Kind::Real => "numeric",
+            Kind::Complex => "complex",
+            Kind::Character => "character",
+            _ => "list",
+        }
+    }
+
+    /// Strings without another meaning.
+    pub fn is_text(&self) -> bool {
+        matches!(self.meaning, Meaning::Stored) && self.kind() == Kind::Character
+    }
+
+    /// Numbers, that a screen aligns on the right.
+    pub fn is_number(&self) -> bool {
+        let is_number = (Kind::Integer..=Kind::Complex).contains(&self.elements.kind());
+        match &self.meaning {
+            Meaning::Stored | Meaning::Labelled(_) => is_number,
+            Meaning::WithUnit(_) | Meaning::Integer64 => true,
+            _ => false,
+        }
+    }
+
+    pub fn zone(&self) -> Option<&str> {
+        match &self.meaning {
+            Meaning::DateTime(zone) => Some(&zone.name),
+            _ => None,
+        }
+    }
+
+    pub fn cell(&self, i: usize) -> rdata::Result<Shown> {
+        self.write(i, false)
+    }
+
+    /// The same without rounding nor cutting: all the digits of a number, or a
+    /// string with its line breaks.
+    pub fn exact_cell(&self, i: usize) -> rdata::Result<Shown> {
+        self.write(i, true)
+    }
+
+    fn write(&self, i: usize, is_exact: bool) -> rdata::Result<Shown> {
+        let missing = Shown::missing("<NA>");
+        Ok(match &self.meaning {
+            Meaning::Stored if self.kind() == Kind::List => {
+                let object = self.elements.objects().get(i);
+                return object.map_or(Ok(missing), |object| list::cell(self.file, object));
+            }
+            Meaning::Stored => self.stored(i, is_exact),
+            Meaning::Hidden(why) => Shown::unreadable(why),
+            Meaning::Factor(levels) => match self.number(i) {
+                None => missing,
+                Some(code) if code >= 1.0 && code <= object::elements(levels) as f64 => {
+                    let levels = self.file.elements(levels)?;
+                    string(levels.string(code as usize - 1), is_exact)
+                }
+                Some(code) => Shown::unreadable(format!("{code} has no level")),
+            },
+            Meaning::Date => self.instant(i, date),
+            Meaning::DateTime(zone) => self.instant(i, |x| self.date_time(x, zone)),
+            Meaning::DateTimeParts(parts) => parts.cell(i),
+            Meaning::WithUnit(unit) => {
+                let Shown { text, state } = self.stored(i, is_exact);
+                Shown {
+                    text: format!("{text} {unit}"),
+                    state,
+                }
+            }
+            Meaning::Month => match self.number(i).filter(|x| !x.is_nan()) {
+                None => missing,
+                Some(x) => month(x).map_or_else(
+                    || Shown::unreadable(format!("{} has no month", exact(x))),
+                    Shown::value,
+                ),
+            },
+            Meaning::Quarter => match self.number(i).filter(|x| !x.is_nan()) {
+                None => missing,
+                Some(x) => Shown::value(quarter(x)),
+            },
+            Meaning::Time => match self.number(i) {
+                None => Shown::missing("NA"),
+                Some(x) => Shown::value(self.time(x)),
+            },
+            Meaning::WholeTime => self.instant(i, |x| {
+                let sign = if x < 0.0 { "-" } else { "" };
+                Some(format!("{sign}{}", clock(whole(x.abs())?)))
+            }),
+            Meaning::Integer64 => match self.elements.reals().get(i).map(|x| x.to_bits()) {
+                None | Some(0x8000_0000_0000_0000) => missing,
+                Some(bits) => Shown::value(bits.cast_signed().to_string()),
+            },
+            Meaning::Labelled(labels) => {
+                let shown = self.tagged(i, is_exact);
+                labels.cell(&self.elements, i, shown, is_exact)
+            }
+            Meaning::Tagged(width) => {
+                let Shown { text, state } = self.tagged(i, is_exact);
+                Shown {
+                    text: format!("{text:>width$}"),
+                    state,
+                }
+            }
+            Meaning::Version => match self.elements.objects().get(i) {
+                Some(version) if object::elements(version) > 0 => {
+                    let parts = self.file.elements(version)?;
+                    let parts = parts.integers().iter();
+                    Shown::join(parts.map(|x| Shown::value(x.to_string())), ".")
+                }
+                _ => missing,
+            },
+        })
+    }
+
+    /// `None` for `NA`, which is not `NaN`.
+    fn number(&self, i: usize) -> Option<f64> {
+        number(&self.elements, i)
+    }
+
+    /// An element of an atomic vector, as it is stored.
+    fn stored(&self, i: usize, is_exact: bool) -> Shown {
+        let missing = Shown::missing("NA");
+        let elements = &self.elements;
+        match (elements.kind(), self.format) {
+            (Kind::Logical, _) => match elements.integers().get(i) {
+                Some(&x) if x != NA => Shown::value(if x == 0 { "FALSE" } else { "TRUE" }),
+                _ => missing,
+            },
+            (Kind::Integer, _) => match elements.integers().get(i) {
+                Some(&x) if x != NA => Shown::value(x.to_string()),
+                _ => missing,
+            },
+            (Kind::Real, Format::Real(format)) => match self.number(i) {
+                Some(x) if is_exact => Shown::value(exact(x)),
+                Some(x) => Shown::value(format.write(x)),
+                None => missing,
+            },
+            (Kind::Complex, Format::Complex(real, imaginary, width)) => {
+                match elements.complexes().get(i) {
+                    Some(&x) if is_missing(x) => missing,
+                    Some(&[x, y]) if is_exact => {
+                        let sign = if y < 0.0 { '-' } else { '+' };
+                        Shown::value(format!("{}{sign}{}i", exact(x), exact(y.abs())))
+                    }
+                    Some(&x) => Shown::value(complex(x, real, imaginary, width)),
+                    None => missing,
+                }
+            }
+            (Kind::Raw, _) => match elements.bytes().get(i) {
+                Some(x) => Shown::value(format!("{x:02x}")),
+                None => missing,
+            },
+            _ => string(elements.string(i), is_exact),
+        }
+    }
+
+    /// The same, where `NA(a)` is a missing value with the tag `a` of haven.
+    fn tagged(&self, i: usize, is_exact: bool) -> Shown {
+        let mut shown = self.stored(i, is_exact);
+        if let Some(tag) = self.elements.reals().get(i).copied().and_then(tag) {
+            shown.text = format!("NA({tag})");
+        }
+        shown
+    }
+
+    /// A date or a time. R writes those that are infinite as numbers.
+    fn instant(&self, i: usize, text: impl Fn(f64) -> Option<String>) -> Shown {
+        let text = match self.number(i) {
+            Some(x) if !x.is_finite() => Some(exact(x)),
+            Some(x) => text(x),
+            None => None,
+        };
+        text.map_or_else(|| Shown::missing("<NA>"), Shown::value)
+    }
+
+    fn date_time(&self, seconds: f64, zone: &Zone) -> Option<String> {
+        let seconds = whole(seconds)?;
+        let (offset, abbreviation) = zone.at(seconds)?;
+        let seconds = seconds + offset;
+        let mut text = date(seconds.div_euclid(DAY) as f64)?;
+        if !matches!(self.format, Format::Midnight) {
+            text = format!("{text} {}", clock(seconds.rem_euclid(DAY)));
+        }
+        if self.has_zone {
+            text = format!("{text} {abbreviation}");
+        }
+        Some(text)
+    }
+
+    fn time(&self, seconds: f64) -> String {
+        let Format::Time(hours, decimals) = self.format else {
+            return exact(seconds);
+        };
+        if !seconds.is_finite() {
+            return exact(seconds);
+        }
+        let sign = if seconds < 0.0 { "-" } else { "" };
+        let (time, rest) = split_time(seconds.abs());
+        let time = clock(time);
+        let mut text = format!("{sign}{time:>width$}", width = hours + 6);
+        if decimals > 0 {
+            let rest = rest / 10u32.pow(6 - decimals as u32);
+            text.push_str(&format!(".{rest:0decimals$}"));
+        }
+        text.trim_start().to_owned()
+    }
+}
+
+/// What is read to write a vector, besides its elements.
+pub fn needs(object: &RObject) -> Vec<&RObject> {
+    if object::inherits(object, "POSIXlt")
+        && let Value::List(fields) = &object.value
+    {
+        return fields.iter().collect();
+    }
+    if object::inherits(object, "haven_labelled") {
+        let labels = attribute(object, "labels");
+        let names = labels.and_then(|labels| attribute(labels, "names"));
+        let missing = ["na_values", "na_range"].map(|name| attribute(object, name));
+        return [labels, names]
+            .into_iter()
+            .chain(missing)
+            .flatten()
+            .collect();
+    }
+    object::levels(object).into_iter().collect()
+}
+
+fn string(string: Option<Text>, is_exact: bool) -> Shown {
+    if is_exact {
+        return Shown::whole_string(string);
+    }
+    Shown::string(string)
+}
+
+/// `None` for `NA`, which is not `NaN`.
+fn number(elements: &Elements, i: usize) -> Option<f64> {
+    if let Some(&x) = elements.integers().get(i) {
+        return (x != NA).then_some(x.into());
+    }
+    let x = *elements.reals().get(i)?;
+    (!is_na(x)).then_some(x)
+}
+
+fn is_missing([real, imaginary]: [f64; 2]) -> bool {
+    is_na(real) || is_na(imaginary)
+}
+
+/// Spaces align the second parts of a column, which are `width` characters wide.
+pub fn complex(x: [f64; 2], real: NumberFormat, imaginary: NumberFormat, width: usize) -> String {
+    let sign = if x[1] < 0.0 { '-' } else { '+' };
+    let (real, imaginary) = (real.write(x[0]), imaginary.write(x[1].abs()));
+    format!("{real}{sign}{imaginary:>width$}i")
+}
+
+/// Whole seconds, and millionths of a second.
+fn split_time(seconds: f64) -> (i64, u32) {
+    let millionths = (seconds * 1e6).round();
+    let whole = (millionths / 1e6).floor();
+    (whole as i64, (millionths - whole * 1e6) as u32)
+}
+
+/// Reads an attribute, or a field of a list.
+type Read<'r, 'a> = &'r dyn Fn(&'a RObject) -> rdata::Result<Elements<'a>>;
+
+impl<'a> Meaning<'a> {
+    /// Also answers whether a class that we do not know comes first.
+    fn of(
+        file: &File,
+        object: &'a RObject,
+        kind: Kind,
+        read: Read<'_, 'a>,
+    ) -> rdata::Result<(Self, bool)> {
+        if kind == Kind::Other {
+            return Ok((Meaning::Hidden(file.hidden(object)), false));
+        }
+        let mut has_unknown_class = false;
+        for class in object::own_class(object) {
+            if let Some(meaning) = Self::of_class(&class, file, object, kind, read)? {
+                return Ok((meaning, has_unknown_class));
+            }
+            has_unknown_class |= !is_plain(&class, kind);
+        }
+        Ok((Meaning::Stored, has_unknown_class))
+    }
+
+    fn of_class(
+        class: &str,
+        file: &File,
+        object: &'a RObject,
+        kind: Kind,
+        read: Read<'_, 'a>,
+    ) -> rdata::Result<Option<Self>> {
+        let is_number = matches!(kind, Kind::Integer | Kind::Real);
+        Ok(Some(match class {
+            "factor" if kind < Kind::List => match object::levels(object) {
+                Some(levels) if kind == Kind::Integer => Meaning::Factor(levels),
+                _ => Meaning::Hidden("malformed factor".into()),
+            },
+            "Date" if is_number => Meaning::Date,
+            "POSIXct" if is_number => {
+                Meaning::DateTime(file.zone(strings(object, "tzone").first()))
+            }
+            "POSIXlt" if kind == Kind::List => {
+                let parts = DateTimeParts::new(object, read)?;
+                return Ok(parts.map(|parts| Meaning::DateTimeParts(Box::new(parts))));
+            }
+            "hms" if is_number => Meaning::Time,
+            "ITime" if is_number => Meaning::WholeTime,
+            "difftime" if is_number => Meaning::WithUnit(strings(object, "units").join(" ")),
+            "units" if is_number && let Some(unit) = unit(object) => Meaning::WithUnit(unit),
+            "yearmon" if is_number => Meaning::Month,
+            "yearqtr" if is_number => Meaning::Quarter,
+            "integer64" if kind == Kind::Real => Meaning::Integer64,
+            "haven_labelled" if kind < Kind::List => {
+                Meaning::Labelled(Box::new(Labels::new(object, read)?))
+            }
+            "numeric_version" if kind == Kind::List => Meaning::Version,
+            _ => return Ok(None),
+        }))
+    }
+}
+
+/// Classes that change nothing to how R writes the elements, nor to what the next
+/// class says.
+pub fn is_plain(class: &str, kind: Kind) -> bool {
+    const PLAIN: [&str; 20] = [
+        "IDate",
+        "R_system_version",
+        "array",
+        "character",
+        "double",
+        "formula",
+        "glue",
+        "haven_labelled_spss",
+        "integer",
+        "list",
+        "logical",
+        "matrix",
+        "mts",
+        "noquote",
+        "ordered",
+        "package_version",
+        "table",
+        "ts",
+        "vctrs_list_of",
+        "vctrs_vctr",
+    ];
+    // R writes more digits of numbers that are `AsIs`, and cuts lists.
+    PLAIN.contains(&class) || class == "AsIs" && kind == Kind::Character
+}
+
+/// The unit of an object of the package units, such as `[kg*m^2/(s*K)]`. It has
+/// two lists of names, where the same one can come several times.
+fn unit(object: &RObject) -> Option<String> {
+    let unit = attribute(object, "units")?;
+    let Value::List(sides) = &unit.value else {
+        return None;
+    };
+    let names = strings(unit, "names");
+    let side = |name| {
+        let position = names.iter().position(|other| other == name)?;
+        Some(powers(object::texts(sides.get(position)?)))
+    };
+    let (above, below) = (side("numerator")?, side("denominator")?);
+    let above = if above.is_empty() {
+        "1".into()
+    } else {
+        product(&above)
+    };
+    Some(match below.as_slice() {
+        [] => format!("[{above}]"),
+        [below] => format!("[{above}/{below}]"),
+        _ => format!("[{above}/({})]", product(&below)),
+    })
+}
+
+/// `kg*m`, but `100km`: nothing comes after a name that starts with a digit.
+fn product(names: &[String]) -> String {
+    let mut text = String::new();
+    let mut separator = "";
+    for name in names {
+        text.push_str(separator);
+        text.push_str(name);
+        let is_number = name.starts_with(|c: char| c.is_ascii_digit());
+        separator = if is_number { "" } else { "*" };
+    }
+    text
+}
+
+/// `m`, `s`, `m` is `m^2`, `s`.
+fn powers(names: Vec<String>) -> Vec<String> {
+    let mut powers: Vec<(String, u32)> = Vec::new();
+    for name in names.into_iter().filter(|name| name != "1") {
+        match powers.iter_mut().find(|(other, _)| *other == name) {
+            Some((_, power)) => *power += 1,
+            None => powers.push((name, 1)),
+        }
+    }
+    let text = |(name, power)| match power {
+        1 => name,
+        _ => format!("{name}^{power}"),
+    };
+    powers.into_iter().map(text).collect()
+}
+
+impl Format {
+    fn of(meaning: &Meaning, elements: &Elements) -> Self {
+        let reals = elements.reals().iter().copied();
+        match meaning {
+            Meaning::Stored | Meaning::WithUnit(_) | Meaning::Labelled(_) => {
+                match elements.kind() {
+                    Kind::Real => Format::Real(NumberFormat::of(reals, SHOWN)),
+                    Kind::Complex => Format::of_complexes(elements.complexes(), SHOWN),
+                    _ => Format::Each,
+                }
+            }
+            Meaning::DateTime(zone) => {
+                let mut times = (0..elements.len()).filter_map(|i| number(elements, i));
+                let is_midnight = |x: f64| {
+                    let offset = whole(x)
+                        .and_then(|x| zone.at(x))
+                        .map_or(0, |(offset, _)| offset);
+                    !x.is_finite() || (x + offset as f64) % DAY as f64 == 0.0
+                };
+                if times.all(is_midnight) {
+                    Format::Midnight
+                } else {
+                    Format::Each
+                }
+            }
+            Meaning::Time => {
+                let (mut hours, mut decimals) = (2, 0);
+                for i in 0..elements.len() {
+                    let time = number(elements, i).filter(|x| x.is_finite());
+                    let (time, rest) = split_time(time.unwrap_or(0.0).abs());
+                    hours = hours.max(clock(time).len() - 6);
+                    let rest = format!("{rest:06}");
+                    decimals = decimals.max(rest.trim_end_matches('0').len());
+                }
+                Format::Time(hours, decimals)
+            }
+            _ => Format::Each,
+        }
+    }
+
+    pub fn of_complexes(numbers: &[[f64; 2]], digits: usize) -> Self {
+        let known = || numbers.iter().filter(|x| !is_missing(**x));
+        let imaginary = NumberFormat::of(known().map(|x| x[1].abs()), digits);
+        let widths = known().map(|x| imaginary.write(x[1].abs()).len());
+        Format::Complex(
+            NumberFormat::of(known().map(|x| x[0]), digits),
+            imaginary,
+            widths.max().unwrap_or(0),
+        )
+    }
+}
+
+/// The fields of a `POSIXlt`. Short ones start again at their end.
+struct DateTimeParts<'a> {
+    seconds: Elements<'a>,
+    /// Minute, hour, day, month from 0, year from 1900.
+    others: [Elements<'a>; 5],
+    zones: Option<Elements<'a>>,
+    zone: String,
+    has_time: bool,
+}
+
+impl<'a> DateTimeParts<'a> {
+    fn new(object: &'a RObject, read: Read<'_, 'a>) -> rdata::Result<Option<Self>> {
+        let Value::List(fields) = &object.value else {
+            return Ok(None);
+        };
+        let names = strings(object, "names");
+        let field = |name| {
+            let position = names.iter().position(|other| other == name);
+            position.and_then(|position| fields.get(position))
+        };
+        let (Some(seconds), Some(minute), Some(hour), Some(day), Some(month), Some(year)) = (
+            field("sec"),
+            field("min"),
+            field("hour"),
+            field("mday"),
+            field("mon"),
+            field("year"),
+        ) else {
+            return Ok(None);
+        };
+        let mut parts = DateTimeParts {
+            seconds: read(seconds)?,
+            others: [
+                read(minute)?,
+                read(hour)?,
+                read(day)?,
+                read(month)?,
+                read(year)?,
+            ],
+            zones: field("zone").map(read).transpose()?,
+            zone: strings(object, "tzone")
+                .into_iter()
+                .next()
+                .unwrap_or_default(),
+            has_time: false,
+        };
+        let [minute, hour, ..] = &parts.others;
+        parts.has_time = [&parts.seconds, minute, hour].into_iter().any(|elements| {
+            let mut numbers = (0..elements.len()).filter_map(|i| number(elements, i));
+            numbers.any(|x| x.is_finite() && x != 0.0)
+        });
+        Ok(Some(parts))
+    }
+
+    fn cell(&self, i: usize) -> Shown {
+        let field = |elements: &Elements| number(elements, i.checked_rem(elements.len())?);
+        let Some(seconds) = field(&self.seconds) else {
+            return Shown::missing("<NA>");
+        };
+        if !seconds.is_finite() {
+            return Shown::value(exact(seconds));
+        }
+        let whole = |x: f64| (x.abs() <= i32::MAX.into()).then_some(x as i64);
+        let others = self.others.each_ref().map(|x| field(x).and_then(whole));
+        let text = match others {
+            // R gives a date at random.
+            [Some(_), Some(_), Some(_), Some(_), Some(_)] if whole(seconds).is_none() => {
+                return Shown::unreadable(format!("{} seconds", exact(seconds)));
+            }
+            [Some(minute), Some(hour), Some(day), Some(month), Some(year)] => {
+                let seconds = seconds.floor() as i64;
+                // Some minutes have 61 seconds, and R keeps the last one.
+                let (more, second) = match seconds {
+                    60 => (0, 60),
+                    _ => (seconds.div_euclid(60), seconds.rem_euclid(60)),
+                };
+                let minutes = hour * 60 + minute + more;
+                self.text([year, month, day], minutes, second, i)
+            }
+            _ => None,
+        };
+        text.map_or_else(|| Shown::missing("<NA>"), Shown::value)
+    }
+
+    fn text(&self, date: [i64; 3], minutes: i64, second: i64, i: usize) -> Option<String> {
+        let [year, month, day] = date;
+        let first_of_month = Date {
+            year: 1900 + year + month.div_euclid(12),
+            month: month.rem_euclid(12) + 1,
+            day: 1,
+        };
+        let days = first_of_month.to_days() + day - 1 + minutes.div_euclid(24 * 60);
+        let mut text = Date::from_days(days).text()?;
+        if self.has_time {
+            let minutes = minutes.rem_euclid(24 * 60);
+            let (hour, minute) = (minutes / 60, minutes % 60);
+            text = format!("{text} {hour:02}:{minute:02}:{second:02}");
+        }
+        let zone = self.zones.as_ref().and_then(|zones| zones.string(i));
+        let zone = zone.and_then(|zone| zone.text).filter(|x| !x.is_empty());
+        let zone = zone.as_deref().unwrap_or(&self.zone);
+        Some(format!("{text} {zone}").trim_end().to_owned())
+    }
+}
+
+/// The labels of some values, and the values that stand for missing ones.
+struct Labels<'a> {
+    values: Values<'a>,
+    names: Option<Elements<'a>>,
+    missing: Values<'a>,
+    /// The smallest and the largest.
+    missing_range: Option<Elements<'a>>,
+}
+
+impl<'a> Labels<'a> {
+    fn new(object: &'a RObject, read: Read<'_, 'a>) -> rdata::Result<Self> {
+        let read = |object: Option<&'a RObject>| object.map(read).transpose();
+        let labels = attribute(object, "labels");
+        Ok(Labels {
+            values: Values::new(read(labels)?),
+            names: read(labels.and_then(|labels| attribute(labels, "names")))?,
+            missing: Values::new(read(attribute(object, "na_values"))?),
+            missing_range: read(attribute(object, "na_range"))?,
+        })
+    }
+
+    /// Like in a printed tibble: `1 [Male]`, `9 (NA) [Refused]`.
+    fn cell(&self, elements: &Elements, i: usize, mut shown: Shown, is_exact: bool) -> Shown {
+        if self.is_missing(elements, i) {
+            shown.text.push_str(" (NA)");
+            shown.state = State::Missing;
+        }
+        let position = self.values.find(elements, i);
+        let name = position.and_then(|j| self.names.as_ref()?.string(j));
+        if let Some(name) = name {
+            let name = string(Some(name), is_exact);
+            shown.text.push_str(&format!(" [{}]", name.text));
+            if shown.state == State::Value {
+                shown.state = name.state;
+            }
+        }
+        shown
+    }
+
+    fn is_missing(&self, elements: &Elements, i: usize) -> bool {
+        let range = self.missing_range.as_ref();
+        let range = range.and_then(|range| Some(number(range, 0)?..=number(range, 1)?));
+        let is_in_range = range.zip(number(elements, i));
+        self.missing.find(elements, i).is_some()
+            || is_in_range.is_some_and(|(range, x)| range.contains(&x))
+    }
+}
+
+/// Values to look for, as they can be many.
+struct Values<'a> {
+    elements: Elements<'a>,
+    /// Where each one comes first. Filled when somebody looks for one.
+    positions: OnceCell<HashMap<Key, usize>>,
+}
+
+/// What makes two values the same.
+#[derive(PartialEq, Eq, Hash)]
+enum Key {
+    /// Its bits.
+    Number(u64),
+    Tag(char),
+    Text(String),
+    /// What is shown instead.
+    Unreadable(String),
+}
+
+impl<'a> Values<'a> {
+    fn new(elements: Option<Elements<'a>>) -> Self {
+        Values {
+            elements: elements.unwrap_or_else(Elements::none),
+            positions: OnceCell::new(),
+        }
+    }
+
+    /// The position of the element `i` of some others.
+    fn find(&self, others: &Elements, i: usize) -> Option<usize> {
+        let positions = self.positions.get_or_init(|| {
+            let mut positions = HashMap::new();
+            for j in 0..self.elements.len() {
+                if let Some(key) = key(&self.elements, j) {
+                    positions.entry(key).or_insert(j);
+                }
+            }
+            positions
+        });
+        positions.get(&key(others, i)?).copied()
+    }
+}
+
+/// `None` for an `NA` without a tag, which is not the same as another one.
+fn key(elements: &Elements, i: usize) -> Option<Key> {
+    if let Some(x) = number(elements, i) {
+        // The same numbers can have other bits: 0 and -0, or two `NaN`.
+        let x = if x.is_nan() { f64::NAN } else { x + 0.0 };
+        return Some(Key::Number(x.to_bits()));
+    }
+    if let Some(&x) = elements.reals().get(i) {
+        return tag(x).map(Key::Tag);
+    }
+    let string = Shown::whole_string(Some(elements.string(i)?));
+    Some(match string.state {
+        State::Unreadable => Key::Unreadable(string.text),
+        _ => Key::Text(string.text),
+    })
+}
+
+/// The letter that haven keeps in the bits of an `NA`.
+fn tag(x: f64) -> Option<char> {
+    let letter = (x.to_bits() >> 32) as u8;
+    (is_na(x) && letter.is_ascii_alphanumeric()).then_some(letter.into())
+}

@@ -1,0 +1,149 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["data.frame"],
+   "dim": [2,10],
+   "length": 10,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 10,
+       "values": ["id","bare","one","partly","frame","deep","unnamed","nothing","cube",""]
+      }
+     },
+     {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+    ],
+    "length": 10,
+    "values": [
+     {"type": "integer", "length": 2, "values": [1,2]},
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}}
+      ],
+      "length": 4,
+      "values": [1,2,3,4]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,1]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "length": 2,
+         "values": [
+          {"type": "NULL"},
+          {"type": "character", "length": 1, "values": ["p"]}
+         ]
+        }
+       }
+      ],
+      "length": 2,
+      "values": [1,2]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}},
+       {
+        "name": "dimnames",
+        "value": {
+         "type": "list",
+         "length": 2,
+         "values": [
+          {"type": "NULL"},
+          {"type": "character", "length": 2, "values": ["p",""]}
+         ]
+        }
+       }
+      ],
+      "length": 4,
+      "values": [1,2,3,4]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 1, "values": ["a"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+      ],
+      "length": 1,
+      "values": [
+       {"type": "integer", "length": 2, "values": [1,2]}
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["a","deeper"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+      ],
+      "length": 2,
+      "values": [
+       {"type": "integer", "length": 2, "values": [1,2]},
+       {
+        "type": "list",
+        "attributes": [
+         {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+         {"name": "names", "value": {"type": "character", "length": 2, "values": ["b","c"]}},
+         {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-2]}}
+        ],
+        "length": 2,
+        "values": [
+         {"type": "integer", "length": 2, "values": [1,2]},
+         {"type": "integer", "length": 2, "values": [3,4]}
+        ]
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "attributes": [
+       {"name": "class", "value": {"type": "character", "length": 1, "values": ["data.frame"]}},
+       {"name": "names", "value": {"type": "character", "length": 2, "values": ["","b"]}},
+       {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [1,2]}}
+      ],
+      "length": 2,
+      "values": [
+       {"type": "integer", "length": 2, "values": [1,2]},
+       {"type": "integer", "length": 2, "values": [3,4]}
+      ]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,0]}}
+      ],
+      "length": 0,
+      "values": []
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 3, "values": [2,2,2]}}
+      ],
+      "length": 8,
+      "values": [1,2,3,4,5,6,7,8]
+     },
+     {
+      "type": "integer",
+      "attributes": [
+       {"name": "dim", "value": {"type": "integer", "length": 2, "values": [2,2]}}
+      ],
+      "length": 4,
+      "values": [1,2,3,4]
+     }
+    ]
+   }
+  }
+ ]
+}

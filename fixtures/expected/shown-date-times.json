@@ -1,0 +1,182 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["list"],
+   "dim": null,
+   "length": 12,
+   "value": {
+    "type": "list",
+    "attributes": [
+     {
+      "name": "names",
+      "value": {
+       "type": "character",
+       "length": 12,
+       "values": ["Europe/Paris","Europe/Dublin","America/New_York","America/St_Johns","Asia/Kolkata","Australia/Lord_Howe","Africa/Casablanca","Pacific/Apia","Etc/GMT+5","UTC","none","midnights"]
+      }
+     }
+    ],
+    "length": 12,
+    "values": [
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Europe/Paris"]}}
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Europe/Dublin"]}}
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["America/New_York"]}
+       }
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["America/St_Johns"]}
+       }
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Asia/Kolkata"]}}
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["Australia/Lord_Howe"]}
+       }
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {
+        "name": "tzone",
+        "value": {"type": "character", "length": 1, "values": ["Africa/Casablanca"]}
+       }
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Pacific/Apia"]}}
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Etc/GMT+5"]}}
+      ],
+      "length": 15,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["UTC"]}}
+      ],
+      "length": 27,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA","4102444800","10000000000","20000000000","100000000000","1e+17","1.5","NA","NaN","Inf","-Inf","0","-0"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": [""]}}
+      ],
+      "length": 27,
+      "values": ["1709899200","1709902800","1709906400","1711843200","1711846800","1711850400","1711854000","1711857600","1730419200","1730422800","1730426400","-3000000000","-2208988800","-100000000000","NA","4102444800","10000000000","20000000000","100000000000","1e+17","1.5","NA","NaN","Inf","-Inf","0","-0"]
+     },
+     {
+      "type": "double",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+       },
+       {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Europe/Paris"]}}
+      ],
+      "length": 2,
+      "values": ["-3600","1641596400"]
+     }
+    ]
+   }
+  }
+ ]
+}

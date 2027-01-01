@@ -103,6 +103,7 @@ impl<'a> ByteReader<'a> {
 /// goes through these methods, so the parser is independent of the encoding.
 pub trait Wire {
     fn consumed(&self) -> u64;
+    fn skip_bytes(&mut self, n: u64) -> Result<()>;
     fn int(&mut self) -> Result<i32>;
     fn ints(&mut self, out: &mut [i32]) -> Result<()>;
     fn reals(&mut self, out: &mut [f64]) -> Result<()>;
@@ -142,6 +143,10 @@ impl<'a> Binary<'a> {
 impl Wire for Binary<'_> {
     fn consumed(&self) -> u64 {
         self.r.consumed()
+    }
+
+    fn skip_bytes(&mut self, n: u64) -> Result<()> {
+        self.r.skip(n)
     }
 
     fn int(&mut self) -> Result<i32> {
@@ -295,6 +300,10 @@ impl<'a> Ascii<'a> {
 impl Wire for Ascii<'_> {
     fn consumed(&self) -> u64 {
         self.r.consumed()
+    }
+
+    fn skip_bytes(&mut self, n: u64) -> Result<()> {
+        self.r.skip(n)
     }
 
     fn int(&mut self) -> Result<i32> {

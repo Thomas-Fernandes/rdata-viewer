@@ -1,0 +1,10 @@
+[["",{"class":["list"],"type":"list","length":5,"children":[
+["a",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}],
+["b",{"class":["list"],"type":"list","length":2,"children":[
+["c",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["x"]]}}],
+["d",{"class":["list"],"type":"list","length":2,"children":[
+["e",{"class":["logical"],"type":"logical","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["TRUE"]]}}],
+["[[2]]",{"class":["NULL"],"type":"NULL","length":0}]]}]]}],
+["[[3]]",{"class":["NULL"],"type":"NULL","length":0}],
+["[[4]]",{"class":["list"],"type":"list","length":0}],
+["[[5]]",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["3","2","1"]]}}]]}]]

@@ -1,0 +1,7 @@
+[["",{"class":["list"],"type":"list","length":3,"children":[
+["first",{"class":["environment"],"type":"environment","length":1,"children":[
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}],
+["second",{"class":["environment"],"type":"environment","length":1,"children":[
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}],
+["copy",{"class":["environment"],"type":"environment","length":1,"children":[
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}]]}]]

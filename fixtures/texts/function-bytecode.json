@@ -1,0 +1,1 @@
+[["",{"class":["function"],"type":"closure","length":1,"code":"function (x, y = 1) \u000a{\u000a    for (i in seq_len(x)) y <- y * i\u000a    y\u000a}"}]]

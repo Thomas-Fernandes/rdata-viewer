@@ -1,0 +1,22 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["POSIXct","POSIXt"],
+   "dim": null,
+   "length": 2,
+   "value": {
+    "type": "double",
+    "attributes": [
+     {
+      "name": "class",
+      "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+     },
+     {"name": "tzone", "value": {"type": "character", "length": 1, "values": ["Nowhere/City"]}}
+    ],
+    "length": 2,
+    "values": ["0","3600"]
+   }
+  }
+ ]
+}

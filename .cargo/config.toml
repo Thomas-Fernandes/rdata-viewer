@@ -3,4 +3,4 @@
 rustflags = ["-Clink-arg=-zstack-size=4194304"]
 
 [target.wasm32-wasip1]
-runner = "node tests/wasi.mjs"
+runner = "node ../rdata/tests/wasi.mjs"

@@ -1,0 +1,5 @@
+[["",{"class":["list"],"type":"list","length":4,"children":[
+["[[1]]",{"class":["name"],"type":"symbol","length":1,"code":"["}],
+["[[2]]",{"class":["name"],"type":"symbol","length":1,"code":"x"}],
+["[[3]]",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}],
+["[[4]]",{"class":["name"],"type":"symbol","length":1,"code":""}]]}]]

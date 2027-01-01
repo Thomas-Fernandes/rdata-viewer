@@ -1,0 +1,9 @@
+[["",{"class":["dgCMatrix"],"type":"S4","dim":[2,0],"children":[
+["i",{"class":["integer"],"type":"integer","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["p",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["0"]]}}],
+["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2","0"]]}}],
+["Dimnames",{"class":["list"],"type":"list","length":2,"children":[
+["[[1]]",{"class":["NULL"],"type":"NULL","length":0}],
+["[[2]]",{"class":["NULL"],"type":"NULL","length":0}]]}],
+["x",{"class":["numeric"],"type":"double","length":0,"table":{"rows":[],"names":[""],"columns":[[]]}}],
+["factors",{"class":["list"],"type":"list","length":0}]]}]]

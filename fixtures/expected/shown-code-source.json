@@ -1,0 +1,109 @@
+{
+ "objects": [
+  {
+   "name": null,
+   "class": ["function"],
+   "dim": null,
+   "length": 1,
+   "value": {
+    "type": "closure",
+    "attributes": [
+     {
+      "name": "srcref",
+      "value": {
+       "type": "integer",
+       "attributes": [
+        {"name": "class", "value": {"type": "character", "length": 1, "values": ["srcref"]}},
+        {
+         "name": "srcfile",
+         "value": {
+          "type": "environment",
+          "id": 1,
+          "attributes": [
+           {
+            "name": "class",
+            "value": {"type": "character", "length": 2, "values": ["srcfilecopy","srcfile"]}
+           }
+          ],
+          "enclosure": {"type": "environment", "special": "empty"},
+          "variables": [
+           {"name": "Enc", "value": {"type": "character", "length": 1, "values": ["unknown"]}},
+           {"name": "filename", "value": {"type": "character", "length": 1, "values": ["example.R"]}},
+           {"name": "fixedNewlines", "value": {"type": "logical", "length": 1, "values": [true]}},
+           {"name": "isFile", "value": {"type": "logical", "length": 1, "values": [false]}},
+           {
+            "name": "lines",
+            "value": {"type": "character", "length": 1, "values": ["(function(x) x + 1) # why"]}
+           },
+           {
+            "name": "parseData",
+            "value": {
+             "type": "integer",
+             "attributes": [
+              {"name": "class", "value": {"type": "character", "length": 1, "values": ["parseData"]}},
+              {"name": "dim", "value": {"type": "integer", "length": 2, "values": [8,15]}},
+              {
+               "name": "text",
+               "value": {
+                "type": "character",
+                "length": 15,
+                "values": ["(","function","(","x",")","x","+","","1","",")","","","","# why"]
+               }
+              },
+              {
+               "name": "tokens",
+               "value": {
+                "type": "character",
+                "length": 15,
+                "values": ["'('","FUNCTION","'('","SYMBOL_FORMALS","')'","SYMBOL","'+'","expr","NUM_CONST","expr","')'","expr","expr","expr","COMMENT"]
+               }
+              }
+             ],
+             "length": 120,
+             "values": [1,1,1,1,1,40,1,17,1,2,1,9,1,264,2,15,1,10,1,10,1,40,3,15,1,11,1,11,1,292,4,15,1,12,1,12,1,41,5,15,1,14,1,14,1,263,7,9,1,16,1,16,1,43,8,13,1,14,1,14,0,79,9,13,1,18,1,18,1,261,10,11,1,18,1,18,0,79,11,13,1,19,1,19,1,41,12,17,1,14,1,18,0,79,13,15,1,2,1,18,0,79,15,17,1,1,1,19,0,79,17,0,1,21,1,25,1,290,18,0]
+            }
+           },
+           {
+            "name": "timestamp",
+            "value": {
+             "type": "double",
+             "attributes": [
+              {
+               "name": "class",
+               "value": {"type": "character", "length": 2, "values": ["POSIXct","POSIXt"]}
+              }
+             ],
+             "length": 1,
+             "values": ["0"]
+            }
+           },
+           {"name": "wd", "value": {"type": "character", "length": 1, "values": ["/home/user"]}}
+          ]
+         }
+        }
+       ],
+       "length": 8,
+       "values": [1,2,1,18,2,18,1,1]
+      }
+     }
+    ],
+    "formals": {
+     "type": "pairlist",
+     "tags": ["x"],
+     "values": [
+      {"type": "symbol", "name": ""}
+     ]
+    },
+    "body": {
+     "type": "language",
+     "values": [
+      {"type": "symbol", "name": "+"},
+      {"type": "symbol", "name": "x"},
+      {"type": "double", "length": 1, "values": ["1"]}
+     ]
+    },
+    "environment": {"type": "environment", "special": "global"}
+   }
+  }
+ ]
+}
