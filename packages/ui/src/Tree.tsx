@@ -1,5 +1,6 @@
 import type { Element } from '@rdata-viewer/engine';
 import { Fragment } from 'preact';
+import { useMemo } from 'preact/hooks';
 import { Icon, shapeOf } from './Icon';
 import { Refusal } from './Message';
 import type { Session } from './session';
@@ -27,11 +28,21 @@ export function Tree(props: Props) {
 
 function Lines({ elements, level, ...props }: Props & { elements: Element[]; level: number }) {
   const { session, onClose } = props;
+  const { current, entry } = session;
   return elements.map((element) => {
     const isOpen = session.isOpen(element);
     return (
       <Fragment key={element.path}>
-        <Line session={session} element={element} level={level} isOpen={isOpen} onClose={onClose} />
+        <Line
+          session={session}
+          element={element}
+          level={level}
+          canOpen={session.canOpen(element)}
+          isOpen={isOpen}
+          isCurrent={element === current}
+          isEntry={element === entry}
+          onClose={onClose}
+        />
         {isOpen && <Lines {...props} elements={session.inside(element)} level={level + 1} />}
         {isOpen && <Refusal failure={session.refusalOf(element)} />}
         {isOpen && session.hasMore(element) && (
@@ -53,14 +64,21 @@ interface LineProps {
   session: Session;
   element: Element;
   level: number;
+  canOpen: boolean;
   isOpen: boolean;
+  isCurrent: boolean;
+  isEntry: boolean;
   onClose(): void;
 }
 
-function Line({ session, element, level, isOpen, onClose }: LineProps) {
+/** A click changes two lines: the others are not drawn again. */
+function Line(props: LineProps) {
+  return useMemo(() => <DrawnLine {...props} />, Object.values(props));
+}
+
+function DrawnLine(props: LineProps) {
+  const { session, element, level, canOpen, isOpen, isCurrent, isEntry, onClose } = props;
   const name = session.nameOf(element);
-  const canOpen = session.canOpen(element);
-  const isCurrent = element === session.current;
   function click() {
     // A second click closes it.
     if (canOpen && (isCurrent || !isOpen)) session.toggle(element);
@@ -79,7 +97,7 @@ function Line({ session, element, level, isOpen, onClose }: LineProps) {
       class="tree-line"
       role="treeitem"
       style={{ '--level': level }}
-      tabIndex={element === session.entry ? 0 : -1}
+      tabIndex={isEntry ? 0 : -1}
       aria-level={level}
       aria-selected={isCurrent}
       aria-expanded={canOpen ? isOpen : undefined}

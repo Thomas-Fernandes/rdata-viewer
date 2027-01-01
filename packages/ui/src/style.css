@@ -127,7 +127,6 @@ button {
   flex: none;
   width: min(250px, 40%);
   padding: 6px 0;
-  overflow: auto;
   background: var(--side);
   border-right: 1px solid var(--line);
 }
@@ -225,9 +224,12 @@ button {
   min-height: 0;
 }
 
+/* Without `contain`, their lines are measured twice: without a scrollbar, then with one. */
+.tree,
 .list,
 .code {
   overflow: auto;
+  contain: size;
 }
 
 .status {

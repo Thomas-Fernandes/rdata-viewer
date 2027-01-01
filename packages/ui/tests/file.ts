@@ -490,6 +490,19 @@ export function testFile(name: BrowserName): void {
     await tab.close();
   });
 
+  test.concurrent('a click draws two lines of the tree, not all of them', async ({ expect }) => {
+    const objects = series('n', 50).map((name) => [name, numbers(2)]);
+    const tab = await open('many.RData', rdata(Object.fromEntries(objects)));
+    await tab.evaluate(() => {
+      page.drawn = 0;
+    });
+    await line(tab, 'n30').click();
+    await tab.getByRole('grid', { name: 'n30' }).waitFor();
+    expect(await line(tab, 'n30').getAttribute('aria-selected')).toBe('true');
+    expect(await tab.evaluate(() => page.drawn)).toBe(2);
+    await tab.close();
+  });
+
   test.concurrent('a table inside a large one can be opened', async ({ expect }) => {
     const columns = series('V', 2_100).map((name): [string, Lines] => [name, numbers(2)]);
     const wide = frame(2, ...columns, ['inner', named(2, 'p', 'q')]);
@@ -512,6 +525,15 @@ export function testFile(name: BrowserName): void {
     await expect.poll(() => tab.getByRole('treeitem').count()).toBe(2);
     const stops = tab.locator('[role=treeitem][tabindex="0"]');
     expect(await stops.allInnerTexts()).toEqual([expect.stringMatching(/^b/)]);
+
+    // What is shown goes from inside a closed element to this element.
+    await tab.locator('.path').getByRole('button', { name: 'b' }).click();
+    await tab.getByRole('treeitem', { name: 'b', selected: true }).waitFor();
+    await tab.locator('.list').getByRole('button', { name: '[[1]]' }).click();
+    await line(tab, 'b').press('ArrowLeft');
+    await expect.poll(() => tab.getByRole('treeitem').count()).toBe(2);
+    await line(tab, 'a').click();
+    await expect.poll(() => stops.allInnerTexts()).toEqual([expect.stringMatching(/^a/)]);
     await tab.close();
   });
 
