@@ -2,7 +2,7 @@
 //! objects, and a program cannot go on once it has no memory left.
 //!
 //! A vector grows in one of two ways: twice as large each time when nobody knows
-//! how many elements will come, or by quarters of the length that the file
+//! how many elements will come, or by steps up to the length that the file
 //! announces.
 
 use crate::error::{Error, Result};
@@ -83,18 +83,18 @@ impl Memory {
     }
 
     /// Makes room for at least one more of the `n` elements that a file
-    /// announces. It may lie, so the room is at most four times what was really
-    /// read. Going up to `n` by quarters also means that the last move copies a
-    /// quarter of it.
+    /// announces. It may lie, so the room is at most 16 times what was really
+    /// read. The last move then only needs a sixteenth more than `n`.
     pub fn make_room<T>(&mut self, v: &mut Vec<T>, n: u64) -> Result<()> {
         const FIRST: u64 = 16;
+        const STEP: u64 = 16;
         if v.len() < v.capacity() {
             return Ok(());
         }
         let read = v.len() as u64;
         let mut room = n;
-        while room / 4 > read.max(FIRST) {
-            room /= 4;
+        while room / STEP > read.max(FIRST) {
+            room /= STEP;
         }
         let more = usize::try_from(room.saturating_sub(read)).map_err(|_| Error::TooLarge)?;
         self.reserve(v, more)
@@ -140,7 +140,7 @@ mod tests {
     fn an_announced_length_is_not_trusted() {
         let mut v: Vec<i32> = Vec::new();
         Memory::new(LIMIT).make_room(&mut v, 200_000_000).unwrap();
-        assert!(v.capacity() < 100);
+        assert!(v.capacity() <= 256);
     }
 
     #[test]
