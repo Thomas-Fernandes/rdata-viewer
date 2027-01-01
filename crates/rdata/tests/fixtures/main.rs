@@ -35,7 +35,7 @@ const NOT_KNOWN: [(&str, &[&str]); 6] = [
 ];
 
 /// The hostile files that the reader refuses although R opens them, and why.
-const REFUSED: [(&str, &str); 14] = [
+const REFUSED: [(&str, &str); 15] = [
     (
         "bzip2-trailing-bytes.rds",
         "the end is checked, R ignores it",
@@ -60,6 +60,7 @@ const REFUSED: [(&str, &str); 14] = [
         "class-unknown.rds",
         "R shows an empty vector, with a warning",
     ),
+    ("nested-1000.rds", "the stack would not be enough"),
     ("nested-shared-code.rds", "the stack would not be enough"),
     ("nested-pointers.rds", "the stack would not be enough"),
     ("nested-in-itself.rds", "an object cannot hold itself here"),

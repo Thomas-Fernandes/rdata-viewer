@@ -12,7 +12,7 @@
   "scripts": {
     "build": "node build.js",
     "types": "tsc && tsc -p tests",
-    "test": "playwright-core install --only-shell chromium && vitest run",
+    "test": "playwright-core install --only-shell chromium firefox && vitest run",
     "check": "pnpm build && pnpm types && pnpm test"
   },
   "devDependencies": {

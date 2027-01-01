@@ -74,6 +74,7 @@ export interface Failure {
    * Why a file cannot be opened: `notR`, `incomplete`, `damaged`, `unsupported`
    * or `tooLarge`. Why something in it cannot be shown: `tooMuch`, `notFound`,
    * `notATable` or `notCode`. After `stopped` or `closed`, open the file again.
+   * With `notStarted`, no file can be read.
    */
   kind:
     | 'notR'
@@ -85,6 +86,7 @@ export interface Failure {
     | 'notFound'
     | 'notATable'
     | 'notCode'
+    | 'notStarted'
     | 'stopped'
     | 'closed';
   /** For the person who opens the file. */

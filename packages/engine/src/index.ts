@@ -1,6 +1,6 @@
 import type { Answer, Explorer, Failure } from './contract';
 import { explorerOf } from './explorer';
-import { CLOSED, STOPPED } from './failures';
+import { CLOSED, NOT_STARTED, STOPPED } from './failures';
 import type { Question, Reply, Start } from './protocol';
 
 export type * from './contract';
@@ -35,6 +35,7 @@ function startWorker() {
   URL.revokeObjectURL(url);
 
   const waiting: ((reply: Reply) => void)[] = [];
+  let hasStarted = false;
   let ended: Reply | undefined;
 
   /** From now on, every answer is this failure. */
@@ -44,8 +45,9 @@ function startWorker() {
     for (const resolve of waiting.splice(0)) resolve(ended);
   }
 
-  worker.onerror = () => end(STOPPED);
+  worker.onerror = () => end(hasStarted ? STOPPED : NOT_STARTED);
   worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+    hasStarted = true;
     waiting.shift()?.(data);
     if (!data.ok && data.failure.kind === 'stopped') end(data.failure);
   };

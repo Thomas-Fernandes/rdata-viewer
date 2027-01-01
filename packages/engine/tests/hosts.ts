@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { type Browser, chromium, type Page } from 'playwright-core';
+import { chromium, firefox, type Page } from 'playwright-core';
 import type * as Engine from '../src';
 import { explorerOf } from '../src/explorer';
 import type { Question, Reply } from '../src/protocol';
@@ -59,9 +59,12 @@ const ORIGIN = 'http://engine.test';
 const PAGE = `import { open } from '/index.js'; window.openFile = open;`;
 declare const openFile: typeof Engine.open;
 
+const browsers = { chromium, firefox };
+export type BrowserName = keyof typeof browsers;
+
 /** The whole package, in a page where nothing else is allowed. */
-export async function startBrowser(policy = POLICY) {
-  const browser: Browser = await chromium.launch();
+export async function startBrowser(name: BrowserName, policy = POLICY) {
+  const browser = await browsers[name].launch();
   const page: Page = await browser.newPage();
   const files = new Map<string, [type: string, body: Uint8Array]>([
     ['/', ['text/html', Buffer.from('<script type="module" src="/page.js"></script>')]],
