@@ -54,6 +54,21 @@ struct Known {
 /// of a hash map, its lookups cannot be made slow by the choice of the numbers.
 type Shared = BTreeMap<i32, Known>;
 
+/// What R says of these bytes. `None` when they have to be converted, or are not
+/// valid.
+#[inline(always)]
+fn encoding(flags: i32, text: &[u8]) -> Option<TextEncoding> {
+    let has = |mask| (flags >> 12) & mask != 0;
+    match text {
+        _ if text.contains(&0) => None,
+        _ if text.is_ascii() || has(UTF8_MASK) => Some(TextEncoding::Utf8),
+        _ if has(LATIN1_MASK) => Some(TextEncoding::Latin1),
+        _ if has(BYTES_MASK) => Some(TextEncoding::Bytes),
+        _ if has(ASCII_MASK) => Some(TextEncoding::Unknown), // R trusts the mark
+        _ => None,
+    }
+}
+
 fn is_pairlike(t: u8) -> bool {
     matches!(t, LIST | LANG | DOT)
 }
@@ -332,6 +347,7 @@ impl<'a, W: Wire> Items<'a, W> {
     }
 
     /// The marks of a string and its length in bytes, `None` for `NA`.
+    #[inline(always)]
     fn charsxp(&mut self) -> Result<(i32, Option<u64>)> {
         let flags = self.w.int()?;
         if flags & (0xff | HAS_ATTR) != i32::from(CHAR) {
@@ -348,25 +364,18 @@ impl<'a, W: Wire> Items<'a, W> {
 
     /// Reads a string into `self.text`. `None` for `NA`.
     fn string(&mut self) -> Result<Option<TextEncoding>> {
-        let (flags, Some(length)) = self.charsxp()? else {
-            return Ok(None);
-        };
+        let (flags, length) = self.charsxp()?;
+        length.map(|length| self.text(flags, length)).transpose()
+    }
+
+    /// Reads the bytes of a string into `self.text`.
+    fn text(&mut self, flags: i32, length: u64) -> Result<TextEncoding> {
         self.w.string(length, &mut self.text, &mut self.memory)?;
+        if let Some(encoding) = encoding(flags, &self.text) {
+            return Ok(encoding);
+        }
         if self.text.contains(&0) {
             return Err(self.malformed("a string with a zero byte"));
-        }
-        let levels = flags >> 12;
-        if self.text.is_ascii() || levels & UTF8_MASK != 0 {
-            return Ok(Some(TextEncoding::Utf8));
-        }
-        if levels & LATIN1_MASK != 0 {
-            return Ok(Some(TextEncoding::Latin1));
-        }
-        if levels & BYTES_MASK != 0 {
-            return Ok(Some(TextEncoding::Bytes));
-        }
-        if levels & ASCII_MASK != 0 {
-            return Ok(Some(TextEncoding::Unknown)); // R trusts the mark
         }
         let encoding = self
             .native
@@ -374,7 +383,7 @@ impl<'a, W: Wire> Items<'a, W> {
         if encoding == TextEncoding::Utf8 {
             std::mem::swap(&mut self.text, &mut self.converted);
         }
-        Ok(Some(encoding))
+        Ok(encoding)
     }
 
     /// The next `n` strings. When they take more than `room`, only the first ones,
@@ -385,10 +394,21 @@ impl<'a, W: Wire> Items<'a, W> {
         let mut strings = Strings::default();
         let mut size = 0;
         for i in 1..=n {
-            let encoding = self.string()?;
-            let string = encoding.map(|encoding| (encoding, self.text.as_slice()));
-            strings.push(string, &mut self.memory)?;
-            size += (Strings::EACH + string.map_or(0, |(_, text)| text.len())) as u64;
+            let (flags, length) = self.charsxp()?;
+            let there = length.and_then(|length| self.w.string_in_memory(length));
+            let there = there.and_then(|text| Some((encoding(flags, text)?, text)));
+            let length = if let Some((_, text)) = there {
+                let length = text.len();
+                strings.push(there, &mut self.memory)?;
+                self.w.skip_string(length as u64)?;
+                length
+            } else {
+                let encoding = length.map(|length| self.text(flags, length));
+                let string = encoding.transpose()?.map(|x| (x, self.text.as_slice()));
+                strings.push(string, &mut self.memory)?;
+                string.map_or(0, |(_, text)| text.len())
+            };
+            size += (Strings::EACH + length) as u64;
             let all = if i.is_multiple_of(MANY) {
                 (size / i).saturating_mul(n)
             } else {
@@ -1471,6 +1491,38 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Strings are taken from the buffer, but for those that it cuts.
+    #[test]
+    fn strings_are_read_across_buffers() {
+        let text = |i: usize| match i % 1000 {
+            0 => "x".repeat(70_000),
+            1 => "é".repeat(i % 9),
+            _ => i.to_string(),
+        };
+        let mut bytes = file(&[16, 30_000]);
+        for i in 0..30_000 {
+            let text = text(i);
+            bytes.extend(
+                [1 << 15 | 9, text.len() as u32]
+                    .map(u32::to_be_bytes)
+                    .concat(),
+            );
+            bytes.extend(text.bytes());
+        }
+        let read = |bytes: &[u8]| parse(&mut &*bytes, u64::MAX, &mut Kept::default());
+        let Value::Character(strings) = read(&bytes).unwrap().root.value else {
+            panic!("not strings");
+        };
+        assert_eq!(strings.len(), 30_000);
+        for (i, string) in strings.iter().enumerate() {
+            assert_eq!(string.and_then(|x| x.text), Some(text(i).into()));
+        }
+        let last = bytes.len();
+        bytes[last - 1] = 0;
+        let error = read(&bytes).unwrap_err().to_string();
+        assert!(error.contains("a string with a zero byte"), "{error}");
     }
 
     #[test]
