@@ -1,29 +1,40 @@
 import * as vscode from 'vscode';
-import { forPage } from './bytes';
 import type { Message, Request } from './messages';
+import { sendParts } from './parts';
 import { nameOf, watch } from './watch';
 
 export function activate({ extensionUri, subscriptions }: vscode.ExtensionContext): void {
-  const built = (name: string) => bytesAt(vscode.Uri.joinPath(extensionUri, 'dist', name));
+  /** Not a Buffer, which VS Code gives: a page does not receive it as bytes. */
+  const built = async (name: string) =>
+    new Uint8Array(
+      await vscode.workspace.fs.readFile(vscode.Uri.joinPath(extensionUri, 'dist', name))
+    );
 
   const provider: vscode.CustomReadonlyEditorProvider = {
     openCustomDocument: (uri) => ({ uri, dispose() {} }),
     async resolveCustomEditor({ uri }, panel) {
       const { webview } = panel;
       const send = (message: Message) => webview.postMessage(message);
+      let reading = new AbortController();
       webview.onDidReceiveMessage(async (request: Request) => {
         if (request === 'openWith') {
           return vscode.commands.executeCommand('workbench.action.reopenWithEditor');
         }
+        reading.abort();
+        reading = new AbortController();
+        const { signal } = reading;
         if (request === 'start') {
           // The page says what it cannot start.
           const wasm = await built('engine.wasm').catch(() => new Uint8Array());
           send({ type: 'engine', wasm });
         }
-        return send(await readFile(uri));
+        return sendFile(uri, send, signal);
       });
       const watcher = watch(uri, () => send({ type: 'changed' }));
-      panel.onDidDispose(() => watcher.dispose());
+      panel.onDidDispose(() => {
+        reading.abort();
+        watcher.dispose();
+      });
       webview.options = { enableScripts: true, localResourceRoots: [] };
       webview.html = new TextDecoder().decode(await built('page.html'));
     },
@@ -36,15 +47,17 @@ export function activate({ extensionUri, subscriptions }: vscode.ExtensionContex
   );
 }
 
-const bytesAt = async (uri: vscode.Uri) => forPage(await vscode.workspace.fs.readFile(uri));
-
-async function readFile(uri: vscode.Uri): Promise<Message> {
+async function sendFile(
+  uri: vscode.Uri,
+  send: (message: Message) => Thenable<unknown>,
+  signal: AbortSignal
+): Promise<void> {
   const name = nameOf(uri);
   try {
-    const bytes = await bytesAt(uri);
-    return { type: 'file', file: { name, size: bytes.length }, bytes };
+    const bytes = await vscode.workspace.fs.readFile(uri);
+    await sendParts({ name, size: bytes.length }, bytes, send, signal);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { type: 'failure', file: { name, size: 0 }, message };
+    send({ type: 'failure', file: { name, size: 0 }, message });
   }
 }
