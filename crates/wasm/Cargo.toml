@@ -8,6 +8,8 @@ publish.workspace = true
 
 [lib]
 crate-type = ["cdylib"]
+# The tests of packages/engine use it.
+test = false
 
 [dependencies]
 explorer = { path = "../explorer" }

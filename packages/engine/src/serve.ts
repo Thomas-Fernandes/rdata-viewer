@@ -1,18 +1,23 @@
 import { Explorer, initSync } from '../dist/bindings/wasm';
-import type { Questions } from './contract';
-import { isFailure, STOPPED } from './failures';
+import type { Failure, Questions } from './contract';
 import type { Question, Reply, Start } from './protocol';
 
 /** Opens the file of the first message, and answers the next ones. */
 export function serve(): (message: Start | Question) => Reply {
   let explorer: Questions;
-  return (message) =>
-    reply(() => {
+  return (message) => {
+    try {
       if ('name' in message) {
-        return Reflect.apply(explorer[message.name], explorer, message.args);
+        return { ok: true, value: Reflect.apply(explorer[message.name], explorer, message.args) };
       }
       explorer = start(message);
-    });
+      return { ok: true, value: undefined };
+    } catch (error) {
+      if (isFailure(error)) return { ok: false, failure: error };
+      // The module has stopped. Uncaught, this ends the worker too.
+      throw error;
+    }
+  };
 }
 
 function start({ module, file, zone }: Start): Questions {
@@ -25,10 +30,7 @@ function start({ module, file, zone }: Start): Questions {
   return new Explorer({ read }, zone);
 }
 
-function reply(run: () => unknown): Reply {
-  try {
-    return { ok: true, value: run() };
-  } catch (error) {
-    return { ok: false, failure: isFailure(error) ? error : STOPPED };
-  }
+/** What the module throws on purpose. */
+function isFailure(error: unknown): error is Failure {
+  return typeof error === 'object' && error !== null && 'kind' in error;
 }

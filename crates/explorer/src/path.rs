@@ -4,11 +4,13 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Serialize, Serializer};
+use ts_rs::TS;
 
 /// The way to an element from the top of the file, written like `0/3/@2`. It
 /// holds positions and not names, which can be absent, repeated or unreadable:
 /// it always finds the same element again in the same file.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, TS)]
+#[ts(type = "string")]
 pub struct Path(pub Vec<Step>);
 
 /// Positions are counted from 0.

@@ -1,21 +1,35 @@
 import { gzipSync } from 'node:zlib';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { initSync } from '../dist/bindings/wasm';
-import { testEngine } from './engine';
-import { longTable } from './files';
-import { openInNode, wasm } from './hosts';
-import { unwrap } from './text';
+import { serve } from '../src/serve';
+import { longTable, valid, wasm } from './files';
 
-test('the module is small, and a long table takes little more than its values', async () => {
+const module = new WebAssembly.Module(wasm);
+
+test('the module is small', () => {
   expect(gzipSync(wasm).length).toBeLessThan(340_000);
-  const { memory } = initSync({ module: wasm });
+});
+
+test('a long table takes little more than its values', () => {
+  const { memory } = initSync({ module });
   // Objects inside each other need the 4 MB of stack of .cargo/config.toml.
   expect(memory.buffer.byteLength).toBeGreaterThan(4 * 2 ** 20);
 
   const rows = 2_000_000;
-  const explorer = unwrap(await openInNode(longTable(rows)));
-  unwrap(await explorer.rows('', rows - 3, rows, 0, 2));
+  const answer = serve();
+  answer({ module, file: longTable(rows), zone: 'UTC' });
+  expect(answer({ name: 'rows', args: ['', rows - 3, rows, 0, 2] })).toMatchObject({ ok: true });
   expect(memory.buffer.byteLength).toBeLessThan(1.5 * 12 * rows);
 });
 
-testEngine(openInNode);
+test('a text that is too long for JavaScript does not stop the module', () => {
+  const answer = serve();
+  answer({ module, file: valid('data-frame.rds'), zone: 'UTC' });
+  // What a browser does above 500 million characters or so.
+  vi.spyOn(JSON, 'parse').mockImplementationOnce(() => {
+    throw new RangeError('Invalid string length');
+  });
+  const cell = { name: 'cell', args: ['', 0, 0] } as const;
+  expect(answer({ ...cell, args: [...cell.args] })).toMatchObject({ failure: { kind: 'tooMuch' } });
+  expect(answer({ ...cell, args: [...cell.args] })).toMatchObject({ ok: true });
+});

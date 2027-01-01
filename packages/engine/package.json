@@ -7,7 +7,7 @@
       "types": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./module.wasm": "./dist/module.wasm"
+    "./module.wasm": "./dist/bindings/wasm_bg.wasm"
   },
   "scripts": {
     "build": "node build.js",

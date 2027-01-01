@@ -1,105 +1,56 @@
 import { readFile } from 'node:fs/promises';
-import { chromium, firefox, type Page } from 'playwright-core';
+import { chromium, firefox, type JSHandle } from 'playwright-core';
 import type * as Engine from '../src';
 import { explorerOf } from '../src/explorer';
-import type { Question, Reply } from '../src/protocol';
-import { serve } from '../src/serve';
-
-type Bytes = Uint8Array<ArrayBuffer>;
-export type Open = (file: Bytes, zone?: string) => Promise<Engine.Answer<Engine.Explorer>>;
-
-const dist = (name: string) => readFile(`${import.meta.dirname}/../dist/${name}`);
-export const wasm = new Uint8Array(await dist('module.wasm'));
-
-/** The same module, that can have only `pages` of 64 KB of memory. */
-export function withMemory(pages: number): Bytes {
-  const MEMORY = 5;
-  let at = 8;
-  while (wasm[at] !== MEMORY) {
-    const [size, start] = number(at + 1);
-    at = start + size;
-  }
-  const [size, start] = number(at + 1);
-  const [least] = number(start + 2);
-  // One memory, with a limit.
-  const memory = [1, 1, ...leb(least), ...leb(pages)];
-  const end = wasm.subarray(start + size);
-  return new Uint8Array([...wasm.subarray(0, at + 1), memory.length, ...memory, ...end]);
-}
-
-/** A number of the module, and where the next thing starts. */
-function number(at: number): [value: number, end: number] {
-  const byte = wasm[at] ?? 0;
-  if (byte < 128) return [byte, at + 1];
-  const [rest, end] = number(at + 1);
-  return [(byte % 128) + 128 * rest, end];
-}
-
-function leb(value: number): number[] {
-  return value < 128 ? [value] : [(value % 128) + 128, ...leb(Math.floor(value / 128))];
-}
-
-/** The module in Node, without its worker. */
-export const openInNode: Open = async (file, zone = 'UTC') => {
-  const answer = serve();
-  const opened = answer({ module: await WebAssembly.compile(wasm), file, zone });
-  if (!opened.ok) return opened;
-  const close = () => {}; // Node gives the memory back when the tests end.
-  return { ok: true, value: explorerOf(async (question) => answer(question), close) };
-};
-
-/** No more than what the package needs. */
-export const POLICY = [
-  "default-src 'none'",
-  "connect-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  'worker-src blob:',
-];
-const ORIGIN = 'http://engine.test';
-const PAGE = `import { open } from '/index.js'; window.openFile = open;`;
-declare const openFile: typeof Engine.open;
+import type { Question } from '../src/protocol';
+import { type Bytes, wasm } from './files';
 
 const browsers = { chromium, firefox };
 export type BrowserName = keyof typeof browsers;
 
+/** No more than what the package needs. */
+export const POLICY = [
+  "default-src 'none'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  'worker-src blob:',
+];
+const PAGES: Record<string, [type: string, body: string | Buffer]> = {
+  '/': ['text/html', '<script type="module" src="/page.js"></script>'],
+  '/page.js': ['text/javascript', `import { open } from '/index.js'; window.openFile = open;`],
+  '/index.js': ['text/javascript', await readFile(`${import.meta.dirname}/../dist/index.js`)],
+};
+declare global {
+  const openFile: typeof Engine.open;
+}
+
 /** The whole package, in a page where nothing else is allowed. */
 export async function startBrowser(name: BrowserName, policy = POLICY) {
   const browser = await browsers[name].launch();
-  const page: Page = await browser.newPage();
-  const files = new Map<string, [type: string, body: Uint8Array]>([
-    ['/', ['text/html', Buffer.from('<script type="module" src="/page.js"></script>')]],
-    ['/page.js', ['text/javascript', Buffer.from(PAGE)]],
-    ['/index.js', ['text/javascript', await dist('index.js')]],
-  ]);
+  const page = await browser.newPage({ timezoneId: 'Asia/Tokyo' });
   await page.route('**', (route) => {
-    const found = files.get(new URL(route.request().url()).pathname);
-    if (!found) return route.fulfill({ status: 404 });
-    const headers = { 'content-type': found[0], 'content-security-policy': policy.join(';') };
-    return route.fulfill({ headers, body: Buffer.from(found[1]) });
+    const [type, body] = PAGES[new URL(route.request().url()).pathname] ?? ['text/plain', ''];
+    const headers = { 'content-type': type, 'content-security-policy': policy.join(';') };
+    return route.fulfill({ headers, body });
   });
-  await page.goto(ORIGIN);
+  await page.goto('http://engine.test');
+  const module = await page.evaluateHandle((bytes) => WebAssembly.compile(bytes), wasm);
 
-  const open = async (file: Bytes, zone = 'UTC', module = wasm): ReturnType<Open> => {
-    files.set('/file', ['application/octet-stream', file]);
-    files.set('/module', ['application/wasm', module]);
-    const answer = await page.evaluateHandle(async (zone) => {
-      const load = async (url: string) => (await fetch(url)).arrayBuffer();
-      const module = await WebAssembly.compile(await load('/module'));
-      return openFile(module, new Uint8Array(await load('/file')), zone);
-    }, zone);
-    const failure = await answer.evaluate((answer) => (answer.ok ? undefined : answer.failure));
+  async function open(file: Bytes, zone?: string): Promise<Engine.Answer<Engine.Explorer>> {
+    const answer = await page.evaluateHandle(
+      ([module, file, zone]) => openFile(module, file, zone),
+      [module, file, zone] as const
+    );
+    const failure = await answer.evaluate((answer) => (answer.ok ? null : answer.failure));
     if (failure) return { ok: false, failure };
+    const explorer = (await answer.getProperty('value')) as JSHandle<Engine.Explorer>;
 
     const send = ({ name, args }: Question) =>
-      answer.evaluate(
-        (answer, [name, args]) =>
-          answer.ok
-            ? (Reflect.apply(answer.value[name], undefined, args) as Promise<Reply>)
-            : answer,
+      explorer.evaluate(
+        (explorer, [name, args]) => Reflect.apply(explorer[name], undefined, args) as never,
         [name, args] as const
       );
-    const close = () => void answer.evaluate((answer) => answer.ok && answer.value.close());
+    const close = () => void explorer.evaluate((explorer) => explorer.close());
     return { ok: true, value: explorerOf(send, close) };
-  };
-  return { open, page, close: () => browser.close() };
+  }
+  return { open, page, module, close: () => browser.close() };
 }

@@ -1,31 +1,30 @@
 import { readFileSync } from 'node:fs';
+import type { Answer } from '../src';
+
+export type Bytes = Uint8Array<ArrayBuffer>;
 
 const fixtures = `${import.meta.dirname}/../../../fixtures/`;
+const read = (path: string) => new Uint8Array(readFileSync(path));
 
-interface Case {
-  file: string;
-  expected: string;
-}
+export const wasm = read(`${import.meta.dirname}/../dist/bindings/wasm_bg.wasm`);
+export const fixture = (path: string): Bytes => read(fixtures + path);
+/** A file written by R 4.6. */
+export const valid = (name: string): Bytes => fixture(`files/r-4.6/${name}`);
 
-const { files, hostile }: Record<'files' | 'hostile', Case[]> = JSON.parse(
+const { hostile }: { hostile: { file: string }[] } = JSON.parse(
   readFileSync(`${fixtures}manifest.json`, 'utf8')
 );
-export const hostileFiles = hostile.map(({ file }) => file);
+/** They take seconds each, and the tests of the crates read them too. */
+const SLOW = ['hostile/huge-pairlist.rds', 'hostile/huge-zeros.rds'];
+export const hostileFiles = hostile.map(({ file }) => file).filter((file) => !SLOW.includes(file));
 
-export function fixture(path: string): Uint8Array<ArrayBuffer> {
-  return new Uint8Array(readFileSync(fixtures + path));
-}
-
-/** A file written by R 4.6, and how R shows it. */
-export function fixtureWithText(name: string): [file: Uint8Array<ArrayBuffer>, text: unknown] {
-  const found = files.find(({ file }) => file === `files/r-4.6/${name}`);
-  if (!found) throw new Error(`no fixture ${name}`);
-  const text = readFileSync(fixtures + found.expected.replace('expected/', 'texts/'), 'utf8');
-  return [fixture(found.file), JSON.parse(text)];
+export function unwrap<T>(answer: Answer<T>): T {
+  if (!answer.ok) throw new Error(answer.failure.message);
+  return answer.value;
 }
 
 /** `saveRDS(data.frame(n = 1:rows, half = 1:rows / 2))`, without R. */
-export function longTable(rows: number): Uint8Array<ArrayBuffer> {
+export function longTable(rows: number): Bytes {
   const text = (value: string) => [ints(0x40009, value.length), Buffer.from(value)];
   const texts = (...values: string[]) => [ints(16, values.length), ...values.flatMap(text)];
   const attribute = (name: string) => [ints(0x402, 1), ...text(name)];

@@ -6,6 +6,7 @@ use std::ops::Range;
 use rdata::sexptype::*;
 use rdata::{Cell, Format, Name, RObject, Value};
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::code::{self, Code, Origin};
 use crate::file::{Elements, FIRST, File, Kind};
@@ -17,7 +18,7 @@ use crate::table;
 use crate::vector::Vector;
 
 /// One line of the tree.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Element {
     pub path: Path,
@@ -28,7 +29,7 @@ pub struct Element {
     /// `typeof()`.
     pub type_of: &'static str,
     pub dim: Option<Vec<u64>>,
-    /// `None` when the file does not say it.
+    /// Nothing when the file does not say it.
     pub length: Option<u64>,
     /// One line that says what it holds.
     pub preview: Shown,
@@ -38,7 +39,7 @@ pub struct Element {
 }
 
 /// What an element is for the one above it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Role {
     Object,
