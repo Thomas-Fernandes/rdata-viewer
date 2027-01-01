@@ -114,7 +114,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        # macOS only before a release: GitHub is often short of these machines.
+        os: >-
+          ${{ fromJSON(startsWith(github.head_ref, 'release-please--')
+          && '["ubuntu-24.04", "windows-2025", "macos-15"]'
+          || '["ubuntu-24.04", "windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
