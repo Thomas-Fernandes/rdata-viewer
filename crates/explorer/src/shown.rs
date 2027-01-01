@@ -1,26 +1,31 @@
 //! Texts that are ready to be shown, and how R writes strings.
 
 use rdata::{Name, Text, TextEncoding};
+use serde::Serialize;
+use ts_rs::TS;
 
 /// A text for the screen. Nothing else has to be decided to show it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Shown {
     pub text: String,
     pub state: State,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How a text can differ from an ordinary value. The screen must show it.
+///
+/// - `missing`: `NA`. A text can also be made of these two letters.
+/// - `unreadable`: it cannot be shown as R does. The text says what is there,
+///   such as the bytes of an unknown encoding, `\xe9`, or why.
+/// - `stored`: as the file stores it. It has a class that we do not know, and that
+///   R may print in its own way. Only in lists: a column says it once for all.
+/// - `cut`: the start of something longer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub enum State {
     Value,
-    /// `NA`. A text can also be made of these two letters.
     Missing,
-    /// It cannot be shown as R does. The text says what is there: bytes of an
-    /// unknown encoding, as `\xe9`, or why.
     Unreadable,
-    /// As the file stores it. It has a class that we do not know, and that R may
-    /// print in its own way. Only in lists: a column says it once for all.
     Stored,
-    /// The start of something longer.
     Cut,
 }
 

@@ -1,0 +1,19 @@
+[package]
+name = "bindgen"
+description = "Writes the JavaScript around the module, and its types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bindgen"
+test = false
+
+[dependencies]
+explorer = { path = "../explorer" }
+ts-rs = { version = "12", default-features = false }
+wasm-bindgen-cli-support = "0.2"
+
+[lints]
+workspace = true

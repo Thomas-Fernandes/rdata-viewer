@@ -28,8 +28,10 @@ pub use table::{Column, Row, Table};
 pub use tree::{Element, Role};
 
 use file::File;
+use serde::Serialize;
 use table::Sheet;
 use tree::Place;
+use ts_rs::TS;
 
 /// An open file. Ranges are counted from 0, and cut to what exists. Those that
 /// still hold too much are errors.
@@ -52,7 +54,39 @@ pub enum Error {
     TooLarge,
 }
 
+/// The reason of an [`Error`], for a program. The first five are about the file,
+/// and the others about what was asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    NotR,
+    Incomplete,
+    Damaged,
+    Unsupported,
+    TooLarge,
+    NotFound,
+    NotATable,
+    NotCode,
+    TooMuch,
+}
+
 pub type Result<T> = std::result::Result<T, Error>;
+
+impl Error {
+    pub fn kind(&self) -> Kind {
+        match self {
+            Error::File(rdata::Error::NotSerialized) => Kind::NotR,
+            Error::File(rdata::Error::UnexpectedEof { .. }) => Kind::Incomplete,
+            Error::File(rdata::Error::Io(_) | rdata::Error::Malformed { .. }) => Kind::Damaged,
+            Error::File(rdata::Error::Unsupported { .. }) => Kind::Unsupported,
+            Error::File(rdata::Error::TooLarge) => Kind::TooLarge,
+            Error::NotFound => Kind::NotFound,
+            Error::NotATable => Kind::NotATable,
+            Error::NotCode => Kind::NotCode,
+            Error::TooLarge => Kind::TooMuch,
+        }
+    }
+}
 
 impl std::error::Error for Error {}
 

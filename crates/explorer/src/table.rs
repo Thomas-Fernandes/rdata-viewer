@@ -7,6 +7,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use rdata::{RObject, Value};
+use serde::Serialize;
+use ts_rs::TS;
 
 use crate::file::{Elements, File, Kind};
 use crate::object::{self, attribute, side_names};
@@ -17,7 +19,8 @@ use crate::vector::{self, Vector};
 
 /// The size of a table, and the names of its two sides if it has them, as the
 /// result of `table()` does.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct Table {
     pub rows: u64,
     pub columns: u64,
@@ -26,7 +29,8 @@ pub struct Table {
 }
 
 /// The header of a column.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct Column {
     /// The element of the tree that holds it.
     pub path: Path,
@@ -45,7 +49,7 @@ pub struct Column {
     pub is_stored: bool,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 pub struct Row {
     pub name: Shown,
     pub cells: Vec<Shown>,

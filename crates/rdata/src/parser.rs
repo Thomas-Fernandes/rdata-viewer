@@ -23,8 +23,9 @@ const S4_MASK: i32 = 1 << 4;
 const ASCII_MASK: i32 = 1 << 6;
 const LOCKED_MASK: i32 = 1 << 14;
 const ACTIVE_MASK: i32 = 1 << 15;
-/// Deeper objects are refused. In WebAssembly this needs a stack of 4 MB.
-const MAX_DEPTH: u32 = 1500;
+/// Deeper objects are refused. In WebAssembly this needs a stack of 4 MB, and the
+/// workers of Chromium stop from 1000 on, whatever that stack.
+const MAX_DEPTH: u32 = 800;
 /// In bytes, for R as well.
 const LONGEST_NAME: usize = 10_000;
 /// For the name of an encoding, R has the same limit. No builtin comes close.
@@ -1349,8 +1350,7 @@ mod tests {
             assert!(read(&nested(MAX_DEPTH - 1)).is_ok());
             let error = read(&nested(MAX_DEPTH)).unwrap_err().to_string();
             let place = "[[1]]".repeat(8);
-            let expected =
-                format!("objects this deep inside each other at {place}... (byte 12018)");
+            let expected = format!("objects this deep inside each other at {place}... (byte 6418)");
             assert_eq!(error, format!("cannot read {expected}"));
         };
         if cfg!(target_family = "wasm") {

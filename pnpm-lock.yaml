@@ -219,6 +219,24 @@ importers:
         specifier: 0.6.1
         version: 0.6.1
 
+  packages/engine:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      playwright-core:
+        specifier: ^1.66.1
+        version: 1.66.1
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.18))
+
 packages:
 
   '@azure/abort-controller@2.2.0':

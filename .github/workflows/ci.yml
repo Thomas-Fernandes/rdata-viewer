@@ -52,15 +52,30 @@ jobs:
       - run: rustup toolchain install
       - run: cargo fmt --check
       # For WebAssembly, because one of the tests only exists there.
-      - run: cargo clippy --locked --all-targets --target wasm32-wasip1 -- --deny warnings
+      - run: cargo clippy --locked --workspace --all-targets --target wasm32-wasip1 -- --deny warnings
       - run: cargo test --locked
       - run: cargo test --locked --release --target wasm32-wasip1
-      - run: cargo build --locked --release --target wasm32-unknown-unknown
+
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: rustup toolchain install
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter engine check
 
   # The one check that branch protection requires, whatever jobs are added above.
   ci:
     if: always()
-    needs: [check, rust]
+    needs: [check, rust, engine]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:

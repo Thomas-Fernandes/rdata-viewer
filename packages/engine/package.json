@@ -1,0 +1,25 @@
+{
+  "name": "@rdata-viewer/engine",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./module.wasm": "./dist/bindings/wasm_bg.wasm"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "types": "tsc && tsc -p tests",
+    "test": "playwright-core install --only-shell chromium firefox && vitest run",
+    "check": "pnpm build && pnpm types && pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

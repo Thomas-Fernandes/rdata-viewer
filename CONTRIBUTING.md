@@ -16,7 +16,7 @@ Press `F5` in VS Code to try the extension in a new window.
 
 ```sh
 pnpm test    # quick tests
-pnpm check   # everything a pull request must pass, including a real VS Code
+pnpm check   # everything the extension must pass, including a real VS Code
 ```
 
 ## The reader of R files
@@ -24,9 +24,15 @@ pnpm check   # everything a pull request must pass, including a real VS Code
 `crates/rdata` reads R files, and `crates/explorer` turns them into what a screen shows. They are written in Rust, and the extension does not use them yet. Install [rustup](https://rustup.rs): it downloads the right version of Rust by itself. The second command needs Node.js.
 
 ```sh
-cargo test                                      # compares them with R on every file of fixtures/
-cargo test --release --target wasm32-wasip1     # the same in WebAssembly, and the memory it needs
-cargo fmt && cargo clippy --all-targets         # format and common mistakes
+cargo test                                            # compares them with R on every file of fixtures/
+cargo test --release --target wasm32-wasip1           # the same in WebAssembly, and the memory it needs
+cargo fmt && cargo clippy --workspace --all-targets   # format and common mistakes
+```
+
+`packages/engine` runs them in a browser, in a worker. This builds and tests it:
+
+```sh
+pnpm --filter engine check
 ```
 
 ## Open a pull request

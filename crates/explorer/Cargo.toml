@@ -8,6 +8,8 @@ publish.workspace = true
 
 [dependencies]
 rdata = { path = "../rdata" }
+serde = { version = "1", features = ["derive"] }
+ts-rs = { version = "12", default-features = false, features = ["serde-compat"] }
 tz-rs = { version = "0.7", default-features = false, features = ["alloc"] }
 tzdb_data = { version = "0.2", default-features = false }
 

@@ -2,6 +2,8 @@
 
 use rdata::sexptype::*;
 use rdata::{Cell, Name, RObject, Text, Value};
+use serde::Serialize;
+use ts_rs::TS;
 
 use crate::file::{Elements, File, Kind, LONG};
 use crate::number::{NumberFormat, PRECISE, alone, is_na};
@@ -10,19 +12,23 @@ use crate::shown::{Shown, escape, quoted};
 use crate::vector::complex;
 
 /// The code of an object.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Code {
     pub text: String,
     pub origin: Origin,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Where code comes from.
+///
+/// - `source`: what its author wrote, comments included.
+/// - `deparsed`: written again like R does, from what the file holds.
+/// - `partial`: the same, but without its end, or with data shown as
+///   `<data.frame>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub enum Origin {
-    /// What its author wrote, comments included.
     Source,
-    /// Written again like R does, from what the file holds.
     Deparsed,
-    /// The same, but without its end, or with data shown as `<data.frame>`.
     Partial,
 }
 

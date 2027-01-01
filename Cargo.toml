@@ -25,3 +25,13 @@ unwrap_used = "deny"
 # Without this, reading objects inside each other takes six times more stack.
 [profile.dev]
 opt-level = 1
+
+# What browsers download: small, but for the slowest part, which is unzipping.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+
+[profile.release.package.zlib-rs]
+opt-level = 3
