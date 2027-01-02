@@ -3,21 +3,27 @@ export interface Cell {
   column: number;
 }
 
-/** Where a key goes from a cell, as in a spreadsheet. */
+/** What has the keys: a cell or, without a row, the header of a column. */
+export interface Spot {
+  row?: number | undefined;
+  column: number;
+}
+
+/** Where a key goes, as in a spreadsheet. The headers are above the first row. */
 export function move(
   { key, ctrlKey, metaKey, altKey }: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
-  { row, column }: Cell,
+  { row, column }: Spot,
   page: number,
   last: Cell
-): Cell | undefined {
+): Spot | undefined {
   // VS Code goes back and forward with it.
   if (altKey) return undefined;
   const isFar = ctrlKey || metaKey;
   switch (key) {
     case 'ArrowUp':
-      return { row: isFar ? 0 : Math.max(0, row - 1), column };
+      return { row: row ? (isFar ? 0 : row - 1) : undefined, column };
     case 'ArrowDown':
-      return { row: isFar ? last.row : Math.min(last.row, row + 1), column };
+      return { row: isFar ? last.row : Math.min(last.row, (row ?? -1) + 1), column };
     case 'ArrowLeft':
       return { row, column: isFar ? 0 : Math.max(0, column - 1) };
     case 'ArrowRight':
@@ -28,9 +34,9 @@ export function move(
       return { row: isFar ? last.row : row, column: last.column };
     // With Ctrl, they change the tab.
     case 'PageUp':
-      return isFar ? undefined : { row: Math.max(0, row - page), column };
+      return isFar ? undefined : { row: row && Math.max(0, row - page), column };
     case 'PageDown':
-      return isFar ? undefined : { row: Math.min(last.row, row + page), column };
+      return isFar ? undefined : { row: Math.min(last.row, (row ?? -1) + page), column };
     default:
       return undefined;
   }

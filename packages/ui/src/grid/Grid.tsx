@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { followBars, putBars } from './bars';
-import type { Cell } from './keys';
+import type { Cell, Spot } from './keys';
 import type { Header, Source } from './loader';
 import { rulerOf } from './ruler';
 import { type Place, Sheet } from './sheet';
@@ -9,17 +9,20 @@ import type { Track } from './track';
 export type { Cell, Header, Place, Source };
 
 interface Props {
+  /** Another one must have the same columns. Its rows come all at once. */
   source: Source;
-  /** Where to start. The grid keeps it up to date. */
+  /** Where to start, for each source. The grid keeps it up to date. */
   place: Place;
   label: string;
   /** Above the names of the rows. */
   corner: string;
-  onSelect(cell: Cell): void;
+  /** The user has chosen a cell, or a header. */
+  onSelect(): void;
+  onSort(column: number, name: string): void;
 }
 
 /** Shows a table of any size. To show another one, give it another `key`. */
-export function Grid({ source, place, label, corner, onSelect }: Props) {
+export function Grid({ source, place, label, corner, onSelect, onSort }: Props) {
   const id = useId();
   const grid = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
@@ -38,6 +41,7 @@ export function Grid({ source, place, label, corner, onSelect }: Props) {
       unwatch();
     };
   }, [sheet]);
+  useLayoutEffect(() => sheet.turnTo(source, place), [place]);
   useLayoutEffect(() => {
     if (grid.current) putBars(grid.current, sheet);
   });
@@ -48,20 +52,25 @@ export function Grid({ source, place, label, corner, onSelect }: Props) {
     if (cell && line) select({ row: indexOf(line, 'row'), column: indexOf(cell, 'col') });
   }
   function press(event: KeyboardEvent) {
-    const cell = sheet.cellFrom(event);
-    if (!cell) return;
+    if (event.key === 'Enter' && place.header !== undefined) sort(place.header);
+    const spot = sheet.spotFrom(event);
+    if (!spot) return;
     event.preventDefault();
-    select(cell);
+    select(spot);
   }
-  function select(cell: Cell) {
-    sheet.select(cell);
-    onSelect(cell);
+  function sort(column: number) {
+    const header = sheet.headerOf(column);
+    if (header?.canSort) onSort(column, header.name.text);
+  }
+  function select(spot: Spot) {
+    if (sheet.isTurning) return;
+    sheet.select(spot);
+    onSelect();
   }
 
-  const { picture, rows, columns, names, width } = sheet;
+  const { picture, rows, columns, names, width, active } = sheet;
   const shown = between(picture.left, picture.right);
   const widths = [names, ...shown.map((column) => columns.axis.size(column))];
-  const active = sheet.isShown(place.cell) ? place.cell : undefined;
   return (
     <div
       class="grid"
@@ -69,9 +78,9 @@ export function Grid({ source, place, label, corner, onSelect }: Props) {
       role="grid"
       tabIndex={0}
       aria-label={label}
-      aria-rowcount={source.rowCount + 1}
+      aria-rowcount={rows.axis.count + 1}
       aria-colcount={source.columnCount + 1}
-      aria-activedescendant={active && `${id}-${active.row}-${active.column}`}
+      aria-activedescendant={active && `${id}-${active.row ?? 'header'}-${active.column}`}
       onKeyDown={press}
     >
       {/* In another size, the browser has no reason to move the scrollbars. */}
@@ -91,14 +100,14 @@ export function Grid({ source, place, label, corner, onSelect }: Props) {
               <Edge width={names} onDrag={(to) => sheet.resizeNames(to)} />
             </div>
             {shown.map((column) => (
-              <Head key={column} column={column} sheet={sheet} />
+              <Head key={column} id={id} column={column} sheet={sheet} onSort={sort} />
             ))}
           </div>
           <div class="grid-body" role="rowgroup" onClick={click}>
             <div class="grid-height" ref={height} />
             <div style={{ transform: `translateY(${px(-picture.y)})` }}>
               {between(picture.top, picture.bottom).map((row) => (
-                <Line key={row} id={id} row={row} shown={shown} active={active} sheet={sheet} />
+                <Line key={row} id={id} row={row} shown={shown} sheet={sheet} />
               ))}
             </div>
           </div>
@@ -108,18 +117,37 @@ export function Grid({ source, place, label, corner, onSelect }: Props) {
   );
 }
 
-function Head({ column, sheet }: { column: number; sheet: Sheet }) {
+const ARROWS = { ascending: 'M5 8.5v-7M2 4.5l3-3 3 3', descending: 'M5 1.5v7M2 5.5l3 3 3-3' };
+
+interface HeadProps {
+  id: string;
+  column: number;
+  sheet: Sheet;
+  onSort(column: number): void;
+}
+
+/** A click sorts, except on the edge. */
+function Head({ id, column, sheet, onSort }: HeadProps) {
   const header = sheet.headerOf(column);
   const label = header?.label?.text;
+  const isActive = column === sheet.picture.place.header;
   return (
     <div
-      class="grid-head"
+      id={`${id}-header-${column}`}
+      class={`grid-head${header?.canSort ? ' can-sort' : ''}${isActive ? ' is-active' : ''}`}
       role="columnheader"
       aria-colindex={column + 2}
+      aria-sort={header?.sort}
+      onClick={() => onSort(column)}
       title={label ? `${header.name.text}\n${label}` : header?.name.text}
     >
       <div class="grid-top">
         <span class={`grid-title is-${header?.name.state}`}>{header?.name.text}</span>
+        {header?.sort && (
+          <svg class="grid-sort" viewBox="0 0 10 10" aria-hidden="true">
+            <path d={ARROWS[header.sort]} />
+          </svg>
+        )}
         <span class={`grid-type is-${header?.type.state}`}>{header?.type.text}</span>
       </div>
       {sheet.hasLabels && <div class="grid-label">{label}</div>}
@@ -135,12 +163,12 @@ interface LineProps {
   id: string;
   row: number;
   shown: number[];
-  active: Cell | undefined;
   sheet: Sheet;
 }
 
-function Line({ id, row, shown, active, sheet }: LineProps) {
-  const { top, left, rows } = sheet.picture.loaded;
+function Line({ id, row, shown, sheet }: LineProps) {
+  const { loaded, place } = sheet.picture;
+  const { top, left, rows } = loaded;
   const line = rows[row - top];
   return (
     <div class="grid-row" role="row" aria-rowindex={row + 2}>
@@ -157,7 +185,7 @@ function Line({ id, row, shown, active, sheet }: LineProps) {
             class={`grid-cell is-${cell?.state}${isNumber ? ' is-number' : ''}`}
             role="gridcell"
             aria-colindex={column + 2}
-            aria-selected={row === active?.row && column === active.column}
+            aria-selected={row === place.cell?.row && column === place.cell.column}
           >
             {cell?.text}
           </div>
@@ -172,6 +200,8 @@ function Edge({ width, onDrag }: { width: number; onDrag(width: number): void })
   function drag(event: PointerEvent & { currentTarget: HTMLElement }) {
     const { currentTarget: edge, clientX, pointerId } = event;
     edge.setPointerCapture(pointerId);
+    // It comes at the end of a drag, and must not sort.
+    edge.onclick = (click) => click.stopPropagation();
     edge.onpointermove = (to) => onDrag(width + to.clientX - clientX);
     edge.onlostpointercapture = () => {
       edge.onpointermove = null;

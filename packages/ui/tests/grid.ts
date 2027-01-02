@@ -74,10 +74,10 @@ export function testGrid(name: BrowserName): void {
   }
 
   /** No cell was ever somewhere else. Empty ones are counted in frames. */
-  async function expectRight(tab: Page, mostEmpty = 0): Promise<void> {
+  async function expectRight(tab: Page, mostEmpty = 0, questions = 1): Promise<void> {
     const seen = await tab.evaluate(() => page.seen);
     expect(seen.wrong).toBe(0);
-    expect(seen.questions).toBe(1);
+    expect(seen.questions).toBeLessThanOrEqual(questions);
     // Before the first answer, there is nothing to show.
     expect(seen.empty).toBeLessThanOrEqual(mostEmpty + 12);
   }
@@ -344,6 +344,180 @@ export function testGrid(name: BrowserName): void {
     await scroll(tab, () => tab.keyboard.press('Control+Home'));
     expect(await widthOf()).toBe(before + 50);
     await expectRight(tab);
+    await tab.close();
+  });
+
+  /** The first header sorts: what it says, and the rows on the screen. */
+  const sorted = (tab: Page) =>
+    tab.evaluate(() => [
+      document.querySelector('.grid-head')?.getAttribute('aria-sort') ?? null,
+      page.seen.sorts,
+      document.querySelector('.grid-cell')?.textContent,
+    ]);
+
+  test.concurrent('a click on a header sorts, but not on its edge', async ({ expect }) => {
+    const tab = await open({ rows: 500, columns: 8 });
+    const head = tab.locator('.grid-head').first();
+    const { x = 0, width = 0 } = (await head.boundingBox()) ?? {};
+    const edge = x + width - 3;
+    await tab.mouse.click(edge, 10);
+    await tab.mouse.move(edge, 10);
+    await tab.mouse.down();
+    // It ends on the name of the same column.
+    await tab.mouse.move(x + 20, 10, { steps: 5 });
+    await tab.mouse.up();
+    expect((await head.boundingBox())?.width).toBeLessThan(width);
+    expect(await sorted(tab)).toEqual([null, 0, '0:0']);
+
+    await head.click({ position: { x: 12, y: 10 } });
+    await expect.poll(() => sorted(tab)).toEqual(['ascending', 1, '0:0']);
+    await head.click({ position: { x: 12, y: 10 } });
+    await expect.poll(() => sorted(tab)).toEqual(['descending', 2, '499:0']);
+    // A list cannot be sorted.
+    await tab.locator('.grid-head').nth(2).click();
+    expect(await sorted(tab)).toEqual(['descending', 2, '499:0']);
+    await expectRight(tab);
+    await tab.close();
+  });
+
+  test.concurrent('the old rows stay until the sorted ones come, and the cell follows', async ({
+    expect,
+  }) => {
+    const tab = await open({ ...LONG, slow: 300 });
+    await scroll(tab, () => tab.mouse.wheel(0, 2400));
+    await settle(tab);
+    await tab.mouse.click(600, HEADER + 24 * 5 + 12);
+    const before = await selected(tab);
+    const { empty } = await tab.evaluate(() => page.seen);
+    for (const order of ['ascending', 'descending', 'ascending']) {
+      await tab.evaluate(() => {
+        document.querySelector<HTMLElement>('.grid-head')?.click();
+        // This row is about to go: nobody can tell which one was meant.
+        document.querySelector<HTMLElement>('.grid-cell')?.click();
+      });
+      await expect.poll(async () => (await sorted(tab))[0]).toBe(order);
+    }
+    expect((await visible(tab)).first).toBe(0);
+    expect(await selected(tab)).toBe(before);
+    expect((await tab.evaluate(() => page.seen)).empty).toBe(empty);
+    await tab.keyboard.press('ArrowDown');
+    await settle(tab);
+    expect(await selected(tab)).toBe(before.replace(/^\d+/, (row) => `${Number(row) + 1}`));
+    // The old rows may still be asked for.
+    await expectRight(tab, empty + 40, 2);
+    await tab.close();
+  });
+
+  test.concurrent('a click always selects the row that is on the screen', async ({ expect }) => {
+    const tab = await open({ ...LONG, slow: 90 });
+    /** Sorts, goes far sideways, and clicks until a cell is selected. */
+    const clickWhileTurning = (left: number) =>
+      tab.evaluate(async (left) => {
+        document.querySelector<HTMLElement>('.grid-head')?.click();
+        document.querySelector('[role=grid]')?.scrollTo(left, 0);
+        page.seen.selected = '';
+        let clicked: string | null | undefined;
+        while (!page.seen.selected) {
+          await new Promise(requestAnimationFrame);
+          const cell = document.querySelector<HTMLElement>('.grid-row:nth-child(4) .grid-cell');
+          clicked = cell?.textContent;
+          cell?.click();
+        }
+        await page.settled();
+        return [clicked, document.querySelector('.grid-cell[aria-selected=true]')?.textContent];
+      }, left);
+    for (let i = 0; i < 4; i++) {
+      await tab.locator('.grid-head').first().click();
+      await settle(tab);
+      for (const left of [4000, 0]) {
+        const [clicked, selected] = await clickWhileTurning(left);
+        expect(selected).toBe(clicked);
+      }
+    }
+    await tab.close();
+  });
+
+  test.concurrent('the keys do not move the order that is coming', async ({ expect }) => {
+    const tab = await open({ rows: 500, columns: 8, slow: 300 });
+    await tab.focus('[role=grid]');
+    await tab.keyboard.press('ArrowDown');
+    await tab.locator('.grid-head').first().click();
+    for (let i = 0; i < 3; i++) await tab.keyboard.press('PageDown');
+    await tab.evaluate(() => page.settled());
+    await expect.poll(async () => (await sorted(tab))[0]).toBe('ascending');
+    expect((await visible(tab)).first).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('what has the keys keeps its colour under the mouse', async ({ expect }) => {
+    const tab = await open({ rows: 500, columns: 8 });
+    const colourOf = (selector: string) =>
+      tab.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
+    for (const [selector, key] of [
+      ['.grid-cell[aria-selected=true]', 'ArrowDown'],
+      ['.grid-head.is-active', 'ArrowUp'],
+    ] as const) {
+      await tab.mouse.move(0, 0);
+      await tab.focus('[role=grid]');
+      await tab.keyboard.press(key);
+      await tab.locator(selector).waitFor();
+      const colour = await colourOf(selector);
+      await tab.locator(selector).hover();
+      expect(await colourOf(selector)).toBe(colour);
+    }
+    await tab.close();
+  });
+
+  test.concurrent('the keys sort too', async ({ expect }) => {
+    const tab = await open({ rows: 500, columns: 40 });
+    await tab.focus('[role=grid]');
+    const active = () =>
+      tab.evaluate(() => {
+        const id = document.activeElement?.getAttribute('aria-activedescendant');
+        const element = id && document.getElementById(id);
+        return element ? `${element.getAttribute('role')} ${element.textContent}` : '';
+      });
+    for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Enter']) await tab.keyboard.press(key);
+    await expect.poll(() => sorted(tab)).toEqual(['descending', 2, '499:0']);
+    expect(await active()).toMatch(/^columnheader column 0/);
+    await tab.keyboard.press('ArrowDown');
+    expect(await selected(tab)).toBe('499:0');
+    expect(await active()).toBe('gridcell 499:0');
+    for (const key of ['ArrowUp', 'End']) await tab.keyboard.press(key);
+    await expect.poll(active).toMatch(/^columnheader column 39/);
+    await expectRight(tab, 0, 2);
+    await tab.close();
+  });
+
+  // Playwright moves a finger in Chromium only.
+  test.runIf(name === 'chromium')('a finger sorts, resizes and scrolls', async () => {
+    const tab = await openPage({ hasTouch: true });
+    await tab.evaluate((options) => page.start(options), { rows: 500, columns: 40 });
+    await settle(tab);
+    const head = tab.locator('.grid-head').first();
+    const { x = 0, width = 0 } = (await head.boundingBox()) ?? {};
+    const devTools = await tab.context().newCDPSession(tab);
+    async function swipe(from: number, to: number) {
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+        devTools.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 12 }] : [] });
+      await touch('touchStart', from);
+      for (let i = 1; i <= 10; i++) await touch('touchMove', from + ((to - from) * i) / 10);
+      await touch('touchEnd');
+    }
+    await swipe(x + width - 20, x + width + 30);
+    expect((await head.boundingBox())?.width).toBe(width + 50);
+    // From a name: the widths are not the same with all the fonts.
+    const { x: sixth = 0 } = (await tab.locator('.grid-head').nth(5).boundingBox()) ?? {};
+    await scroll(tab, () => swipe(sixth + 12, sixth - 288));
+    expect(await tab.locator('[role=grid]').evaluate((grid) => grid.scrollLeft)).toBeGreaterThan(
+      200
+    );
+    expect(await tab.evaluate(() => page.seen.sorts)).toBe(0);
+    await tab
+      .locator('.grid-head')
+      .nth(3)
+      .tap({ position: { x: 12, y: 10 } });
+    await expect.poll(() => tab.evaluate(() => page.seen.sorts)).toBe(1);
     await tab.close();
   });
 }

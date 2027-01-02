@@ -7,13 +7,21 @@ import type {
   Failure,
   Questions,
   Table,
+  View,
 } from '@rdata-viewer/engine';
 import type { Cell, Place } from './grid/Grid';
 import { isDataFrame, placeOf } from './words';
 
+const AS_IN_FILE: View = { sort: null };
+
+/** Where the user is in a table. Its rows are those of the view. */
+export interface TablePlace extends Place {
+  view: View;
+}
+
 /** What the right side shows. */
 export type Screen = { element: Element } & (
-  | { kind: 'table'; table: Table; place: Place }
+  | { kind: 'table'; table: Table; place: TablePlace }
   | { kind: 'code'; code: Code }
   | { kind: 'list' }
   | { kind: 'nothing' }
@@ -38,7 +46,7 @@ export class Session {
   private readonly open = new Map<string, Element>();
   private readonly inner = new Map<string, Element[]>();
   private readonly parents = new Map<string, Element>();
-  private readonly places = new Map<Element, Place>();
+  private readonly places = new Map<Element, TablePlace>();
   /** Why the elements under some others could not come. */
   private readonly refusals = new Map<string, Failure>();
 
@@ -109,6 +117,24 @@ export class Session {
     const slices = this.children(array).filter(({ role }) => role === 'slice');
     const slice = slices.findIndex(({ path }) => path === element.path);
     return placeOf(this.nameOf(array), array, cell, slice);
+  }
+
+  /** The same place in another view: the selected cell stays on its row of the file. */
+  async arrange(element: Element, place: TablePlace, view: View): Promise<Answer<TablePlace>> {
+    const id = place.cell?.id;
+    const answer = await this.ask('arrange', element.path, view, id ?? null);
+    if (!answer.ok) return answer;
+    const { cell } = place;
+    // The user has selected another row since. Its question is quick.
+    if (cell?.id !== id) return this.arrange(element, place, view);
+    const { position } = answer.value;
+    const moved = cell && position !== null ? { ...cell, row: position } : undefined;
+    return { ok: true, value: { ...place, cell: moved, view } };
+  }
+
+  /** The user comes back to this place, even in the next version of the file. */
+  keep(element: Element, place: TablePlace): void {
+    this.places.set(element, place);
   }
 
   /** Shows it, in the tree too. */
@@ -190,11 +216,14 @@ export class Session {
 
   private async look(element: Element): Promise<Screen> {
     if (element.isTable) {
-      const table = await this.ask('table', element.path);
+      const [table, place] = await Promise.all([
+        this.ask('table', element.path),
+        this.comeBack(element),
+      ]);
       if (!table.ok) return { kind: 'failure', element, failure: table.failure };
-      const place = placeIn(table.value, this.places.get(element));
-      this.places.set(element, place);
-      return { kind: 'table', element, table: table.value, place };
+      if (!place.ok) return { kind: 'failure', element, failure: place.failure };
+      this.keep(element, place.value);
+      return { kind: 'table', element, table: table.value, place: place.value };
     }
     if (element.isCode) {
       const code = await this.ask('code', element.path);
@@ -204,6 +233,14 @@ export class Session {
     const failure = await this.load(element);
     if (failure) return { kind: 'failure', element, failure };
     return { kind: this.children(element).length > 0 ? 'list' : 'nothing', element };
+  }
+
+  /** Where the user was in a table. Its column may not be one that can be sorted any more. */
+  private async comeBack(element: Element): Promise<Answer<TablePlace>> {
+    const start = { x: 0, y: 0, widths: new Map(), view: AS_IN_FILE };
+    const place = this.places.get(element) ?? start;
+    const same = await this.arrange(element, place, place.view);
+    return same.ok ? same : this.arrange(element, place, AS_IN_FILE);
   }
 
   /** Opens what was open, and gives what was shown. */
@@ -227,13 +264,19 @@ export class Session {
   }
 
   /** The same place, where the columns may have moved. */
-  private async follow(before: Session, from: Element, to: Element, place: Place): Promise<Place> {
-    const find = async (column: number) => {
+  private async follow(
+    before: Session,
+    from: Element,
+    to: Element,
+    place: TablePlace
+  ): Promise<TablePlace> {
+    const find = async (column: number | undefined) => {
+      if (column === undefined) return undefined;
       const old = await before.ask('columns', from.path, column, column + 1);
       const name = old.ok ? old.value[0]?.name.text : undefined;
       return name === undefined ? undefined : this.findColumn(to, name, column);
     };
-    const { x, cell } = place;
+    const { x, cell, view } = place;
     const widths = new Map<number, number>();
     for (const [column, width] of place.widths) {
       const now = await find(column);
@@ -241,12 +284,18 @@ export class Session {
     }
     // At the start, the user also wants to see what comes before.
     const first = x > 0 ? await find(Math.floor(x)) : 0;
-    const column = cell && (await find(cell.column));
+    const column = await find(cell?.column);
+    const sorted = await find(view.sort?.column);
     return {
       ...place,
       x: first === undefined ? x : first + (x % 1),
-      cell: cell && column !== undefined ? { row: cell.row, column } : undefined,
       widths,
+      cell: cell && column !== undefined ? { ...cell, column } : undefined,
+      header: await find(place.header),
+      view:
+        view.sort && sorted !== undefined
+          ? { ...view, sort: { ...view.sort, column: sorted } }
+          : AS_IN_FILE,
     };
   }
 
@@ -282,11 +331,4 @@ export class Session {
     }
     return found;
   }
-}
-
-/** The same place as before, when the table still has it. */
-function placeIn({ rows, columns }: Table, before?: Place): Place {
-  const cell = before?.cell;
-  const isInside = cell && cell.row < rows && cell.column < columns;
-  return { x: 0, y: 0, widths: new Map(), ...before, cell: isInside ? cell : undefined };
 }

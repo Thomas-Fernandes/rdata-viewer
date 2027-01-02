@@ -4,6 +4,8 @@ import type { Ruler } from './sheet';
 /** Spaces on both sides of a cell, and its line. */
 const AROUND = 21;
 const BETWEEN = 8;
+/** Kept for the arrow, so that no name is cut when its column is sorted. */
+const ARROW = 14;
 
 /** Measures texts as this grid shows them. */
 export function rulerOf(grid: RefObject<HTMLElement | null>): Ruler {
@@ -22,7 +24,7 @@ export function rulerOf(grid: RefObject<HTMLElement | null>): Ruler {
       use('body');
       const side = BETWEEN + measure(type.text);
       use('header');
-      return Math.ceil(measure(name.text) + side) + AROUND;
+      return Math.ceil(measure(name.text) + side) + ARROW + AROUND;
     },
   };
 }

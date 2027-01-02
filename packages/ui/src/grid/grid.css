@@ -49,6 +49,7 @@
   font: 600 var(--size) / 27px var(--font);
   background: var(--side);
   border-bottom: 1px solid var(--line);
+  user-select: none;
 }
 
 .grid-head,
@@ -85,10 +86,24 @@
   text-align: right;
 }
 
-.grid-row .grid-cell[aria-selected="true"] {
+.can-sort {
+  cursor: pointer;
+}
+
+.can-sort:hover {
+  background: var(--hover);
+}
+
+.grid-row .grid-cell[aria-selected="true"],
+.grid-head.is-active {
   background: var(--selected-cell);
   outline: 1px solid var(--focus);
   outline-offset: -1px;
+}
+
+/* The keys are on a header. */
+.grid-header:has(.is-active) + .grid-body [aria-selected="true"] {
+  outline-style: dashed;
 }
 
 .grid-head {
@@ -103,13 +118,22 @@
 }
 
 .grid-title {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.grid-sort {
+  flex: none;
+  width: 10px;
+  margin-left: -4px;
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: 1.5;
+}
+
 .grid-type {
+  margin-left: auto;
   font: 11px var(--mono);
   color: var(--dim);
 }
@@ -133,7 +157,13 @@
   width: 7px;
   cursor: col-resize;
   touch-action: none;
-  user-select: none;
+}
+
+/* For a finger. */
+@media (pointer: coarse) {
+  .grid-edge {
+    width: 24px;
+  }
 }
 
 .grid-edge:hover,

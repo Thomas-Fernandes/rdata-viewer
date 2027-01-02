@@ -11,9 +11,14 @@ export interface Header {
   /** Under the name. */
   label: Text | null;
   isNumber: boolean;
+  canSort: boolean;
+  /** Set when the rows are in the order of this column. */
+  sort?: 'ascending' | 'descending' | undefined;
 }
 
 export interface Row {
+  /** The same in any order of the rows. */
+  id: number;
   name: Text;
   cells: Text[];
 }

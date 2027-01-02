@@ -47,6 +47,7 @@ function frame(rows: number, ...columns: [name: string, values: Lines][]): Lines
 /** Columns of numbers with these names. */
 const named = (rows: number, ...names: string[]): Lines =>
   frame(rows, ...names.map((name): [string, Lines] => [name, numbers(rows)]));
+const integers = (...values: (number | 'NA')[]): Lines => [13, values.length, ...values];
 const series = (name: string, length: number) =>
   Array.from({ length }, (_, i) => `${name}${i + 1}`);
 
@@ -349,7 +350,8 @@ export function testFile(name: BrowserName): void {
 
   test.concurrent('a cell is copied, even after a text was selected', async ({ expect }) => {
     const tab = await open('people.rds', valid('data-frame.rds'));
-    await tab.locator('.grid-title', { hasText: 'name' }).dblclick();
+    await tab.locator('.path .tag').dblclick();
+    expect(await tab.evaluate(() => getSelection()?.toString())).toBe('frame');
     await cell(tab, 'Ana').click();
     await expect.poll(() => status(tab)).toContain('name[1] Ana');
     await tab.keyboard.press('Control+c');
@@ -428,6 +430,194 @@ export function testFile(name: BrowserName): void {
     expect(await grid.getAttribute('aria-colcount')).toBe('4');
     const active = await grid.getAttribute('aria-activedescendant');
     expect(await cell(tab, '58').getAttribute('id')).toBe(active);
+    await tab.close();
+  });
+
+  /** The cells of each row on the screen, after its name. */
+  const rows = (tab: Page) =>
+    tab
+      .locator('.grid-body .grid-row')
+      .evaluateAll((rows) =>
+        rows.map((row) => [...row.children].map((cell) => cell.textContent).join(' '))
+      );
+  const header = (tab: Page, name: string) =>
+    tab.getByRole('columnheader', { name: new RegExp(`^${name} `) });
+  const selected = (tab: Page) => tab.locator('.grid-cell[aria-selected=true]').innerText();
+  const AGES = [
+    ['id', integers(11, 12, 13, 14)],
+    ['age', integers(30, 'NA', 10, 30)],
+  ] satisfies [string, Lines][];
+
+  test.concurrent('a header sorts the rows as R does', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await cell(tab, '13').click();
+    await expect.poll(() => status(tab)).toContain('id[3] 13');
+    const file = ['1 11 30', '2 12 NA', '3 13 10', '4 14 30'];
+    for (const [order, expected, news] of [
+      ['ascending', ['3 13 10', '1 11 30', '4 14 30', '2 12 NA'], 'Sorted by age, ascending'],
+      ['descending', ['1 11 30', '4 14 30', '3 13 10', '2 12 NA'], 'Sorted by age, descending'],
+      [null, file, 'In the order of the file'],
+    ] as const) {
+      await header(tab, 'age').click();
+      await expect.poll(() => rows(tab)).toEqual(expected);
+      expect(await header(tab, 'age').getAttribute('aria-sort')).toBe(order);
+      await expect.poll(() => tab.locator('.unseen').innerText()).toBe(news);
+      // The cell keeps its row, and the name that R gives it.
+      expect(await selected(tab)).toBe('13');
+      expect(await status(tab)).toContain('id[3] 13');
+    }
+    await tab.close();
+  });
+
+  test.concurrent('the last order that was asked for wins', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'id').waitFor();
+    const orders = await tab.evaluateHandle(() => {
+      const orders = new Set<string | null | undefined>();
+      new MutationObserver(() => {
+        orders.add(document.querySelector('[aria-sort]')?.textContent);
+      }).observe(document.body, { subtree: true, childList: true, attributes: true });
+      const [id, age] = document.querySelectorAll<HTMLElement>('.grid-head');
+      age?.click();
+      id?.click();
+      id?.click();
+      return orders;
+    });
+    await expect.poll(() => rows(tab)).toEqual(['4 14 30', '3 13 10', '2 12 NA', '1 11 30']);
+    // The other ones were not even shown.
+    expect(await orders.evaluate((orders) => [...orders])).toEqual([undefined, 'idint']);
+    expect(await tab.locator('.unseen').innerText()).toBe('Sorted by id, descending');
+    // At the start, then for the first order and for the last one.
+    expect(await tab.evaluate(() => page.arranged)).toBe(3);
+    await tab.close();
+  });
+
+  test.concurrent('the old rows stay until the new order is found', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').click();
+    await expect.poll(async () => (await rows(tab))[0]).toBe('3 13 10');
+    const before = await rows(tab);
+    await tab.evaluate(() => page.hold('arrange'));
+    await header(tab, 'id').click();
+    await tab.getByRole('progressbar', { name: 'Sorting' }).waitFor();
+    expect(await rows(tab)).toEqual(before);
+    expect(await header(tab, 'age').getAttribute('aria-sort')).toBe('ascending');
+    await cell(tab, '12').click();
+    await expect.poll(() => status(tab)).toContain('id[2] 12');
+    await tab.evaluate(() => page.accept());
+    await expect.poll(async () => (await rows(tab))[0]).toBe('1 11 30');
+    expect(await selected(tab)).toBe('12');
+    expect(await status(tab)).toContain('id[2] 12');
+    await tab.close();
+  });
+
+  test.concurrent('without its rows, a table can still be sorted', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    await tab.evaluate(() => page.refuse('rows', 'tooMuch'));
+    await header(tab, 'age').click();
+    const notice = tab.locator('.notice');
+    await expect.poll(() => notice.innerText()).toBe('These cells cannot be shown. No room.');
+    await tab.locator('[aria-sort=ascending]').waitFor();
+    await tab.evaluate(() => page.accept());
+    await header(tab, 'id').click();
+    await expect.poll(async () => (await rows(tab))[0]).toBe('1 11 30');
+    expect(await notice.count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('an order that cannot be found says why', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    const before = await rows(tab);
+    await tab.evaluate(() => page.refuse('arrange', 'tooMuch'));
+    await header(tab, 'age').click();
+    const notice = tab.locator('.notice');
+    await expect.poll(() => notice.innerText()).toBe('The order has not changed. No room.');
+    expect(await rows(tab)).toEqual(before);
+    await tab.evaluate(() => page.accept());
+    await header(tab, 'age').click();
+    await expect.poll(async () => (await rows(tab))[0]).toBe('3 13 10');
+    expect(await notice.count()).toBe(0);
+
+    await tab.evaluate(() => {
+      const [id, age] = document.querySelectorAll<HTMLElement>('.grid-head');
+      page.refuse('arrange', 'tooMuch');
+      age?.click();
+      page.accept();
+      id?.click();
+    });
+    await expect.poll(async () => (await rows(tab))[0]).toBe('1 11 30');
+    expect(await header(tab, 'id').getAttribute('aria-sort')).toBe('ascending');
+    expect(await notice.count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes keeps its order, and the cell its row', async ({
+    expect,
+  }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').click();
+    await expect.poll(async () => (await rows(tab))[0]).toBe('3 13 10');
+    await cell(tab, '14').click();
+    const more = frame(
+      5,
+      ['age', integers(30, 'NA', 10, 5, 7)],
+      ['id', integers(11, 12, 13, 14, 15)]
+    );
+    await show(tab, 'ages.rds', rds(more));
+    const sorted = ['4 5 14', '5 7 15', '3 10 13', '1 30 11', '2 NA 12'];
+    await expect.poll(() => rows(tab)).toEqual(sorted);
+    expect(await selected(tab)).toBe('14');
+    await cell(tab, '12').click();
+    // R does not sort lists.
+    const lists = frame(
+      2,
+      ['age', [19, 2, ...numbers(1), ...numbers(2)]],
+      ['id', integers(11, 12)]
+    );
+    await show(tab, 'ages.rds', rds(lists));
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    expect(await selected(tab)).toBe('12');
+    expect(await tab.locator('[aria-sort]').count()).toBe(0);
+    expect(await tab.locator('.can-sort').allInnerTexts()).toEqual([expect.stringMatching(/^id/)]);
+    await tab.close();
+  });
+
+  test.concurrent('the keys sort, and the selected cell stays', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await cell(tab, '11').click();
+    for (const key of ['ArrowUp', 'Enter', 'Enter']) await tab.keyboard.press(key);
+    await expect.poll(async () => (await rows(tab))[0]).toBe('4 14 30');
+    expect(await selected(tab)).toBe('11');
+    await expect.poll(() => status(tab)).toContain('id[1] 11');
+    await show(tab, 'ages.rds', rds(frame(4, ...[...AGES].reverse())));
+    await expect.poll(async () => (await rows(tab))[0]).toBe('4 30 14');
+    expect(await tab.locator('.grid-head.is-active').innerText()).toMatch(/^id/);
+    await tab.close();
+  });
+
+  test.concurrent('a file that changes sorts only the table on the screen', async ({ expect }) => {
+    const file = rdata({ one: frame(4, ...AGES), two: frame(4, ...AGES) });
+    const tab = await open('ages.RData', file);
+    for (const name of ['one', 'two']) {
+      await line(tab, name).click();
+      await tab.getByRole('grid', { name }).waitFor();
+      await cell(tab, '13').click();
+      await header(tab, 'age').click();
+      await expect.poll(async () => (await rows(tab))[0]).toBe('3 13 10');
+    }
+    await tab.evaluate(() => {
+      page.arranged = 0;
+    });
+    await show(tab, 'ages.RData', file);
+    await expect.poll(() => tab.evaluate(() => page.arranged)).toBe(1);
+    await tab.getByRole('grid', { name: 'two' }).waitFor();
+    await line(tab, 'one').click();
+    await tab.getByRole('grid', { name: 'one' }).waitFor();
+    expect((await rows(tab))[0]).toBe('3 13 10');
+    expect(await selected(tab)).toBe('13');
+    expect(await tab.evaluate(() => page.arranged)).toBe(2);
     await tab.close();
   });
 
@@ -614,8 +804,6 @@ export function testFile(name: BrowserName): void {
     await tab.close();
   });
 
-  const header = (tab: Page, name: string) =>
-    tab.getByRole('columnheader', { name: new RegExp(`^${name} `) });
   const widthOf = async (at: Locator) => Math.round((await at.boundingBox())?.width ?? 0);
   /** Whether a text has all the room that it needs. */
   const isWhole = (at: Locator) =>
