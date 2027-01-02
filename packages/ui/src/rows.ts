@@ -4,6 +4,7 @@ import type {
   Element,
   Failure,
   Filter,
+  Listed,
   Row,
   Shown,
   Table,
@@ -109,9 +110,18 @@ export class Rows {
     this.redraw();
   }
 
-  /** What a column holds in the whole file. */
-  valuesOf(column: number): Promise<Answer<Values>> {
-    return this.session.ask('values', this.element.path, column);
+  /** What a column holds in the whole file, with the list of those that contain `find`. */
+  valuesOf(column: number, find: string): Promise<Answer<Values>> {
+    return this.session.ask('values', this.element.path, column, find);
+  }
+
+  /** The values that contain a text, if they all fit in a list. */
+  async valuesWith(column: number, text: string): Promise<Listed['text'][] | undefined> {
+    const answer = await this.valuesOf(column, text);
+    const list = answer.ok ? answer.value.list : undefined;
+    return list && list.values.length === list.total
+      ? list.values.map((value) => value.text)
+      : undefined;
   }
 
   /** The old rows stay until the new ones are found, and only the last view is shown. */

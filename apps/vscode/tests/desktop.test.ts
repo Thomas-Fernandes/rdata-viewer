@@ -111,6 +111,15 @@ test('a filtered table', async () => {
   await keyboard.press('Escape');
 });
 
+test('the values of a column', async () => {
+  const viewer = await open('people.rds');
+  await cell(viewer, 'Bo').click();
+  await viewer.page().keyboard.press('Alt+ArrowDown');
+  await viewer.getByRole('checkbox', { name: 'Bo' }).click();
+  await viewer.getByRole('button', { name: 'name all but Bo', exact: true }).waitFor();
+  await expect.poll(() => status(viewer)).toContain('2 of 3 rows');
+});
+
 test('a file in several parts', async () => {
   const viewer = await open('longer.rds');
   await cell(viewer, '7').click();

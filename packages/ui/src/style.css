@@ -1,6 +1,7 @@
 @import "./grid/grid.css";
 @import "./title.css";
 @import "./menu.css";
+@import "./ticks.css";
 @import "./chips.css";
 
 /* The names on the left are those of VS Code. Other hosts get the colours on the right. */
@@ -79,9 +80,10 @@ button {
 :where(
   .grid-body .grid-row,
   .can-sort,
+  .choice-keep,
   .list tr,
   .menu-orders button,
-  .menu-ticks label,
+  .tick,
   .title-menu,
   .tree-line
 ):hover {

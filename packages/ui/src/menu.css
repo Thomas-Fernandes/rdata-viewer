@@ -6,6 +6,7 @@
   width: 284px;
   max-width: calc(100vw - 8px);
   max-height: calc(100vh - var(--top) - 4px);
+  flex-direction: column;
   padding: 0;
   margin: 0;
   overflow: auto;
@@ -16,12 +17,17 @@
   box-shadow: 0 6px 20px var(--shadow);
 }
 
+.menu[open] {
+  display: flex;
+}
+
 .menu::backdrop {
   background: none;
 }
 
 .menu-title,
 .menu-part {
+  flex: none;
   padding: 10px 12px;
 }
 
@@ -82,14 +88,12 @@
   color: var(--dim);
 }
 
-.menu-bounds input {
+.menu-field {
   box-sizing: border-box;
   display: block;
   width: 100%;
-  min-width: calc(var(--length) * 1ch + 18px);
   height: 26px;
   padding: 0 8px;
-  margin-top: 2px;
   font: 12px var(--mono);
   color: var(--strong);
   background: var(--field);
@@ -97,47 +101,34 @@
   border-radius: 3px;
 }
 
-.menu-bounds input::placeholder {
+.menu-bounds .menu-field {
+  min-width: calc(var(--length) * 1ch + 18px);
+  margin-top: 2px;
+}
+
+.menu-field::placeholder {
   color: var(--dim);
   opacity: 1;
 }
 
-.menu-bounds [aria-invalid="true"] {
+.menu-field[aria-invalid="true"] {
   border-color: var(--wrong);
   outline-color: var(--wrong);
 }
 
 .menu-wrong {
-  order: 1;
-  width: 100%;
   margin: 0;
   font-size: 11px;
   color: var(--wrong);
 }
 
+.menu-bounds .menu-wrong {
+  order: 1;
+  width: 100%;
+}
+
 .menu-ticks {
   padding: 4px 0;
-}
-
-.menu-ticks label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  height: 26px;
-  padding: 0 12px;
-}
-
-.menu-ticks input {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--button);
-}
-
-.menu-count {
-  margin-left: auto;
-  font: 11px var(--mono);
-  color: var(--dim);
 }
 
 .menu-note {

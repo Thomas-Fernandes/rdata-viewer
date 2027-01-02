@@ -1,0 +1,65 @@
+.tick,
+.choice-keep {
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: 26px;
+  padding: 0 12px;
+}
+
+.choice-keep {
+  color: var(--focus);
+}
+
+.tick input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--button);
+}
+
+.tick-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.tick-count {
+  flex: none;
+  font: 11px var(--mono);
+  color: var(--dim);
+}
+
+/* Its parts are those of the menu. */
+.choice {
+  display: contents;
+}
+
+/* It scrolls first, and then the menu. */
+.choice-values {
+  min-height: 34px;
+  max-height: 264px;
+  padding: 4px 0;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+.choice-find {
+  padding-bottom: 6px;
+}
+
+.choice-find + .choice-values {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.choice-note {
+  padding: 4px 12px 6px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--dim);
+}

@@ -1,7 +1,11 @@
-import type { Column, Element, Failure, Filter, Table } from '@rdata-viewer/engine';
+import type { Column, Element, Failure, Filter, Table, Test } from '@rdata-viewer/engine';
+
+export function countText(count: number): string {
+  return count.toLocaleString('en');
+}
 
 export function plural(count: number, word: string): string {
-  return `${count.toLocaleString('en')} ${word}${count === 1 ? '' : 's'}`;
+  return `${countText(count)} ${word}${count === 1 ? '' : 's'}`;
 }
 
 export function sizeOf(bytes: number): string {
@@ -14,14 +18,14 @@ export function sizeOf(bytes: number): string {
 
 /** `153 × 6`, or how many elements. */
 export function dimensions({ dim, length }: Element): string {
-  if (dim) return dim.map((size) => size.toLocaleString('en')).join(' × ');
-  return length === null ? '' : length.toLocaleString('en');
+  if (dim) return dim.map(countText).join(' × ');
+  return length === null ? '' : countText(length);
 }
 
 /** `12 of 344 rows`, when filters hide the others. */
 export function rowsOf({ dim }: Element, { rows }: Table, shown: number): string {
   const all = plural(rows, dim?.[1] === undefined ? 'value' : 'row');
-  return shown === rows ? all : `${shown.toLocaleString('en')} of ${all}`;
+  return shown === rows ? all : `${countText(shown)} of ${all}`;
 }
 
 /** The size of a table. One of its columns can hold several of those on the screen. */
@@ -31,13 +35,36 @@ export function countOf(element: Element, table: Table, shown: number): string {
   return columns === undefined ? rows : `${rows} · ${plural(columns, 'column')}`;
 }
 
+/** In a list of values. A level of a factor can be `NA`, which is not missing. */
+export function nameOfValue(text: string | null): string {
+  return text === null ? '<NA>' : text || 'empty text';
+}
+
 /** What a filter keeps: `≥ 30, or missing`. */
 export function filterText({ test, keepsValues, keepsMissing }: Filter): string {
   if (!keepsValues) return keepsMissing ? 'missing' : 'nothing';
   if (!test) return 'not missing';
-  const { from, to } = test;
-  const range = from === null ? `≤ ${to}` : to === null ? `≥ ${from}` : `${from} to ${to}`;
-  return keepsMissing ? `${range}, or missing` : range;
+  const text = testText(test);
+  // All but one value: what is missing is one of the others.
+  if (test.kind === 'oneOf' && test.isExcluded) return keepsMissing ? text : `${text}, not missing`;
+  return keepsMissing ? `${text}, or missing` : text;
+}
+
+function testText(test: Test): string {
+  switch (test.kind) {
+    case 'range': {
+      const { from, to } = test;
+      return from === null ? `≤ ${to}` : to === null ? `≥ ${from}` : `${from} to ${to}`;
+    }
+    case 'contains':
+      return `contains “${test.text}”`;
+    case 'oneOf': {
+      const others = test.values.length - 2;
+      const first = test.values.slice(0, 2).map(nameOfValue);
+      const text = first.join(', ') + (others > 0 ? ` and ${countText(others)} more` : '');
+      return test.isExcluded ? `all but ${text}` : text;
+    }
+  }
 }
 
 /** What is under an element, as R counts it: `3 elements · 1 attribute`. */

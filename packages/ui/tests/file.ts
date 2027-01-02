@@ -875,16 +875,271 @@ export function testFile(name: BrowserName): void {
     await tab.close();
   });
 
-  test.concurrent('a column of texts has ticks only', async ({ expect }) => {
-    const tab = await open('people.rds', rds(frame(2, ['who', texts('Ana', 'Zoe')])));
-    await header(tab, 'who').waitFor();
-    await openMenu(tab, 'who');
+  test.concurrent('a column of complex numbers has ticks only', async ({ expect }) => {
+    const tab = await open('waves.rds', rds(frame(2, ['wave', [15, 2, 1, 2, 3, 4]])));
+    await header(tab, 'wave').waitFor();
+    await openMenu(tab, 'wave');
     expect(await tab.getByLabel('From', { exact: true }).count()).toBe(0);
     const address = tab.url();
     await tab.keyboard.press('Shift+Tab');
     for (const key of ['Shift+Tab', 'Enter', 'Space']) await tab.keyboard.press(key);
-    await expect.poll(() => chips(tab)).toEqual(['who missing']);
+    await expect.poll(() => chips(tab)).toEqual(['wave missing']);
     expect(tab.url()).toBe(address);
+    await tab.close();
+  });
+
+  /** What the list of values shows: its ticks, its counts and the rest. */
+  const choices = (tab: Page) =>
+    tab.evaluate(() =>
+      [...document.querySelectorAll('.choice-values > *')].map((line) => {
+        const box = line.querySelector('input');
+        const tick = box && (box.indeterminate ? '~' : box.checked ? '+' : '-');
+        const texts = [...line.childNodes].map(({ textContent }) => textContent?.trim());
+        return [tick, ...texts].filter(Boolean).join(' ');
+      })
+    );
+  const TOWNS = ['Paris', 'Lyon', 'Saint-Denis', 'saintes', 'Nice', 'Brest', 'Lille', 'Nantes'];
+  /** Paris twice, the other ones once, and a missing one. */
+  const towns = () => {
+    const values = ['Paris', ...TOWNS, 'Toulon', 'Rennes', 'Metz'];
+    const column: Lines = [16, values.length + 1, ...texts(...values).slice(2), 9, -1];
+    return rds(frame(values.length + 1, ['town', column]));
+  };
+
+  test.concurrent('a short list has a tick for each value', async ({ expect }) => {
+    const levels = attribute('levels', texts('low', 'mid', 'high'));
+    const kind = attribute('class', texts('factor'));
+    const level: Lines = [781, 4, 3, 1, 3, 'NA', ...levels, ...kind, 254];
+    const tab = await open('levels.rds', rds(frame(4, ['level', level], ['n', numbers(4)])));
+    await header(tab, 'level').waitFor();
+    await openMenu(tab, 'level');
+    // In the order of the levels.
+    expect(await choices(tab)).toEqual(['+ low 1', '+ high 2']);
+    for (const [name, chip, count] of [
+      ['high', 'level all but high', 2],
+      ['low', 'level missing', 1],
+      ['low', 'level low, or missing', 2],
+      ['Missing', 'level low', 1],
+      ['high', 'level not missing', 3],
+      ['Missing', undefined, 4],
+      ['Missing', 'level not missing', 3],
+      ['low', 'level all but low, not missing', 2],
+    ] as const) {
+      await tab.getByRole('checkbox', { name }).click();
+      await expect.poll(() => chips(tab)).toEqual(chip ? [chip] : []);
+      await expect.poll(async () => (await rows(tab)).length).toBe(count);
+    }
+    expect(await choices(tab)).toEqual(['- low 1', '+ high 2']);
+    await tab.close();
+  });
+
+  test.concurrent('a long list is searched, then kept', async ({ expect }) => {
+    const tab = await open('towns.rds', towns());
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    expect((await choices(tab)).slice(0, 3)).toEqual(['+ All 11 values', '+ Paris 2', '+ Brest 1']);
+    await tab.getByLabel('Find a value').click();
+    await tab.keyboard.type('SAINT');
+    const found = ['+ Saint-Denis 1', '+ saintes 1', '2 values'];
+    const keep = 'Keep all that contain “SAINT” Enter';
+    await expect.poll(() => choices(tab)).toEqual([keep, ...found]);
+    // To find is not to filter.
+    expect(await chips(tab)).toEqual([]);
+    await tab.keyboard.press('Enter');
+    await expect.poll(() => chips(tab)).toEqual(['town contains “SAINT”']);
+    await expect.poll(() => rows(tab)).toEqual(['4 Saint-Denis', '5 saintes']);
+    expect(await choices(tab)).toEqual(found);
+    expect(await tab.getByRole('checkbox', { name: 'Missing' }).isChecked()).toBe(false);
+
+    await tab.getByRole('checkbox', { name: 'saintes' }).click();
+    await expect.poll(() => chips(tab)).toEqual(['town Saint-Denis']);
+    await tab.getByLabel('Find a value').fill('');
+    await expect.poll(async () => (await choices(tab))[0]).toBe('~ All 11 values');
+    for (const name of ['Lyon', 'Nice']) await tab.getByRole('checkbox', { name }).click();
+    await expect.poll(() => chips(tab)).toEqual(['town Saint-Denis, Lyon and 1 more']);
+    for (const chip of ['town not missing', 'town nothing']) {
+      await tab.getByRole('checkbox', { name: 'All' }).click();
+      await expect.poll(() => chips(tab)).toEqual([chip]);
+    }
+    expect((await choices(tab)).slice(0, 2)).toEqual(['- All 11 values', '- Paris 2']);
+    await tab.close();
+  });
+
+  test.concurrent('a level can be NA', async ({ expect }) => {
+    const levels = attribute('levels', [16, 2, ...text('<NA>'), 9, -1]);
+    const kind = attribute('class', texts('factor'));
+    const level: Lines = [781, 4, 1, 2, 2, 'NA', ...levels, ...kind, 254];
+    const tab = await open('levels.rds', rds(frame(4, ['level', level])));
+    await header(tab, 'level').waitFor();
+    await openMenu(tab, 'level');
+    expect(await choices(tab)).toEqual(['+ <NA> 1', '+ <NA> 2']);
+    const names = tab.locator('.choice-values .tick-text');
+    expect(await names.nth(0).locator('.is-missing').count()).toBe(0);
+    expect(await names.nth(1).locator('.is-missing').count()).toBe(1);
+    await names.nth(1).click();
+    await expect.poll(() => choices(tab)).toEqual(['+ <NA> 1', '- <NA> 2']);
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    await names.nth(0).click();
+    await expect.poll(() => chips(tab)).toEqual(['level missing']);
+    await names.nth(1).click();
+    await expect.poll(async () => (await rows(tab)).length).toBe(3);
+
+    const many = attribute('levels', [16, 12, ...series('x', 11).flatMap(text), 9, -1]);
+    const codes = [781, 12, ...Array.from({ length: 12 }, (_, i) => i + 1)];
+    await show(tab, 'many.rds', rds(frame(12, ['one', [...codes, ...many, ...kind, 254]])));
+    await header(tab, 'one').waitFor();
+    await openMenu(tab, 'one');
+    const field = tab.getByLabel('Find a value');
+    await field.fill('x');
+    await field.press('Enter');
+    await expect.poll(() => chips(tab)).toEqual(['one contains “x”']);
+    await field.fill('');
+    await expect.poll(async () => (await choices(tab)).at(-1)).toBe('- <NA> 1');
+    await tab.close();
+  });
+
+  test.concurrent('an empty text has a name', async ({ expect }) => {
+    const tab = await open('notes.rds', rds(frame(3, ['note', texts('', 'seen', '')])));
+    await header(tab, 'note').waitFor();
+    await openMenu(tab, 'note');
+    expect(await choices(tab)).toEqual(['+ empty text 2', '+ seen 1']);
+    await tab.getByRole('checkbox', { name: 'empty text' }).click();
+    await expect.poll(() => chips(tab)).toEqual(['note all but empty text']);
+    await expect.poll(() => rows(tab)).toEqual(['2 seen']);
+    await tab.close();
+  });
+
+  test.concurrent('ticks that are found do not decide for the others', async ({ expect }) => {
+    const tab = await open('towns.rds', towns());
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    await tab.getByLabel('Find a value').fill('saint');
+    await expect.poll(async () => (await choices(tab)).length).toBe(4);
+    for (const name of ['saintes', 'Saint-Denis']) await tab.getByLabel(name).click();
+    await expect.poll(() => chips(tab)).toEqual(['town all but saintes, Saint-Denis']);
+    await tab.close();
+  });
+
+  test.concurrent('a text that is kept comes back with its menu', async ({ expect }) => {
+    const tab = await open('towns.rds', towns());
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    await tab.getByLabel('Find a value').fill('saint');
+    await tab.getByRole('button', { name: 'Keep all that contain “saint”' }).click();
+    await tab.locator('.chip').waitFor();
+    await tab.keyboard.press('Escape');
+    await openMenu(tab, 'town');
+    const field = tab.getByLabel('Find a value');
+    expect(await field.inputValue()).toBe('saint');
+    expect((await choices(tab)).length).toBe(3);
+    // Another text only shows what it finds.
+    await field.fill('is');
+    await expect.poll(async () => (await choices(tab))[1]).toBe('- Paris 2');
+    // What is missing was wanted back.
+    await tab.getByRole('checkbox', { name: 'Missing' }).click();
+    await field.press('Enter');
+    await expect.poll(() => chips(tab)).toEqual(['town contains “is”, or missing']);
+    await field.fill('');
+    await field.press('Enter');
+    await expect.poll(() => chips(tab)).toEqual([]);
+    await expect.poll(async () => (await choices(tab))[0]).toBe('+ All 11 values');
+    expect(await tab.getByRole('checkbox', { name: 'Missing' }).isChecked()).toBe(true);
+    await tab.close();
+  });
+
+  test.concurrent('the arrows go through a long list, and Tab jumps over it', async ({
+    expect,
+  }) => {
+    const tab = await open('towns.rds', towns());
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    // They do not scroll the list too.
+    const scrolling = await tab.evaluateHandle(() => {
+      const keys: string[] = [];
+      addEventListener('keydown', ({ key, defaultPrevented }) => {
+        if (key.startsWith('Arrow') && !defaultPrevented) keys.push(key);
+      });
+      return keys;
+    });
+    for (const [key, focus] of [
+      ['Shift+Tab', 'Missing1'],
+      ['Shift+Tab', 'All11 values'],
+      ['ArrowDown', 'Paris2'],
+      ['ArrowDown', 'Brest1'],
+      ['Tab', 'Missing1'],
+      ['Tab', 'Ascending'],
+      ['Shift+Tab', 'Missing1'],
+      ['Shift+Tab', 'All11 values'],
+      ['ArrowUp', ''],
+      ['ArrowUp', ''],
+      ['ArrowDown', 'All11 values'],
+      ['ArrowDown', 'Paris2'],
+    ] as const) {
+      await tab.keyboard.press(key);
+      expect((await menu(tab))[1]).toBe(focus);
+    }
+    expect(await scrolling.jsonValue()).toEqual([]);
+    await tab.keyboard.press('Space');
+    await expect.poll(() => chips(tab)).toEqual(['town all but Paris']);
+    await tab.close();
+  });
+
+  test.concurrent('only the last text that is typed is looked for', async ({ expect }) => {
+    const tab = await open('towns.rds', towns());
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    await tab.evaluate(() => page.hold('values'));
+    await tab.getByLabel('Find a value').click();
+    await tab.keyboard.type('nant');
+    // The old list stays, and says what it is.
+    expect((await choices(tab))[0]).toBe('+ All 11 values');
+    expect(await tab.evaluate(() => page.accept())).toBe(1);
+    await expect.poll(async () => (await choices(tab)).slice(1)).toEqual(['+ Nantes 1', '1 value']);
+    await tab.close();
+  });
+
+  test.concurrent('a tick does not bring back a text that was left', async ({ expect }) => {
+    const tab = await open('towns.rds', towns());
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    const field = tab.getByLabel('Find a value');
+    await field.fill('saint');
+    await field.press('Enter');
+    await tab.locator('.chip').waitFor();
+    await tab.evaluate(() => page.hold('values'));
+    for (const name of ['saintes', 'Saint-Denis']) await tab.getByLabel(name).click();
+    await field.fill('nant');
+    await field.press('Enter');
+    await expect.poll(() => chips(tab)).toEqual(['town contains “nant”']);
+    await tab.evaluate(() => page.accept());
+    await expect.poll(async () => (await choices(tab))[0]).toBe('+ Nantes 1');
+    expect(await chips(tab)).toEqual(['town contains “nant”']);
+    await tab.close();
+  });
+
+  test.concurrent('a list that is too long says it', async ({ expect }) => {
+    const names = Array.from({ length: 1200 }, (_, i) => `town ${i}`);
+    const tab = await open('towns.rds', rds(frame(1201, ['town', texts('last', ...names)])));
+    await header(tab, 'town').waitFor();
+    await openMenu(tab, 'town');
+    const most = 'The 1,000 most frequent';
+    expect((await choices(tab)).at(-1)).toBe(`${most}. Type to find the others.`);
+    // Each tick counts, even if the rest is not in the list.
+    await tab.getByRole('checkbox', { name: 'last' }).click();
+    await expect.poll(() => chips(tab)).toEqual(['town all but last']);
+    const field = tab.getByLabel('Find a value');
+    await field.fill('town');
+    await field.press('Enter');
+    await expect.poll(() => chips(tab)).toEqual(['town contains “town”']);
+    await expect.poll(async () => (await choices(tab)).at(-1)).toBe(`${most} of 1,200 values`);
+    const first = tab.getByRole('checkbox', { name: 'town 0 1', exact: true });
+    for (const _ of [1, 2]) {
+      await first.click();
+      const alert = 'Too many values contain “town” to tick them one by one.';
+      await expect.poll(() => tab.getByRole('alert').innerText()).toBe(alert);
+      expect(await first.isChecked()).toBe(true);
+    }
+    expect(await chips(tab)).toEqual(['town contains “town”']);
     await tab.close();
   });
 
