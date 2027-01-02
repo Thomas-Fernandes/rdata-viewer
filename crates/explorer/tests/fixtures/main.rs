@@ -5,6 +5,7 @@
 mod compare;
 #[path = "../../../rdata/tests/fixtures/damage.rs"]
 mod damage;
+mod filters;
 mod long;
 mod screen;
 #[path = "../../../rdata/tests/fixtures/support.rs"]
@@ -15,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Cursor;
 use std::rc::Rc;
 
-use explorer::{Explorer, Path, Sort, View};
+use explorer::{Explorer, Filter, Path, Sort, View};
 use serde_json::Value as Json;
 use support::{cases, content, in_time, json, with_limits};
 
@@ -37,11 +38,25 @@ const ACCEPTED: [(&str, &str); 6] = [
 const CHARSET: &str = "the bytes are shown, in an encoding that we cannot read";
 
 /// The rows as they are in the file.
-const FILE: View = View { sort: None };
+const FILE: View = View {
+    sort: None,
+    filters: Vec::new(),
+};
 
 fn sorted(column: u64, is_down: bool) -> View {
     let sort = Some(Sort { column, is_down });
-    View { sort }
+    View { sort, ..FILE }
+}
+
+/// The missing values of a column.
+fn filtered(column: u64) -> View {
+    let filters = vec![Filter {
+        column,
+        test: None,
+        keeps_values: false,
+        keeps_missing: true,
+    }];
+    View { filters, ..FILE }
 }
 
 fn open(content: Vec<u8>, zone: &str) -> explorer::Result<Explorer> {
@@ -156,6 +171,8 @@ fn look_everywhere(content: Vec<u8>) {
             drop(explorer.cell(&path, rows.saturating_sub(1), 0, &FILE));
             for column in [0, columns.saturating_sub(1)] {
                 drop(explorer.arrange(&path, &sorted(column, true), Some(0)));
+                drop(explorer.values(&path, column));
+                drop(explorer.arrange(&path, &filtered(column), Some(0)));
             }
         }
         let children = explorer.children(&path, 0..20).unwrap_or_default();

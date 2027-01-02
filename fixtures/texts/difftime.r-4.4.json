@@ -1,11 +1,11 @@
 [["",{"class":["list"],"type":"list","length":5,"children":[
-["secs",{"class":["difftime"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5 secs","NA secs"]],"orders":[[[1,2],[1,2]]]},"children":[
-["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["secs"]],"orders":[[[1],[1]]]}}]]}],
-["mins",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["90 mins"]],"orders":[[[1],[1]]]},"children":[
-["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["mins"]],"orders":[[[1],[1]]]}}]]}],
-["hours",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["-1 hours"]],"orders":[[[1],[1]]]},"children":[
-["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["hours"]],"orders":[[[1],[1]]]}}]]}],
-["days",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2 days"]],"orders":[[[1],[1]]]},"children":[
-["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["days"]],"orders":[[[1],[1]]]}}]]}],
-["weeks",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["3 weeks"]],"orders":[[[1],[1]]]},"children":[
-["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["weeks"]],"orders":[[[1],[1]]]}}]]}]]}]]
+["secs",{"class":["difftime"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1.5 secs","NA secs"]],"orders":[[[1,2],[1,2]]],"missing":[1]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["secs"]],"orders":[[[1],[1]]],"missing":[0]}}]]}],
+["mins",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["90 mins"]],"orders":[[[1],[1]]],"missing":[0]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["mins"]],"orders":[[[1],[1]]],"missing":[0]}}]]}],
+["hours",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["-1 hours"]],"orders":[[[1],[1]]],"missing":[0]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["hours"]],"orders":[[[1],[1]]],"missing":[0]}}]]}],
+["days",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2 days"]],"orders":[[[1],[1]]],"missing":[0]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["days"]],"orders":[[[1],[1]]],"missing":[0]}}]]}],
+["weeks",{"class":["difftime"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["3 weeks"]],"orders":[[[1],[1]]],"missing":[0]},"children":[
+["units",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["weeks"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}]]

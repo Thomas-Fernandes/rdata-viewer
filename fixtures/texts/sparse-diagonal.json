@@ -1,7 +1,7 @@
 [["",{"class":["ddiMatrix"],"type":"S4","dim":[3,3],"children":[
-["diag",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["U"]],"orders":[[[1],[1]]]}}],
-["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["3","3"]],"orders":[[[1,2],[1,2]]]}}],
+["diag",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["U"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["3","3"]],"orders":[[[1,2],[1,2]]],"missing":[0]}}],
 ["Dimnames",{"class":["list"],"type":"list","length":2,"children":[
 ["[[1]]",{"class":["NULL"],"type":"NULL","length":0}],
 ["[[2]]",{"class":["NULL"],"type":"NULL","length":0}]]}],
-["x",{"class":["numeric"],"type":"double","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}]]}]]
+["x",{"class":["numeric"],"type":"double","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}]]}]]

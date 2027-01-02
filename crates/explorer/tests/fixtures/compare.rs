@@ -160,6 +160,7 @@ fn table(explorer: &Explorer, path: &Path, is_table: bool) -> Json {
         "names": headers.iter().map(|column| text(&column.name)).collect::<Json>(),
         "columns": (0..headers.len()).map(column).collect::<Json>(),
         "orders": (0..).zip(&headers).map(|(j, x)| orders(explorer, path, j, x)).collect::<Json>(),
+        "missing": (0..).zip(&headers).map(|(j, x)| missing(explorer, path, j, x)).collect::<Json>(),
     })
 }
 
@@ -177,6 +178,13 @@ fn orders(explorer: &Explorer, path: &Path, column: u64, header: &Column) -> Jso
     };
     let orders = order(false).zip(order(true));
     orders.map_or(Json::Null, |(up, down)| [up, down].into_iter().collect())
+}
+
+/// How many elements of a column are missing for R.
+fn missing(explorer: &Explorer, path: &Path, column: u64, header: &Column) -> Option<u64> {
+    let values = explorer.values(path, column);
+    assert_eq!(values.is_ok(), header.can_filter, "{path}, column {column}");
+    Some(values.ok()?.missing)
 }
 
 /// A cell alone has all its digits, or its whole text.

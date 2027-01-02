@@ -1,7 +1,7 @@
-[["",{"class":["tbl_df","tbl","data.frame"],"type":"list","dim":[2,3],"length":3,"table":{"rows":["1","2"],"names":["id","name","items"],"columns":[["10","20"],["a","b"],["1, 2","1"]],"orders":[[[1,2],[2,1]],[[1,2],[2,1]],null]},"children":[
-["id",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["10","20"]],"orders":[[[1,2],[2,1]]]}}],
-["name",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]],"orders":[[[1,2],[2,1]]]}}],
+[["",{"class":["tbl_df","tbl","data.frame"],"type":"list","dim":[2,3],"length":3,"table":{"rows":["1","2"],"names":["id","name","items"],"columns":[["10","20"],["a","b"],["1, 2","1"]],"orders":[[[1,2],[2,1]],[[1,2],[2,1]],null],"missing":[0,0,null]},"children":[
+["id",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["10","20"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}],
+["name",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}],
 ["items",{"class":["list"],"type":"list","length":2,"children":[
-["[[1]]",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","2"]],"orders":[[[1,2],[2,1]]]}}],
-["[[2]]",{"class":["tbl_df","tbl","data.frame"],"type":"list","dim":[1,1],"length":1,"table":{"rows":["1"],"names":["z"],"columns":[["1"]],"orders":[[[1],[1]]]},"children":[
-["z",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}]]}]]}]]
+["[[1]]",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1","2"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}],
+["[[2]]",{"class":["tbl_df","tbl","data.frame"],"type":"list","dim":[1,1],"length":1,"table":{"rows":["1"],"names":["z"],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]},"children":[
+["z",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}]]}]]

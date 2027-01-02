@@ -1,1 +1,1 @@
-[["",{"class":["matrix","array"],"type":"double","dim":[2,2],"length":4,"table":{"rows":["r1","r2"],"names":["c1","c2"],"columns":[["1.5","NA"],["3","4"]],"orders":[[[1,2],[1,2]],[[1,2],[2,1]]]}}]]
+[["",{"class":["matrix","array"],"type":"double","dim":[2,2],"length":4,"table":{"rows":["r1","r2"],"names":["c1","c2"],"columns":[["1.5","NA"],["3","4"]],"orders":[[[1,2],[1,2]],[[1,2],[2,1]]],"missing":[1,0]}}]]

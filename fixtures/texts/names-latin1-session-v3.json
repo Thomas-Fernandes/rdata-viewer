@@ -1,4 +1,4 @@
 [["",{"class":["list"],"type":"list","length":1,"children":[
 ["café",{"class":["name"],"type":"symbol","length":1,"code":"café"}],
 ["café",{"class":["pairlist"],"type":"pairlist","length":1,"children":[
-["café",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}]]}]]
+["café",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}]]

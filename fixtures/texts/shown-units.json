@@ -1,53 +1,53 @@
-[["",{"class":["data.frame"],"type":"list","dim":[3,11],"length":11,"table":{"rows":["1","2","3"],"names":["id","length","speed","energy","none","rate","one","kidney","car","digits","cell"],"columns":[["1","2","3"],["1.5 [km]","NA [km]","20.0 [km]"],["1 [km/h]","2 [km/h]","3 [km/h]"],["1e+10 [kg*m^2/s^2]","1e-05 [kg*m^2/s^2]","NaN [kg*m^2/s^2]"],["1 [1]","2 [1]","3 [1]"],["1 [1/(s^2*m)]","2 [1/(s^2*m)]","3 [1/(s^2*m)]"],["1 [m^2*s]","2 [m^2*s]","3 [m^2*s]"],["1 [mL/(min*1.73m^2)]","2 [mL/(min*1.73m^2)]","3 [mL/(min*1.73m^2)]"],["1 [L/(100km)]","2 [L/(100km)]","3 [L/(100km)]"],["1 [10^2m*2bs/(s*10)]","2 [10^2m*2bs/(s*10)]","3 [10^2m*2bs/(s*10)]"],["1.5 [km], NA [km], 20.0 [km]","1.5, NA, 20.0, 1.0","2 [m/s]"]],"orders":[[[1,2,3],[3,2,1]],[[1,3,2],[3,1,2]],[[1,2,3],[3,2,1]],[[2,1,3],[1,2,3]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],null]},"children":[
-["id",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1","2","3"]],"orders":[[[1,2,3],[3,2,1]]]}}],
-["length",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.5 [km]","NA [km]","20.0 [km]"]],"orders":[[[1,3,2],[3,1,2]]]},"children":[
+[["",{"class":["data.frame"],"type":"list","dim":[3,11],"length":11,"table":{"rows":["1","2","3"],"names":["id","length","speed","energy","none","rate","one","kidney","car","digits","cell"],"columns":[["1","2","3"],["1.5 [km]","NA [km]","20.0 [km]"],["1 [km/h]","2 [km/h]","3 [km/h]"],["1e+10 [kg*m^2/s^2]","1e-05 [kg*m^2/s^2]","NaN [kg*m^2/s^2]"],["1 [1]","2 [1]","3 [1]"],["1 [1/(s^2*m)]","2 [1/(s^2*m)]","3 [1/(s^2*m)]"],["1 [m^2*s]","2 [m^2*s]","3 [m^2*s]"],["1 [mL/(min*1.73m^2)]","2 [mL/(min*1.73m^2)]","3 [mL/(min*1.73m^2)]"],["1 [L/(100km)]","2 [L/(100km)]","3 [L/(100km)]"],["1 [10^2m*2bs/(s*10)]","2 [10^2m*2bs/(s*10)]","3 [10^2m*2bs/(s*10)]"],["1.5 [km], NA [km], 20.0 [km]","1.5, NA, 20.0, 1.0","2 [m/s]"]],"orders":[[[1,2,3],[3,2,1]],[[1,3,2],[3,1,2]],[[1,2,3],[3,2,1]],[[2,1,3],[1,2,3]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],[[1,2,3],[3,2,1]],null],"missing":[0,1,0,1,0,0,0,0,0,0,null]},"children":[
+["id",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1","2","3"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]}}],
+["length",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.5 [km]","NA [km]","20.0 [km]"]],"orders":[[[1,3,2],[3,1,2]]],"missing":[1]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}]]}]]}],
-["speed",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [km/h]","2 [km/h]","3 [km/h]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}]]}]]}],
+["speed",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [km/h]","2 [km/h]","3 [km/h]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["h"]],"orders":[[[1],[1]]]}}]]}]]}],
-["energy",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1e+10 [kg*m^2/s^2]","1e-05 [kg*m^2/s^2]","NaN [kg*m^2/s^2]"]],"orders":[[[2,1,3],[1,2,3]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["h"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}],
+["energy",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1e+10 [kg*m^2/s^2]","1e-05 [kg*m^2/s^2]","NaN [kg*m^2/s^2]"]],"orders":[[[2,1,3],[1,2,3]]],"missing":[1]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["kg","m","m"]],"orders":[[[1,2,3],[2,3,1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["s","s"]],"orders":[[[1,2],[1,2]]]}}]]}]]}],
-["none",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [1]","2 [1]","3 [1]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["kg","m","m"]],"orders":[[[1,2,3],[2,3,1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["s","s"]],"orders":[[[1,2],[1,2]]],"missing":[0]}}]]}]]}],
+["none",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [1]","2 [1]","3 [1]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}],
-["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}]]}]]}],
-["rate",{"class":["units"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [1/(s^2*m)]","2 [1/(s^2*m)]","3 [1/(s^2*m)]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}]]}]]}],
+["rate",{"class":["units"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [1/(s^2*m)]","2 [1/(s^2*m)]","3 [1/(s^2*m)]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}],
-["denominator",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["s","m","s"]],"orders":[[[2,1,3],[1,3,2]]]}}]]}]]}],
-["one",{"class":["units"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [m^2*s]","2 [m^2*s]","3 [m^2*s]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["s","m","s"]],"orders":[[[2,1,3],[1,3,2]]],"missing":[0]}}]]}]]}],
+["one",{"class":["units"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [m^2*s]","2 [m^2*s]","3 [m^2*s]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["1","m","s","m"]],"orders":[[[1,2,4,3],[3,2,4,1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}]]}],
-["kidney",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [mL/(min*1.73m^2)]","2 [mL/(min*1.73m^2)]","3 [mL/(min*1.73m^2)]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["1","m","s","m"]],"orders":[[[1,2,4,3],[3,2,4,1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}],
+["kidney",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [mL/(min*1.73m^2)]","2 [mL/(min*1.73m^2)]","3 [mL/(min*1.73m^2)]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["mL"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["min","1.73","m","m"]],"orders":[[[2,3,4,1],[1,3,4,2]]]}}]]}]]}],
-["car",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [L/(100km)]","2 [L/(100km)]","3 [L/(100km)]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["mL"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["min","1.73","m","m"]],"orders":[[[2,3,4,1],[1,3,4,2]]],"missing":[0]}}]]}]]}],
+["car",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [L/(100km)]","2 [L/(100km)]","3 [L/(100km)]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["L"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["100","km"]],"orders":[[[1,2],[2,1]]]}}]]}]]}],
-["digits",{"class":["units"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [10^2m*2bs/(s*10)]","2 [10^2m*2bs/(s*10)]","3 [10^2m*2bs/(s*10)]"]],"orders":[[[1,2,3],[3,2,1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["L"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["100","km"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}]]}]]}],
+["digits",{"class":["units"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1 [10^2m*2bs/(s*10)]","2 [10^2m*2bs/(s*10)]","3 [10^2m*2bs/(s*10)]"]],"orders":[[[1,2,3],[3,2,1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":5,"table":{"rows":["[1]","[2]","[3]","[4]","[5]"],"names":[""],"columns":[["10","m","10","2b","s"]],"orders":[[[1,3,4,2,5],[5,2,4,1,3]]]}}],
-["denominator",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["s","10"]],"orders":[[[2,1],[1,2]]]}}]]}]]}],
+["numerator",{"class":["character"],"type":"character","length":5,"table":{"rows":["[1]","[2]","[3]","[4]","[5]"],"names":[""],"columns":[["10","m","10","2b","s"]],"orders":[[[1,3,4,2,5],[5,2,4,1,3]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["s","10"]],"orders":[[[2,1],[1,2]]],"missing":[0]}}]]}]]}],
 ["cell",{"class":["list"],"type":"list","length":3,"children":[
-["[[1]]",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.5 [km]","NA [km]","20.0 [km]"]],"orders":[[[1,3,2],[3,1,2]]]},"children":[
+["[[1]]",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.5 [km]","NA [km]","20.0 [km]"]],"orders":[[[1,3,2],[3,1,2]]],"missing":[1]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}]]}]]}],
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}]]}]]}],
 ["[[2]]",{"class":["list"],"type":"list","length":2,"children":[
-["[[1]]",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.5 [km]","NA [km]","20.0 [km]"]],"orders":[[[1,3,2],[3,1,2]]]},"children":[
+["[[1]]",{"class":["units"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.5 [km]","NA [km]","20.0 [km]"]],"orders":[[[1,3,2],[3,1,2]]],"missing":[1]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]]}}]]}]]}],
-["[[2]]",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}],
-["[[3]]",{"class":["units"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2 [m/s]"]],"orders":[[[1],[1]]]},"children":[
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["km"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":0,"table":{"rows":[],"names":[""],"columns":[[]],"orders":[[[],[]]],"missing":[0]}}]]}]]}],
+["[[2]]",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}]]}],
+["[[3]]",{"class":["units"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["2 [m/s]"]],"orders":[[[1],[1]]],"missing":[0]},"children":[
 ["units",{"class":["symbolic_units"],"type":"list","length":2,"children":[
-["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["m"]],"orders":[[[1],[1]]]}}],
-["denominator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["s"]],"orders":[[[1],[1]]]}}]]}]]}]]}]]}]]
+["numerator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["m"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["denominator",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["s"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}]]}]]}]]

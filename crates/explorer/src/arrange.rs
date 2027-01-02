@@ -8,6 +8,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::file::Kind;
+use crate::filter::Filter;
 use crate::vector::Vector;
 use crate::{Error, Result};
 
@@ -15,6 +16,8 @@ use crate::{Error, Result};
 #[derive(Debug, Clone, Default, PartialEq, TS)]
 pub struct View {
     pub sort: Option<Sort>,
+    /// A row stays when it passes all of them.
+    pub filters: Vec<Filter>,
 }
 
 /// Missing values come last both ways, and equal ones stay in the order of the
@@ -69,19 +72,24 @@ impl Rows {
     }
 }
 
-/// The rows, sorted by a column.
-pub fn sort(column: &Vector, is_down: bool) -> Result<Vec<u32>> {
-    let keys = Keys::of(column)?;
-    let rows = u32::try_from(column.len()).map_err(|_| rdata::Error::TooLarge)?;
+/// All the rows, in the order of the file.
+pub fn all(count: u64) -> Result<Vec<u32>> {
+    let count = u32::try_from(count).map_err(|_| rdata::Error::TooLarge)?;
+    let mut rows = with_room(count as usize)?;
+    rows.extend(0..count);
+    Ok(rows)
+}
+
+/// Sorts rows by a column.
+pub fn sort(column: &Vector, is_down: bool, order: &mut Vec<u32>) -> Result<()> {
+    let keys = Keys::of(column, order)?;
     let direction = if is_down { u64::MAX } else { 0 };
-    let mut known = with_room(column.len())?;
-    let mut order = with_room(column.len())?;
-    for row in 0..rows {
-        match keys.get(row as usize, 0) {
-            Some(key) => known.push((key ^ direction, row)),
-            None => order.push(row),
-        }
-    }
+    let mut known = with_room(order.len())?;
+    order.retain(|&row| {
+        let key = keys.get(row as usize, 0);
+        known.extend(key.map(|key| (key ^ direction, row)));
+        key.is_none()
+    });
     let missing = order.len();
     // Rows that are equal so far, and where what can tell them apart starts.
     let mut equal = vec![(0..known.len(), 0)];
@@ -116,7 +124,7 @@ pub fn sort(column: &Vector, is_down: bool) -> Result<Vec<u32>> {
     }
     order.extend(known.iter().map(|(_, row)| row));
     order.rotate_left(missing);
-    Ok(order)
+    Ok(())
 }
 
 /// What `order()` compares, 8 bytes at a time: as a number that is larger for what
@@ -127,17 +135,21 @@ enum Keys<'a> {
 }
 
 impl<'a> Keys<'a> {
-    fn of(column: &'a Vector) -> Result<Self> {
+    fn of(column: &'a Vector, rows: &[u32]) -> Result<Self> {
         if column.kind() != Kind::Character {
             return Ok(Keys::Numbers(column));
         }
         let mut texts = with_room(column.len())?;
-        for i in 0..column.len() {
+        texts.resize(column.len(), None);
+        for &row in rows {
+            let i = row as usize;
             let text = column.string(i).map(|text| match text.encoding {
                 TextEncoding::Latin1 => text.text.ok_or(rdata::Error::OutOfMemory.into()),
                 _ => text.text.ok_or(Error::UncertainText(i)),
             });
-            texts.push(text.transpose()?);
+            if let Some(to) = texts.get_mut(i) {
+                *to = text.transpose()?;
+            }
         }
         Ok(Keys::Texts(texts))
     }

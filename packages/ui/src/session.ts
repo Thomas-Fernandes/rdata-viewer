@@ -12,7 +12,7 @@ import type {
 import type { Cell, Place } from './grid/Grid';
 import { isDataFrame, placeOf } from './words';
 
-const AS_IN_FILE: View = { sort: null };
+const AS_IN_FILE: View = { sort: null, filters: [] };
 
 /** Where the user is in a table. Its rows are those of the view. */
 export interface TablePlace extends Place {
@@ -127,7 +127,7 @@ export class Session {
     const { cell } = place;
     // The user has selected another row since. Its question is quick.
     if (cell?.id !== id) return this.arrange(element, place, view);
-    const { position } = answer.value;
+    const position = 'position' in answer.value ? answer.value.position : null;
     const moved = cell && position !== null ? { ...cell, row: position } : undefined;
     return { ok: true, value: { ...place, cell: moved, view } };
   }

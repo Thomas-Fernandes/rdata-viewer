@@ -1,9 +1,9 @@
 [["",{"class":["list"],"type":"list","length":3,"children":[
-["[[1]]",{"class":["haven_labelled_spss","haven_labelled","vctrs_vctr","double"],"type":"double","length":5,"table":{"rows":["[1]","[2]","[3]","[4]","[5]"],"names":[""],"columns":[["1.0 [Yes]","2.5","9.0 (NA) [Refused]","98.0 (NA)","NA"]],"orders":[[[1,2,3,4,5],[4,3,2,1,5]]]},"children":[
-["labels",{"class":["numeric"],"type":"double","length":2,"table":{"rows":["Yes","Refused"],"names":[""],"columns":[["1","9"]],"orders":[[[1,2],[2,1]]]}}],
-["na_values",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["9"]],"orders":[[[1],[1]]]}}],
-["na_range",{"class":["numeric"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["90","99"]],"orders":[[[1,2],[2,1]]]}}]]}],
-["[[2]]",{"class":["haven_labelled","vctrs_vctr","double"],"type":"double","length":6,"table":{"rows":["[1]","[2]","[3]","[4]","[5]","[6]"],"names":[""],"columns":[["1","NA(a) [Unknown]","NA(b) [Refused]","NA(c)","NA","NaN [None]"]],"orders":[[[1,2,3,4,5,6],[1,2,3,4,5,6]]]},"children":[
-["labels",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["Refused","Unknown","None"],"names":[""],"columns":[["NA","NA","NaN"]],"orders":[[[1,2,3],[1,2,3]]]}}]]}],
-["[[3]]",{"class":["haven_labelled","vctrs_vctr","character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["a [Yes]",null,"b"]],"orders":[[[1,3,2],[3,1,2]]]},"children":[
-["labels",{"class":["character"],"type":"character","length":1,"table":{"rows":["Yes"],"names":[""],"columns":[["a"]],"orders":[[[1],[1]]]}}]]}]]}]]
+["[[1]]",{"class":["haven_labelled_spss","haven_labelled","vctrs_vctr","double"],"type":"double","length":5,"table":{"rows":["[1]","[2]","[3]","[4]","[5]"],"names":[""],"columns":[["1.0 [Yes]","2.5","9.0 (NA) [Refused]","98.0 (NA)","NA"]],"orders":[[[1,2,3,4,5],[4,3,2,1,5]]],"missing":[3]},"children":[
+["labels",{"class":["numeric"],"type":"double","length":2,"table":{"rows":["Yes","Refused"],"names":[""],"columns":[["1","9"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}],
+["na_values",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["9"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["na_range",{"class":["numeric"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["90","99"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}]]}],
+["[[2]]",{"class":["haven_labelled","vctrs_vctr","double"],"type":"double","length":6,"table":{"rows":["[1]","[2]","[3]","[4]","[5]","[6]"],"names":[""],"columns":[["1","NA(a) [Unknown]","NA(b) [Refused]","NA(c)","NA","NaN [None]"]],"orders":[[[1,2,3,4,5,6],[1,2,3,4,5,6]]],"missing":[5]},"children":[
+["labels",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["Refused","Unknown","None"],"names":[""],"columns":[["NA","NA","NaN"]],"orders":[[[1,2,3],[1,2,3]]],"missing":[3]}}]]}],
+["[[3]]",{"class":["haven_labelled","vctrs_vctr","character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["a [Yes]",null,"b"]],"orders":[[[1,3,2],[3,1,2]]],"missing":[1]},"children":[
+["labels",{"class":["character"],"type":"character","length":1,"table":{"rows":["Yes"],"names":[""],"columns":[["a"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}]]

@@ -2,11 +2,12 @@
 
 use std::cell::OnceCell;
 use std::collections::HashMap;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::rc::Rc;
 
 use rdata::{RObject, Text, Value};
 
+use crate::bound;
 use crate::calendar::{DAY, Date, clock, date, month, quarter, whole};
 use crate::file::{Elements, FIRST, File, Kind};
 use crate::list;
@@ -211,10 +212,95 @@ impl<'a> Vector<'a> {
             }
             _ => self.number(i).filter(|x| !x.is_nan())?,
         };
-        // Without a negative zero, the bits are in the order of the numbers, but
-        // those of the negative ones are upside down.
-        let bits = (x + 0.0).to_bits();
-        Some(if bits & SIGN == 0 { bits | SIGN } else { !bits })
+        Some(key_of(x))
+    }
+
+    /// Whether we know which elements are missing.
+    pub fn can_filter(&self) -> bool {
+        match &self.meaning {
+            Meaning::Hidden(_) => false,
+            Meaning::DateTimeParts(_) | Meaning::Version => true,
+            // For R, a range of texts depends on the language of the computer.
+            Meaning::Labelled(labels) if labels.missing_range.is_some() => self.is_number(),
+            _ => (Kind::Logical..=Kind::Character).contains(&self.kind()),
+        }
+    }
+
+    /// The key of an element, or 0 when it has none. Nothing for those that are
+    /// missing for `is.na()`.
+    pub fn known(&self, i: usize) -> Option<u64> {
+        match &self.meaning {
+            Meaning::DateTimeParts(parts) => parts.is_known(i).then_some(0),
+            Meaning::Version => {
+                let version = self.elements.objects().get(i);
+                version.filter(|x| object::elements(x) > 0).map(|_| 0)
+            }
+            Meaning::Labelled(labels) if labels.is_missing(&self.elements, i) => None,
+            _ if self.kind() == Kind::Character => self.string(i).map(|_| 0),
+            _ => self.key(i, 0),
+        }
+    }
+
+    /// Whether somebody can type a value of this column, and compare it with others.
+    pub fn has_range(&self) -> bool {
+        let is_number = matches!(self.kind(), Kind::Integer | Kind::Real);
+        let is_other = matches!(
+            self.meaning,
+            Meaning::Factor(_) | Meaning::Month | Meaning::Quarter
+        );
+        is_number && !is_other
+    }
+
+    /// The keys of what somebody typed: a day holds many times.
+    pub fn bound(&self, text: &str) -> Result<RangeInclusive<u64>, &'static str> {
+        let text = text.trim();
+        let value = match &self.meaning {
+            Meaning::Integer64 => match text.parse::<i64>() {
+                Ok(value) => {
+                    let key = value.cast_unsigned() ^ SIGN;
+                    return Ok(key..=key);
+                }
+                Err(_) => Err("not a whole number, such as 12"),
+            },
+            Meaning::Date => bound::date(text),
+            Meaning::DateTime(zone) => bound::date_time(text, zone),
+            Meaning::Time | Meaning::WholeTime => bound::time(text),
+            _ => bound::number(text),
+        };
+        value.map(|value| key_of(*value.start())..=key_of(*value.end()))
+    }
+
+    /// An element as somebody would type it. Nothing when no text means this one, such
+    /// as an infinite date.
+    pub fn bound_at(&self, i: usize) -> Option<String> {
+        let key = self.known(i)?;
+        let is_same = |text: &String| self.bound(text).is_ok_and(|keys| keys.contains(&key));
+        // As few digits of a second as possible.
+        let fraction = |x: f64, count| {
+            let text = format!("{:.count$}", x.fract());
+            text.trim_start_matches('0').to_owned()
+        };
+        match &self.meaning {
+            Meaning::DateTime(zone) => {
+                let x = self.number(i)?;
+                let text = |count, has_zone| {
+                    self.date_time(x, zone, &fraction(x - x.floor(), count), has_zone)
+                };
+                let mut texts = (0..10).flat_map(|n| [text(n, false), text(n, true)]);
+                texts.find_map(|text| text.filter(is_same))
+            }
+            Meaning::Time | Meaning::WholeTime => {
+                let x = self.number(i)?;
+                let sign = if x < 0.0 { "-" } else { "" };
+                let time = clock(whole(x.abs())?);
+                let text = |count| format!("{sign}{time}{}", fraction(x.abs(), count));
+                (0..10).map(text).find(is_same)
+            }
+            Meaning::WithUnit(_) | Meaning::Labelled(_) => {
+                Some(self.stored(i, true).text).filter(is_same)
+            }
+            _ => Some(self.exact_cell(i).ok()?.text).filter(is_same),
+        }
     }
 
     pub fn zone(&self) -> Option<&str> {
@@ -253,7 +339,9 @@ impl<'a> Vector<'a> {
                 Some(code) => Shown::unreadable(format!("{code} has no level")),
             },
             Meaning::Date => self.instant(i, date),
-            Meaning::DateTime(zone) => self.instant(i, |x| self.date_time(x, zone)),
+            Meaning::DateTime(zone) => {
+                self.instant(i, |x| self.date_time(x, zone, "", self.has_zone))
+            }
             Meaning::DateTimeParts(parts) => parts.cell(i),
             Meaning::WithUnit(unit) => {
                 let Shown { text, state } = self.stored(i, is_exact);
@@ -368,15 +456,21 @@ impl<'a> Vector<'a> {
         text.map_or_else(|| Shown::missing("<NA>"), Shown::value)
     }
 
-    fn date_time(&self, seconds: f64, zone: &Zone) -> Option<String> {
+    fn date_time(
+        &self,
+        seconds: f64,
+        zone: &Zone,
+        fraction: &str,
+        has_zone: bool,
+    ) -> Option<String> {
         let seconds = whole(seconds)?;
         let (offset, abbreviation) = zone.at(seconds)?;
         let seconds = seconds + offset;
         let mut text = date(seconds.div_euclid(DAY) as f64)?;
         if !matches!(self.format, Format::Midnight) {
-            text = format!("{text} {}", clock(seconds.rem_euclid(DAY)));
+            text = format!("{text} {}{fraction}", clock(seconds.rem_euclid(DAY)));
         }
-        if self.has_zone {
+        if has_zone {
             text = format!("{text} {abbreviation}");
         }
         Some(text)
@@ -426,6 +520,14 @@ fn string(string: Option<Text>, is_exact: bool, longest: usize) -> Shown {
         return Shown::whole_string(string);
     }
     Shown::start_of(string, longest)
+}
+
+/// Larger for a larger number.
+fn key_of(x: f64) -> u64 {
+    // Without a negative zero, the bits are in the order of the numbers, but those
+    // of the negative ones are upside down.
+    let bits = (x + 0.0).to_bits();
+    if bits & SIGN == 0 { bits | SIGN } else { !bits }
 }
 
 /// `None` for `NA`, which is not `NaN`.
@@ -705,19 +807,32 @@ impl<'a> DateTimeParts<'a> {
         Ok(Some(parts))
     }
 
-    fn cell(&self, i: usize) -> Shown {
+    /// The seconds, and the others when R can read them.
+    fn fields(&self, i: usize) -> (Option<f64>, [Option<i64>; 5]) {
         let field = |elements: &Elements| number(elements, i.checked_rem(elements.len())?);
-        let Some(seconds) = field(&self.seconds) else {
+        let others = self.others.each_ref();
+        let others = others.map(|x| field(x).and_then(whole_part));
+        (field(&self.seconds), others)
+    }
+
+    /// For `is.na()`. R does not print all those that it knows.
+    fn is_known(&self, i: usize) -> bool {
+        let (seconds, others) = self.fields(i);
+        let has_others = others.iter().all(Option::is_some);
+        seconds.is_some_and(|x| x.is_infinite() || (has_others && !x.is_nan()))
+    }
+
+    fn cell(&self, i: usize) -> Shown {
+        let (seconds, others) = self.fields(i);
+        let Some(seconds) = seconds else {
             return Shown::missing("<NA>");
         };
         if !seconds.is_finite() {
             return Shown::value(exact(seconds));
         }
-        let whole = |x: f64| (x.abs() <= i32::MAX.into()).then_some(x as i64);
-        let others = self.others.each_ref().map(|x| field(x).and_then(whole));
         let text = match others {
             // R gives a date at random.
-            [Some(_), Some(_), Some(_), Some(_), Some(_)] if whole(seconds).is_none() => {
+            [Some(_), Some(_), Some(_), Some(_), Some(_)] if whole_part(seconds).is_none() => {
                 return Shown::unreadable(format!("{} seconds", exact(seconds)));
             }
             [Some(minute), Some(hour), Some(day), Some(month), Some(year)] => {
@@ -754,6 +869,11 @@ impl<'a> DateTimeParts<'a> {
         let zone = zone.as_deref().unwrap_or(&self.zone);
         Some(format!("{text} {zone}").trim_end().to_owned())
     }
+}
+
+/// Of a number that fits in the integers of R.
+fn whole_part(x: f64) -> Option<i64> {
+    (x.abs() <= i32::MAX.into()).then_some(x as i64)
 }
 
 /// The labels of some values, and the values that stand for missing ones.

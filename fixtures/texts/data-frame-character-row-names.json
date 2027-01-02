@@ -1,4 +1,4 @@
-[["",{"class":["data.frame"],"type":"list","dim":[3,3],"length":3,"table":{"rows":["x","y","z"],"names":["name","age","size"],"columns":[["Ana","Bo",null],["31","NA","58"],["1.62","1.80","NA"]],"orders":[[[1,2,3],[2,1,3]],[[1,3,2],[3,1,2]],[[1,2,3],[2,1,3]]]},"children":[
-["name",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["Ana","Bo",null]],"orders":[[[1,2,3],[2,1,3]]]}}],
-["age",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["31","NA","58"]],"orders":[[[1,3,2],[3,1,2]]]}}],
-["size",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.62","1.80","NA"]],"orders":[[[1,2,3],[2,1,3]]]}}]]}]]
+[["",{"class":["data.frame"],"type":"list","dim":[3,3],"length":3,"table":{"rows":["x","y","z"],"names":["name","age","size"],"columns":[["Ana","Bo",null],["31","NA","58"],["1.62","1.80","NA"]],"orders":[[[1,2,3],[2,1,3]],[[1,3,2],[3,1,2]],[[1,2,3],[2,1,3]]],"missing":[1,1,1]},"children":[
+["name",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["Ana","Bo",null]],"orders":[[[1,2,3],[2,1,3]]],"missing":[1]}}],
+["age",{"class":["integer"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["31","NA","58"]],"orders":[[[1,3,2],[3,1,2]]],"missing":[1]}}],
+["size",{"class":["numeric"],"type":"double","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["1.62","1.80","NA"]],"orders":[[[1,2,3],[2,1,3]]],"missing":[1]}}]]}]]

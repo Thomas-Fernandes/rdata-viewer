@@ -96,13 +96,28 @@ fn long_texts_that_differ_at_their_end_are_sorted() {
     });
 }
 
+/// The numbers of the first one would take gigabytes.
+#[test]
+fn missing_versions_are_found_without_their_numbers() {
+    let versions = [
+        written::sequence(1_000_000_000),
+        integers([1]),
+        integers([]),
+    ];
+    let class = ("class", strings(["numeric_version"]));
+    let (explorer, _) = open(written::file(&with(&list(versions), [class])));
+    let values = explorer.values(&Path::default(), 0).expect("values");
+    assert_eq!((values.known, values.missing), (2, 1));
+}
+
 /// They would take gigabytes, and this file has 200 bytes.
 #[test]
-fn too_many_rows_are_not_sorted() {
+fn too_many_rows_are_not_sorted_nor_filtered() {
     let (explorer, count) = open(written::file(&list([written::sequence(100_000_001)])));
     let path = "0".parse().expect("a path");
     let arranged = explorer.arrange(&path, &sorted(0, true), None);
     assert!(matches!(arranged, Err(Error::TooLarge)));
+    assert!(matches!(explorer.values(&path, 0), Err(Error::TooLarge)));
     assert_eq!(count.get(), 1, "the numbers are not read");
 }
 
