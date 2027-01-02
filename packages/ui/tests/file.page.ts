@@ -53,10 +53,13 @@ const page = {
     for (const go of waiting) go();
     return waiting.length;
   },
-  /** From now on, the engine fails to answer this question. */
-  refuse(question: keyof Questions, kind: Failure['kind']) {
+  /** From now on, or only once, the engine fails to answer this question. */
+  refuse(question: keyof Questions, kind: Failure['kind'], isOnce = false) {
     accepted = { ...shown };
-    shown[question] = async () => ({ ok: false, failure: { kind, message: 'no room' } });
+    shown[question] = async () => {
+      if (isOnce) page.accept();
+      return { ok: false, failure: { kind, message: 'no room' } };
+    };
   },
   /** From now on, the engine answers this question when the test says so. */
   hold(question: keyof Questions) {

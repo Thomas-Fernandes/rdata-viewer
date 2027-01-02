@@ -1,9 +1,10 @@
 import type { Answer, Element, Shown, View } from '@rdata-viewer/engine';
 import { useLayoutEffect, useState } from 'preact/hooks';
+import { ClearFilters, focusTable } from './Chips';
 import { ColumnMenu } from './ColumnMenu';
 import { type Cell, Grid } from './grid/Grid';
 import { Notice } from './Message';
-import { mark, Rows, type TableScreen } from './rows';
+import { mark, type Rows } from './rows';
 import { Status } from './Status';
 import type { Session } from './session';
 import { Title } from './Title';
@@ -11,26 +12,25 @@ import { adviceOf, countOf, reasonOf } from './words';
 
 interface Props {
   session: Session;
-  screen: TableScreen;
+  rows: Rows;
   size: string;
 }
 
 /** To show another table, give it another `key`. */
-export function Table({ session, screen, size }: Props) {
-  const { element, table } = screen;
+export function Table({ session, rows, size }: Props) {
   const [, redraw] = useState({});
-  const [rows] = useState(() => new Rows(session, screen, () => redraw({})));
-  const [menu, openMenu] = useState<{ column: number; button: HTMLElement }>();
-  const { place, failure, refusal } = rows;
-  const corner = [table.rowTitle, table.columnTitle].map((title) => title?.text).filter(Boolean);
+  const { element, table, place, menu, failure, refusal } = rows;
+  const { rowTitle, columnTitle } = table;
+  const corner = [rowTitle, columnTitle].map((title) => title?.text).filter(Boolean);
   return (
     <>
       {failure && <Notice>These cells cannot be shown. {adviceOf(failure)}</Notice>}
       {refusal && <Notice>{refusal}</Notice>}
+      {place.hasLost && <Notice>Some filters are gone: they no longer fit this file.</Notice>}
       {rows.hasUnreadable && !failure && (
         <Notice>Some text cannot be read yet. Those cells are marked.</Notice>
       )}
-      {rows.isSorting && <progress aria-label="Sorting" />}
+      {rows.isLate && <progress aria-label="Finding the rows" />}
       <Grid
         source={rows.source}
         place={place}
@@ -46,20 +46,29 @@ export function Table({ session, screen, size }: Props) {
           <Title
             header={header}
             hasLabel={hasLabel}
-            onMenu={(button) => openMenu({ column, button })}
+            onMenu={(button) => rows.openMenu({ column, button })}
           />
         )}
       />
+      {place.rows === 0 && place.view.filters.length > 0 && (
+        <div class="empty">
+          No row matches these filters.
+          <ClearFilters rows={rows} class="primary" />
+        </div>
+      )}
       {menu && (
         <ColumnMenu
           key={menu}
           {...menu}
           rows={rows}
-          // The browser says it late: another menu may be open.
-          onClose={() => openMenu((now) => (now === menu ? undefined : now))}
+          onClose={() => {
+            // The chip that opened it may be gone.
+            if (!menu.button.isConnected) focusTable();
+            rows.closeMenu(menu);
+          }}
         />
       )}
-      <Status count={countOf(element, table)} size={size}>
+      <Status count={countOf(element, table, place.rows)} size={size}>
         {place.cell && (
           <Exact session={session} element={element} cell={place.cell} view={place.view} />
         )}

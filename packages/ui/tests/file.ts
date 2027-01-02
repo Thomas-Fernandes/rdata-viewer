@@ -441,19 +441,20 @@ export function testFile(name: BrowserName): void {
   });
 
   /** The cells of each row on the screen, after its name. */
+  /** In one go, as they can change between two questions. */
   const rows = (tab: Page) =>
-    tab
-      .locator('.grid-body .grid-row')
-      .evaluateAll((rows) =>
-        rows.map((row) => [...row.children].map((cell) => cell.textContent).join(' '))
-      );
+    tab.evaluate(() =>
+      [...document.querySelectorAll('.grid-body .grid-row')].map((row) =>
+        [...row.children].map((cell) => cell.textContent).join(' ')
+      )
+    );
   const header = (tab: Page, name: string) =>
     tab.getByRole('columnheader', { name: new RegExp(`^${name} `) });
   const selected = (tab: Page) => tab.locator('.grid-cell[aria-selected=true]').innerText();
-  const AGES = [
+  const AGES: [id: [string, Lines], age: [string, Lines]] = [
     ['id', integers(11, 12, 13, 14)],
     ['age', integers(30, 'NA', 10, 30)],
-  ] satisfies [string, Lines][];
+  ];
 
   test.concurrent('a header sorts the rows as R does', async ({ expect }) => {
     const tab = await open('ages.rds', rds(frame(4, ...AGES)));
@@ -506,7 +507,7 @@ export function testFile(name: BrowserName): void {
     const before = await rows(tab);
     await tab.evaluate(() => page.hold('arrange'));
     await header(tab, 'id').click();
-    await tab.getByRole('progressbar', { name: 'Sorting' }).waitFor();
+    await tab.getByRole('progressbar', { name: 'Finding the rows' }).waitFor();
     expect(await rows(tab)).toEqual(before);
     expect(await header(tab, 'age').getAttribute('aria-sort')).toBe('ascending');
     await cell(tab, '12').click();
@@ -540,7 +541,7 @@ export function testFile(name: BrowserName): void {
     await tab.evaluate(() => page.refuse('arrange', 'tooMuch'));
     await header(tab, 'age').click();
     const notice = tab.locator('.notice');
-    await expect.poll(() => notice.innerText()).toBe('The order has not changed. No room.');
+    await expect.poll(() => notice.innerText()).toBe('The rows have not changed. No room.');
     expect(await rows(tab)).toEqual(before);
     await tab.evaluate(() => page.accept());
     await header(tab, 'age').click();
@@ -567,7 +568,7 @@ export function testFile(name: BrowserName): void {
       const focus = document.activeElement;
       return [
         dialog?.textContent ?? '',
-        focus?.matches('dialog, button') ? focus.textContent : focus?.getAttribute('role'),
+        focus?.getAttribute('role') ?? (focus?.closest('label') ?? focus)?.textContent,
       ];
     });
 
@@ -578,12 +579,14 @@ export function testFile(name: BrowserName): void {
     await cell(tab, '10').click();
     const keys = tab.keyboard;
     await keys.press('Alt+ArrowDown');
-    const text = 'age integerAscendingDescending';
+    const text = 'age integerAscendingDescendingFromToValues3Missing1';
     await expect.poll(() => menu(tab)).toEqual([text, 'Ascending']);
     await tab.getByRole('dialog', { name: 'age', exact: true }).waitFor();
     for (const [key, focus] of [
-      ['Tab', 'Descending'],
+      ['Shift+Tab', 'Missing1'],
       ['Tab', 'Ascending'],
+      ['Tab', 'Descending'],
+      ['Tab', 'From'],
       ['Shift+Tab', 'Descending'],
       ['ArrowDown', 'Descending'],
     ] as const) {
@@ -600,7 +603,7 @@ export function testFile(name: BrowserName): void {
     expect(await pressed()).toEqual([]);
     // The engine is busy: the menu shows what was asked for last.
     await tab.evaluate(() => page.hold('arrange'));
-    for (const key of ['Enter', 'Tab', 'Enter']) await keys.press(key);
+    for (const key of ['Enter', 'Shift+Tab', 'Enter']) await keys.press(key);
     expect(await pressed()).toEqual(['Ascending']);
     await tab.evaluate(() => page.accept());
     await tab.locator('[aria-sort=ascending]').waitFor();
@@ -617,6 +620,339 @@ export function testFile(name: BrowserName): void {
     await keys.press('Escape');
     await keys.press('ArrowDown');
     await expect.poll(() => status(tab)).toContain('id[1] 11');
+    await tab.close();
+  });
+
+  const openMenu = async (tab: Page, name: string) => {
+    await header(tab, name).locator('.title-menu').click();
+    await tab.getByRole('checkbox', { name: 'Missing' }).waitFor();
+  };
+  /** Each letter is typed, as some events only come from the keys. */
+  const type = async (tab: Page, field: string, text: string) => {
+    await tab.getByLabel(field, { exact: true }).selectText();
+    await tab.keyboard.press('Delete');
+    await tab.keyboard.type(text);
+    await tab.keyboard.press('Enter');
+  };
+  const GONE = 'Some filters are gone: they no longer fit this file.';
+  const chips = (tab: Page) => tab.locator('.chip').allTextContents();
+
+  test.concurrent('bounds and ticks choose the rows', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    await openMenu(tab, 'age');
+    const bounds = ['From', 'To'].map((name) => tab.getByLabel(name, { exact: true }));
+    const most = bounds.map((field) => field.getAttribute('placeholder'));
+    expect(await Promise.all(most)).toEqual(['10', '30']);
+    const missing = tab.getByRole('checkbox', { name: 'Missing' });
+    const values = tab.getByRole('checkbox', { name: 'Values' });
+
+    await type(tab, 'From', ' 20 ');
+    await expect.poll(() => rows(tab)).toEqual(['1 11 30', '4 14 30']);
+    expect(await chips(tab)).toEqual(['age ≥ 20']);
+    expect(await status(tab)).toMatch(/^2 of 4 rows · 2 columns/);
+    expect(await tab.locator('dialog [role=status]').innerText()).toBe('2 of 4 rows');
+    // As `subset()` does.
+    expect(await missing.isChecked()).toBe(false);
+    await missing.click();
+    await expect.poll(() => rows(tab)).toEqual(['1 11 30', '2 12 NA', '4 14 30']);
+    expect(await chips(tab)).toEqual(['age ≥ 20, or missing']);
+    await type(tab, 'To', '25');
+    await expect.poll(() => chips(tab)).toEqual(['age 20 to 25, or missing']);
+    await expect.poll(() => rows(tab)).toEqual(['2 12 NA']);
+    await type(tab, 'From', '');
+    await expect.poll(() => chips(tab)).toEqual(['age ≤ 25, or missing']);
+    await expect.poll(() => rows(tab)).toEqual(['2 12 NA', '3 13 10']);
+    await type(tab, 'To', '');
+    await expect.poll(async () => (await rows(tab)).length).toBe(4);
+    expect(await missing.isChecked()).toBe(true);
+    expect(await chips(tab)).toEqual([]);
+    expect(await status(tab)).toMatch(/^4 rows/);
+
+    await missing.click();
+    await expect.poll(() => chips(tab)).toEqual(['age not missing']);
+    await expect.poll(async () => (await rows(tab)).length).toBe(3);
+    await values.click();
+    await expect.poll(() => chips(tab)).toEqual(['age nothing']);
+    await missing.click();
+    await expect.poll(() => chips(tab)).toEqual(['age missing']);
+    await expect.poll(() => rows(tab)).toEqual(['2 12 NA']);
+    // A bound is about values.
+    await type(tab, 'From', '20');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    expect(await values.isChecked()).toBe(true);
+    await tab.close();
+  });
+
+  test.concurrent('a bound that cannot be read says why', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    const before = await rows(tab);
+    await openMenu(tab, 'age');
+    await type(tab, 'From', 'abc');
+    const from = tab.getByLabel('From', { exact: true });
+    const reason = tab.locator('.menu-wrong');
+    await expect.poll(() => reason.allInnerTexts()).toEqual(['Not a number, such as 12.5']);
+    const isWrong = () => from.getAttribute('aria-invalid');
+    expect(await isWrong()).toBe('true');
+    expect(await rows(tab)).toEqual(before);
+    expect(await chips(tab)).toEqual([]);
+    expect(await tab.getByRole('checkbox', { name: 'Missing' }).isChecked()).toBe(true);
+    expect(await tab.locator('.notice').count()).toBe(0);
+    // It is still there, and still wrong.
+    await tab.getByRole('button', { name: 'Descending' }).click();
+    await tab.locator('[aria-sort=descending]').waitFor();
+    expect([await from.inputValue(), await isWrong()]).toEqual(['abc', 'true']);
+    await type(tab, 'To', 'def');
+    await expect.poll(() => reason.count()).toBe(2);
+
+    await tab.keyboard.press('Escape');
+    const notice = tab.locator('.notice');
+    await expect
+      .poll(() => notice.allInnerTexts())
+      .toEqual(['The rows have not changed. Not a number, such as 12.5.']);
+    await openMenu(tab, 'age');
+    expect([await from.inputValue(), await isWrong()]).toEqual(['', 'false']);
+    expect(await notice.count()).toBe(0);
+    await type(tab, 'From', '20');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    await tab.close();
+  });
+
+  test.concurrent('what is typed counts when the menu closes', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    await openMenu(tab, 'age');
+    await tab.getByLabel('From', { exact: true }).click();
+    await tab.keyboard.type('20');
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    await openMenu(tab, 'id');
+    await tab.getByLabel('To', { exact: true }).click();
+    await tab.keyboard.type('11');
+    await tab.locator('.status').click({ force: true });
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20', 'id ≤ 11']);
+    await expect.poll(() => rows(tab)).toEqual(['1 11 30']);
+    await tab.close();
+  });
+
+  test.concurrent('a field shows a whole date with its time', async ({ expect }) => {
+    const times = [
+      ...[782, 2, 1_704_067_200, 1_735_669_805],
+      ...[...attribute('class', texts('POSIXct', 'POSIXt')), 254],
+    ];
+    const tab = await open('times.rds', rds(frame(2, ['at', times], ['n', numbers(2)])));
+    await header(tab, 'at').waitFor();
+    for (const [column, bounds, lines] of [
+      ['n', ['1', '2'], 1],
+      ['at', ['2024-01-01 00:00:00', '2024-12-31 18:30:05'], 2],
+    ] as const) {
+      await openMenu(tab, column);
+      const fields = await tab.locator('.menu-bounds input').evaluateAll((inputs) =>
+        inputs.map((input) => {
+          const { font, paddingLeft } = getComputedStyle(input);
+          const context = document.createElement('canvas').getContext('2d');
+          const text = input.getAttribute('placeholder') ?? '';
+          if (context) context.font = font;
+          const width = context?.measureText(text).width ?? 0;
+          const isWhole = width <= input.clientWidth - 2 * Number.parseFloat(paddingLeft);
+          return { text, isWhole, y: input.getBoundingClientRect().y };
+        })
+      );
+      expect(fields.map(({ text }) => text)).toEqual(bounds);
+      expect(fields.map(({ isWhole }) => isWhole)).toEqual([true, true]);
+      expect(new Set(fields.map(({ y }) => y)).size).toBe(lines);
+      await tab.keyboard.press('Escape');
+    }
+    await tab.close();
+  });
+
+  test.concurrent('what is selected in a field is copied, not the cell', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await cell(tab, '14').click();
+    await expect.poll(() => status(tab)).toContain('id[4] 14');
+    await openMenu(tab, 'age');
+    await type(tab, 'From', '20');
+    for (const key of ['Control+a', 'Control+c', 'Escape']) await tab.keyboard.press(key);
+    await tab.locator('dialog').waitFor({ state: 'detached' });
+    await expect.poll(() => clipboard(tab)).toBe('20');
+    await tab.close();
+  });
+
+  test.concurrent('a chip opens its filter, or removes it', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    const filter = async (column: string, from: string) => {
+      await openMenu(tab, column);
+      await type(tab, 'From', from);
+      await tab.keyboard.press('Escape');
+      await tab.locator('.chip', { hasText: `${column} ≥ ${from}` }).waitFor();
+    };
+    await filter('age', '20');
+    await filter('id', '12');
+    expect(await chips(tab)).toEqual(['age ≥ 20', 'id ≥ 12']);
+    await expect.poll(() => rows(tab)).toEqual(['4 14 30']);
+
+    await tab.getByRole('button', { name: 'age ≥ 20' }).click();
+    await tab.getByRole('dialog', { name: 'age', exact: true }).waitFor();
+    await expect.poll(() => tab.getByLabel('From', { exact: true }).inputValue()).toBe('20');
+    await type(tab, 'From', '30');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 30', 'id ≥ 12']);
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => menu(tab)).toEqual(['', 'age ≥ 30']);
+    await tab.keyboard.press('Enter');
+    await tab.getByLabel('From', { exact: true }).waitFor();
+    await type(tab, 'From', '');
+    await expect.poll(() => chips(tab)).toEqual(['id ≥ 12']);
+    await tab.keyboard.press('Escape');
+    // Its chip is not there any more.
+    await expect.poll(() => menu(tab)).toEqual(['', 'grid']);
+
+    await tab.getByRole('button', { name: 'Remove the filter on id' }).click();
+    await expect.poll(async () => (await rows(tab)).length).toBe(4);
+    expect(await chips(tab)).toEqual([]);
+    expect((await menu(tab))[1]).toBe('grid');
+    await filter('age', '20');
+    await filter('id', '12');
+    await tab.getByRole('button', { name: 'Clear filters' }).click();
+    await expect.poll(async () => (await rows(tab)).length).toBe(4);
+    expect(await chips(tab)).toEqual([]);
+    expect((await menu(tab))[1]).toBe('grid');
+    await tab.close();
+  });
+
+  test.concurrent('the selected cell stays while its row is there', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await cell(tab, '14').click();
+    await openMenu(tab, 'age');
+    await type(tab, 'From', '20');
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    expect(await selected(tab)).toBe('14');
+    expect(await status(tab)).toContain('id[4] 14');
+    await type(tab, 'To', '25');
+    await expect.poll(async () => (await rows(tab)).length).toBe(0);
+    expect(await status(tab)).not.toContain('id[');
+    await type(tab, 'To', '');
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    expect(await tab.locator('[aria-selected=true]').count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a filter starts from the first row', async ({ expect }) => {
+    const tab = await open('long.rds', rds(named(1000, 'x')));
+    await cell(tab, '1').first().click();
+    await tab.keyboard.press('Control+End');
+    await expect.poll(() => status(tab)).toContain('x[1000] 1000');
+    await openMenu(tab, 'x');
+    await type(tab, 'From', '101');
+    await expect.poll(async () => (await rows(tab))[0]).toBe('101 101');
+    expect(await status(tab)).toMatch(/^900 of 1,000 rows/);
+    await tab.close();
+  });
+
+  test.concurrent('without any row, the filters can still be changed', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    await openMenu(tab, 'id');
+    await type(tab, 'From', '100');
+    const empty = tab.getByText('No row matches these filters.');
+    await empty.waitFor();
+    expect(await status(tab)).toMatch(/^0 of 4 rows/);
+    const keys = tab.keyboard;
+    await keys.press('Escape');
+    for (const key of ['ArrowDown', 'ArrowRight', 'PageDown', 'End']) await keys.press(key);
+    await keys.press('Alt+ArrowDown');
+    await tab.getByRole('dialog', { name: 'age', exact: true }).waitFor();
+    await keys.press('Escape');
+    await empty.getByRole('button', { name: 'Clear filters' }).click();
+    await expect.poll(async () => (await rows(tab)).length).toBe(4);
+    expect(await empty.count()).toBe(0);
+    expect((await menu(tab))[1]).toBe('grid');
+    // A table can be empty without any filter.
+    await show(tab, 'ages.rds', rds(frame(0, ['x', integers()])));
+    await header(tab, 'x').waitFor();
+    expect(await empty.count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a column of texts has ticks only', async ({ expect }) => {
+    const tab = await open('people.rds', rds(frame(2, ['who', texts('Ana', 'Zoe')])));
+    await header(tab, 'who').waitFor();
+    await openMenu(tab, 'who');
+    expect(await tab.getByLabel('From', { exact: true }).count()).toBe(0);
+    const address = tab.url();
+    await tab.keyboard.press('Shift+Tab');
+    for (const key of ['Shift+Tab', 'Enter', 'Space']) await tab.keyboard.press(key);
+    await expect.poll(() => chips(tab)).toEqual(['who missing']);
+    expect(tab.url()).toBe(address);
+    await tab.close();
+  });
+
+  test.concurrent('filters follow their columns when the file changes', async ({ expect }) => {
+    const [id, age] = AGES;
+    const tab = await open('ages.rds', rds(frame(4, id, age)));
+    await header(tab, 'age').waitFor();
+    for (const [column, from] of [
+      ['age', '20'],
+      ['id', '12'],
+    ] as const) {
+      await openMenu(tab, column);
+      await type(tab, 'From', from);
+      await tab.keyboard.press('Escape');
+      await tab.locator('.chip', { hasText: column }).waitFor();
+    }
+    const notice = tab.locator('.notice');
+    await show(tab, 'ages.rds', rds(frame(4, age, ['new', numbers(4)], id)));
+    await expect.poll(() => rows(tab)).toEqual(['4 30 4 14']);
+    expect(await chips(tab)).toEqual(['age ≥ 20', 'id ≥ 12']);
+    expect(await notice.count()).toBe(0);
+    // The same name, but texts.
+    await show(tab, 'ages.rds', rds(frame(4, age, ['id', texts('a', 'b', 'c', 'd')])));
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    await expect.poll(() => rows(tab)).toEqual(['1 30 a', '4 30 d']);
+    expect(await notice.innerText()).toBe(GONE);
+    await header(tab, 'age').click();
+    await tab.locator('[aria-sort]').waitFor();
+    expect(await notice.count()).toBe(0);
+    await show(tab, 'ages.rds', rds(frame(4, id)));
+    await expect.poll(async () => (await rows(tab)).length).toBe(4);
+    expect(await notice.innerText()).toBe(GONE);
+    expect(await chips(tab)).toEqual([]);
+    await tab.close();
+  });
+
+  test.concurrent('filters stay when only the order is lost', async ({ expect }) => {
+    const [id, age] = AGES;
+    const tab = await open('ages.rds', rds(frame(4, id, age)));
+    await header(tab, 'id').click();
+    await openMenu(tab, 'age');
+    await type(tab, 'From', '20');
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    const many = [19, 4, ...integers(1), ...integers(2), ...integers(3), ...integers(4)];
+    await show(tab, 'ages.rds', rds(frame(4, ['id', many], age)));
+    await expect.poll(() => rows(tab)).toEqual(['1 1 30', '4 4 30']);
+    expect(await chips(tab)).toEqual(['age ≥ 20']);
+    expect(await tab.locator('.notice').count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a table whose filters are refused is shown without them', async ({ expect }) => {
+    const tab = await open('two.RData', rdata({ ages: frame(4, ...AGES), other: numbers(3) }));
+    await line(tab, 'ages').click();
+    await header(tab, 'age').waitFor();
+    await openMenu(tab, 'age');
+    await type(tab, 'From', '20');
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    for (let i = 0; i < 2; i++) {
+      await line(tab, 'other').click();
+      await expect.poll(() => status(tab)).toMatch(/^3 values/);
+      await tab.evaluate(() => page.refuse('arrange', 'tooMuch', true));
+      await line(tab, 'ages').click();
+      await expect.poll(async () => (await rows(tab)).length).toBe(4);
+      expect(await chips(tab)).toEqual([]);
+      expect(await tab.locator('.notice').innerText()).toBe(GONE);
+    }
     await tab.close();
   });
 
@@ -662,13 +998,14 @@ export function testFile(name: BrowserName): void {
     const tab = await open('ages.rds', rds(frame(4, ...AGES)));
     await cell(tab, '10').click();
     await tab.keyboard.press('Alt+ArrowDown');
+    await tab.getByRole('checkbox', { name: 'Missing' }).waitFor();
     const dialog = tab.locator('dialog');
     const { x = 0, y = 0, width = 0 } = (await dialog.boundingBox()) ?? {};
     // Its border, then its title.
     await tab.mouse.click(x, y + 60);
     await tab.mouse.click(x + width - 20, y + 20);
     await tab.keyboard.press('Shift+Tab');
-    await expect.poll(async () => (await menu(tab))[1]).toBe('Descending');
+    await expect.poll(async () => (await menu(tab))[1]).toBe('Missing1');
     await tab.mouse.click(x + width + 20, y + 20);
     await expect.poll(() => menu(tab)).toEqual(['', 'grid']);
     await tab.close();
@@ -752,9 +1089,15 @@ export function testFile(name: BrowserName): void {
       await tab.getByRole('button', { name: 'Ascending' }).click();
       await expect.poll(() => news.innerText()).toBe(text);
     }
+    await type(tab, 'From', '20');
+    await expect.poll(() => news.innerText()).toBe('2 of 4 rows');
+    // Said next to the field.
+    await type(tab, 'To', 'x');
+    await tab.getByRole('alert').waitFor();
+    expect(await news.innerText()).toBe('2 of 4 rows');
     await tab.evaluate(() => page.refuse('arrange', 'tooMuch'));
     await tab.getByRole('button', { name: 'Ascending' }).click();
-    await expect.poll(() => news.innerText()).toBe('The order has not changed. No room.');
+    await expect.poll(() => news.innerText()).toBe('The rows have not changed. No room.');
     await tab.close();
   });
 
@@ -805,8 +1148,13 @@ export function testFile(name: BrowserName): void {
       const inHeader = tab.locator(`.grid-head[aria-colindex="${i + 2}"] .title-name`);
       expect(title).toEqual(await looks(inHeader));
       seen.add(Object.values(title).join());
+      await tab.getByRole('checkbox', { name: 'Missing' }).click();
+      await tab.locator('.chip').waitFor();
+      expect(await looks(tab.locator('.chip b'))).toEqual(title);
       await tab.keyboard.press('Escape');
       await expect.poll(() => tab.locator('dialog').count()).toBe(0);
+      await tab.getByRole('button', { name: 'Clear filters' }).click();
+      await tab.locator('.chip').waitFor({ state: 'detached' });
     }
     expect(seen.size).toBe(names.length);
     await tab.close();
