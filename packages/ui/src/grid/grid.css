@@ -78,20 +78,12 @@
   border-bottom: 1px solid var(--line);
 }
 
-.grid-row:hover .grid-cell {
-  background: var(--hover);
-}
-
 .grid-row .grid-cell.is-number {
   text-align: right;
 }
 
 .can-sort {
   cursor: pointer;
-}
-
-.can-sort:hover {
-  background: var(--hover);
 }
 
 .grid-row .grid-cell[aria-selected="true"],
@@ -109,44 +101,6 @@
 .grid-head {
   position: relative;
   color: var(--strong);
-}
-
-.grid-top {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-
-.grid-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.grid-sort {
-  flex: none;
-  width: 10px;
-  margin-left: -4px;
-  fill: none;
-  stroke: var(--focus);
-  stroke-width: 1.5;
-}
-
-.grid-type {
-  margin-left: auto;
-  font: 11px var(--mono);
-  color: var(--dim);
-}
-
-.grid-label {
-  height: 18px;
-  margin-top: -5px;
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 18px;
-  color: var(--dim);
-  text-overflow: ellipsis;
 }
 
 .grid-edge {

@@ -4,7 +4,7 @@ import { type Bytes, fixture, longTable, valid, wasm } from '../../engine/tests/
 import type { BrowserName } from '../../engine/tests/hosts';
 import { buildPage } from './browsers';
 import type { FilePage } from './file.page';
-import { cell, status } from './look';
+import { cell, findProblems, status } from './look';
 
 declare const page: FilePage;
 
@@ -34,10 +34,11 @@ function list(values: Record<string, Lines>, note: Lines = []): Lines {
 }
 
 /** `data.frame()`, where a column can be another one, and names can be repeated. */
-function frame(rows: number, ...columns: [name: string, values: Lines][]): Lines {
+function frame(rows: number, ...columns: [name: string | Lines, values: Lines][]): Lines {
+  const names = columns.flatMap(([name]) => (typeof name === 'string' ? text(name) : name));
   return [
     ...[787, columns.length, ...columns.flatMap(([, values]) => values)],
-    ...attribute('names', texts(...columns.map(([name]) => name))),
+    ...attribute('names', [16, columns.length, ...names]),
     ...attribute('class', texts('data.frame')),
     ...attribute('row.names', [13, 2, 'NA', -rows]),
     254,
@@ -362,7 +363,7 @@ export function testFile(name: BrowserName): void {
   test.concurrent('the place of a cell is the one that R wants', async ({ expect }) => {
     const tab = await open('counts.rds', valid('array-1d.rds'));
     await expect.poll(() => tab.locator('.grid-cell').count()).toBe(2);
-    expect(await tab.locator('.grid-title').innerText()).toBe('counts');
+    expect(await tab.locator('.title-name').innerText()).toBe('counts');
     await tab.locator('.grid-cell').last().click();
     await expect.poll(() => status(tab)).toContain('counts[2] ');
 
@@ -406,9 +407,15 @@ export function testFile(name: BrowserName): void {
     expect(await grid.ariaSnapshot()).toBe(`- grid "people":
   - row "name chr age int level fct":
     - columnheader
-    - columnheader "name chr"
-    - columnheader "age int"
-    - columnheader "level fct"
+    - columnheader "name chr":
+      - text: name chr
+      - button "Menu"
+    - columnheader "age int":
+      - text: age int
+      - button "Menu"
+    - columnheader "level fct":
+      - text: level fct
+      - button "Menu"
   - rowgroup:
     - row "1 Ana 31 a":
       - rowheader "1"
@@ -550,6 +557,282 @@ export function testFile(name: BrowserName): void {
     await expect.poll(async () => (await rows(tab))[0]).toBe('1 11 30');
     expect(await header(tab, 'id').getAttribute('aria-sort')).toBe('ascending');
     expect(await notice.count()).toBe(0);
+    await tab.close();
+  });
+
+  /** The open menu: its name, its texts, and what has the keys. */
+  const menu = (tab: Page) =>
+    tab.evaluate(() => {
+      const dialog = document.querySelector('dialog[open]');
+      const focus = document.activeElement;
+      return [
+        dialog?.textContent ?? '',
+        focus?.matches('dialog, button') ? focus.textContent : focus?.getAttribute('role'),
+      ];
+    });
+
+  test.concurrent('the menu of a column keeps the keys, then gives them back', async ({
+    expect,
+  }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await cell(tab, '10').click();
+    const keys = tab.keyboard;
+    await keys.press('Alt+ArrowDown');
+    const text = 'age integerAscendingDescending';
+    await expect.poll(() => menu(tab)).toEqual([text, 'Ascending']);
+    await tab.getByRole('dialog', { name: 'age', exact: true }).waitFor();
+    for (const [key, focus] of [
+      ['Tab', 'Descending'],
+      ['Tab', 'Ascending'],
+      ['Shift+Tab', 'Descending'],
+      ['ArrowDown', 'Descending'],
+    ] as const) {
+      await keys.press(key);
+      expect(await menu(tab)).toEqual([text, focus]);
+    }
+    const pressed = () => tab.locator('dialog [aria-pressed=true]').allInnerTexts();
+    await keys.press('Enter');
+    await tab.locator('[aria-sort=descending]').waitFor();
+    expect((await rows(tab))[1]).toBe('4 14 30');
+    expect(await pressed()).toEqual(['Descending']);
+    await keys.press('Enter');
+    await expect.poll(async () => (await rows(tab))[1]).toBe('2 12 NA');
+    expect(await pressed()).toEqual([]);
+    // The engine is busy: the menu shows what was asked for last.
+    await tab.evaluate(() => page.hold('arrange'));
+    for (const key of ['Enter', 'Tab', 'Enter']) await keys.press(key);
+    expect(await pressed()).toEqual(['Ascending']);
+    await tab.evaluate(() => page.accept());
+    await tab.locator('[aria-sort=ascending]').waitFor();
+    await keys.press('Enter');
+    await expect.poll(() => tab.locator('[aria-sort]').count()).toBe(0);
+
+    await keys.press('Escape');
+    await expect.poll(() => menu(tab)).toEqual(['', 'grid']);
+    await keys.press('ArrowLeft');
+    await expect.poll(() => status(tab)).toContain('id[3] 13');
+    // From a header too.
+    for (const key of ['Control+ArrowUp', 'ArrowUp', 'Alt+ArrowDown']) await keys.press(key);
+    await expect.poll(async () => (await menu(tab))[1]).toBe('Ascending');
+    await keys.press('Escape');
+    await keys.press('ArrowDown');
+    await expect.poll(() => status(tab)).toContain('id[1] 11');
+    await tab.close();
+  });
+
+  test.concurrent('a click opens the menu, or closes it', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(named(50, ...series('x', 30))));
+    await header(tab, 'x1').waitFor();
+    const dialog = tab.locator('dialog');
+    // The last one on the screen.
+    const at = await tab.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.title-menu')].map((button) =>
+        button.getBoundingClientRect()
+      );
+      const { x = 0, y = 0 } = boxes.filter(({ right }) => right < innerWidth - 20).at(-1) ?? {};
+      return { x: x + 8, y: y + 8 };
+    });
+    const click = () => tab.mouse.click(at.x, at.y);
+    await click();
+    await dialog.waitFor();
+    // All of it is in the page.
+    expect(await tab.evaluate(findProblems)).toEqual([]);
+    await dialog.getByText('integer').click();
+    expect(await dialog.count()).toBe(1);
+    await tab.mouse.wheel(300, 300);
+    await click();
+    await expect.poll(() => dialog.count()).toBe(0);
+    expect(await tab.locator('[aria-sort]').count()).toBe(0);
+    await click();
+    await dialog.waitFor();
+    // Another one opens before the browser says that the first one is closed.
+    await tab.evaluate(() => {
+      document.querySelector('dialog')?.close();
+      document.querySelector<HTMLElement>('.title-menu')?.click();
+    });
+    await tab.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await tab.getByRole('dialog', { name: 'x1', exact: true }).waitFor({ timeout: 1000 });
+    await tab.setViewportSize({ width: 700, height: 500 });
+    await expect.poll(() => dialog.count()).toBe(0);
+    expect((await menu(tab))[1]).toBe('grid');
+    await tab.close();
+  });
+
+  test.concurrent('only what is around the menu closes it', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await cell(tab, '10').click();
+    await tab.keyboard.press('Alt+ArrowDown');
+    const dialog = tab.locator('dialog');
+    const { x = 0, y = 0, width = 0 } = (await dialog.boundingBox()) ?? {};
+    // Its border, then its title.
+    await tab.mouse.click(x, y + 60);
+    await tab.mouse.click(x + width - 20, y + 20);
+    await tab.keyboard.press('Shift+Tab');
+    await expect.poll(async () => (await menu(tab))[1]).toBe('Descending');
+    await tab.mouse.click(x + width + 20, y + 20);
+    await expect.poll(() => menu(tab)).toEqual(['', 'grid']);
+    await tab.close();
+  });
+
+  test.concurrent('Alt and an arrow find a column that is not on the screen', async ({
+    expect,
+  }) => {
+    const tab = await open('wide.rds', rds(named(100, ...series('x', 120))));
+    await header(tab, 'x1').waitFor();
+    await tab.focus('[role=grid]');
+    const chosen = tab.locator('[aria-selected=true]');
+    // VS Code goes back with it.
+    await tab.keyboard.press('Alt+ArrowLeft');
+    expect(await chosen.count()).toBe(0);
+    await cell(tab, '2').first().click();
+    for (const end of [
+      [3000, 0],
+      [0, 3000],
+      [Number.MAX_SAFE_INTEGER, 0],
+    ] as const) {
+      await tab.evaluate(
+        ([left, top]) => document.querySelector('[role=grid]')?.scrollTo(left, top),
+        end
+      );
+      await expect.poll(() => chosen.count()).toBe(0);
+      await tab.keyboard.press('Alt+ArrowDown');
+      const dialog = tab.getByRole('dialog', { name: 'x1', exact: true });
+      await dialog.waitFor();
+      const [left, right] = [dialog, header(tab, 'x1')].map((at) => at.boundingBox());
+      expect((await left)?.x).toBe((await right)?.x);
+      await tab.keyboard.press('Escape');
+      await expect.poll(() => selected(tab)).toBe('2');
+    }
+    await tab.close();
+  });
+
+  test.concurrent('a menu that has not come yet is forgotten', async ({ expect }) => {
+    const tab = await open('wide.rds', rds(named(100, ...series('x', 120))));
+    await cell(tab, '2').first().click();
+    const grid = tab.getByRole('grid');
+    const goTo = (left: number) => grid.evaluate((grid, left) => grid.scrollTo(left, 0), left);
+    const wheel = async () => {
+      await tab.mouse.wheel(4000, 0);
+      await expect.poll(() => grid.evaluate((grid) => grid.scrollLeft)).toBeGreaterThan(0);
+    };
+    const { x = 0, y = 0 } = (await header(tab, 'x1').boundingBox()) ?? {};
+    await tab.mouse.move(x + 200, y + 100);
+    for (const act of [
+      () => tab.keyboard.press('ArrowDown'),
+      wheel,
+      () => tab.mouse.click(x + 200, y - 20),
+    ]) {
+      await goTo(6000);
+      await expect.poll(() => header(tab, 'x1').count()).toBe(0);
+      await tab.evaluate(() => page.hold('columns'));
+      await tab.keyboard.press('Alt+ArrowDown');
+      await act();
+      await tab.evaluate(() => page.accept());
+      await goTo(0);
+      await header(tab, 'x1').waitFor();
+      expect(await tab.locator('dialog').count()).toBe(0);
+    }
+    // The rows are about to change: the keys wait.
+    await tab.evaluate(() => page.hold('rows'));
+    await header(tab, 'x1').click();
+    await expect.poll(() => tab.locator('.unseen').innerText()).toBe('Sorted by x1, ascending');
+    await tab.keyboard.press('Alt+ArrowDown');
+    await tab.evaluate(() => page.accept());
+    await tab.locator('[aria-sort]').waitFor();
+    expect(await tab.locator('dialog').count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a menu says what its buttons have done', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').locator('.title-menu').click();
+    const news = tab.locator('dialog [role=status]');
+    expect(await news.innerText()).toBe('');
+    for (const text of ['Sorted by age, ascending', 'In the order of the file']) {
+      await tab.getByRole('button', { name: 'Ascending' }).click();
+      await expect.poll(() => news.innerText()).toBe(text);
+    }
+    await tab.evaluate(() => page.refuse('arrange', 'tooMuch'));
+    await tab.getByRole('button', { name: 'Ascending' }).click();
+    await expect.poll(() => news.innerText()).toBe('The order has not changed. No room.');
+    await tab.close();
+  });
+
+  test.concurrent('what is selected keeps its colours under the mouse', async ({ expect }) => {
+    const tab = await open('all.RData', rdata({ ages: frame(4, ...AGES), other: numbers(2) }));
+    await line(tab, 'ages').click();
+    await cell(tab, '12').click();
+    const coloursOf = (selector: string) =>
+      tab.locator(selector).evaluate((element) => {
+        const { color, backgroundColor } = getComputedStyle(element);
+        return [color, backgroundColor];
+      });
+    const check = async (selector: string) => {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await tab.emulateMedia({ colorScheme });
+        await tab.mouse.move(0, 0);
+        const colours = await coloursOf(selector);
+        await tab.locator(selector).hover();
+        expect(await coloursOf(selector)).toEqual(colours);
+      }
+    };
+    await check('.tree-line[aria-selected=true]');
+    await check('.grid-cell[aria-selected=true]');
+    await header(tab, 'age').locator('.title-menu').click();
+    await tab.getByRole('button', { name: 'Ascending' }).click();
+    await check('.menu-orders [aria-pressed=true]');
+    await tab.close();
+  });
+
+  test.concurrent('the menu gives the exact name of its column', async ({ expect }) => {
+    const missing = [9, -1];
+    const unreadable = [9, 4, 'caf\\351'];
+    const names = ['  two  spaces ', 'x'.repeat(1500), missing, unreadable, 'NA'];
+    const columns = names.map((name): [string | Lines, Lines] => [name, integers(1)]);
+    const tab = await open('names.rds', rds(frame(1, ...columns)));
+    const looks = async (at: Locator) => ({
+      text: await at.innerText(),
+      style: await at.evaluate((element) => {
+        const { color, fontStyle } = getComputedStyle(element);
+        return [color, fontStyle, getComputedStyle(element, '::after').content].join();
+      }),
+    });
+    const seen = new Set<string>();
+    await header(tab, 'NA').first().waitFor();
+    for (let i = 0; i < names.length; i++) {
+      await tab.locator(`.grid-head[aria-colindex="${i + 2}"] .title-menu`).click();
+      const title = await looks(tab.locator('dialog b'));
+      const inHeader = tab.locator(`.grid-head[aria-colindex="${i + 2}"] .title-name`);
+      expect(title).toEqual(await looks(inHeader));
+      seen.add(Object.values(title).join());
+      await tab.keyboard.press('Escape');
+      await expect.poll(() => tab.locator('dialog').count()).toBe(0);
+    }
+    expect(seen.size).toBe(names.length);
+    await tab.close();
+  });
+
+  test.concurrent('a column that cannot be sorted says it', async ({ expect }) => {
+    const lists = frame(2, ['x', numbers(2)], ['many', [19, 2, ...numbers(1), ...numbers(2)]]);
+    const tab = await open('lists.rds', rds(lists));
+    await header(tab, 'many').getByRole('button', { name: 'Menu' }).click();
+    const dialog = tab.getByRole('dialog', { name: 'many' });
+    await dialog.getByText('R cannot sort a list, nor compare its elements.').waitFor();
+    expect(await dialog.getByRole('button').count()).toBe(0);
+    await tab.keyboard.press('Tab');
+    expect((await menu(tab))[1]).toMatch(/^many list/);
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => menu(tab)).toEqual(['', 'grid']);
+    await tab.close();
+  });
+
+  test.concurrent('a menu says how R sorts texts', async ({ expect }) => {
+    const tab = await open('people.rds', rds(frame(2, ['who', texts('ana', 'Zoe')])));
+    await header(tab, 'who').getByRole('button', { name: 'Menu' }).click();
+    const note = 'Capitals first, accents last, as arrange() in R';
+    await expect.poll(() => tab.locator('.menu-note').innerText()).toBe(note);
+    await tab.getByRole('button', { name: 'Ascending' }).click();
+    await expect.poll(() => rows(tab)).toEqual(['2 Zoe', '1 ana']);
     await tab.close();
   });
 
@@ -837,7 +1120,7 @@ export function testFile(name: BrowserName): void {
       before,
       before,
     ]);
-    expect(await isWhole(header(tab, first).locator('.grid-title'))).toBe(true);
+    expect(await isWhole(header(tab, first).locator('.title-name'))).toBe(true);
     await expect.poll(() => status(tab)).toContain('b[1] 1');
     await tab.keyboard.press('Control+ArrowDown');
     const last = tab.getByRole('rowheader', { name: '20000' });
@@ -877,7 +1160,7 @@ export function testFile(name: BrowserName): void {
     const tab = await open('wide.RData', wide());
     await line(tab, 'wide').click();
     await tab.getByRole('grid', { name: 'wide' }).focus();
-    const shown = () => tab.locator('.grid-title').allInnerTexts();
+    const shown = () => tab.locator('.title-name').allInnerTexts();
     await tab.keyboard.press('End');
     await expect.poll(async () => (await shown()).at(-1)).toBe('column number 1100');
     for (let i = 0; i < 2; i++) await tab.keyboard.press('ArrowLeft');
@@ -1036,7 +1319,8 @@ export function testFile(name: BrowserName): void {
     await expect.poll(finish).toBe(1);
     await expect.poll(() => status(tab)).toMatch(/^30 rows.*3.0 kB$/s);
     expect(await tab.evaluate(() => page.calls)).toEqual(['read', 'read']);
-    expect(tab.workers().length).toBe(1);
+    // The old one may take a moment to go.
+    await expect.poll(() => tab.workers().length).toBe(1);
     await tab.close();
   });
 

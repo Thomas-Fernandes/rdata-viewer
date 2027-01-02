@@ -120,6 +120,10 @@ export function testSizes(name: BrowserName, ratios: number[]): void {
     await tab.locator('.grid-cell[aria-selected=true]').waitFor();
     expect(await line('.grid-cell[aria-selected=true]')).toBe(true);
     expect(await line('.tree-line[aria-selected=true]')).toBe(true);
+    await tab.getByRole('columnheader', { name: /^age / }).getByRole('button').click();
+    await tab.getByRole('button', { name: 'Ascending', exact: true }).click();
+    await tab.locator('dialog [aria-pressed=true]').waitFor();
+    expect(await line('dialog [aria-pressed=true]')).toBe(true);
     await tab.close();
   });
 }

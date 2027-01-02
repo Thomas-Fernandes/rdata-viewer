@@ -1,0 +1,84 @@
+.menu {
+  position: fixed;
+  top: var(--top);
+  left: var(--left);
+  box-sizing: border-box;
+  width: 284px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - var(--top) - 4px);
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+  color: var(--text);
+  background: var(--menu);
+  border: 1px solid var(--menu-line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px var(--shadow);
+}
+
+.menu::backdrop {
+  background: none;
+}
+
+.menu-title,
+.menu-part {
+  padding: 10px 12px;
+}
+
+.menu-title {
+  margin: 0;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.menu-name {
+  margin-right: 4px;
+  font-weight: 600;
+  color: var(--strong);
+  white-space: pre-wrap;
+}
+
+.menu-part {
+  border-top: 1px solid var(--line);
+}
+
+.menu-orders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
+}
+
+.menu-orders button {
+  height: 26px;
+  text-align: center;
+}
+
+.menu-orders button + button {
+  border-left: 1px solid var(--field-line);
+}
+
+.menu-orders [aria-pressed="true"] {
+  color: var(--selected-text);
+  background: var(--selected);
+}
+
+/* As in `.tree-line`. */
+.menu-orders [aria-pressed="true"]:not(:focus-visible) {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+.menu-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.menu-orders + .menu-note {
+  margin-top: 8px;
+}
+
+.menu-note code {
+  font-family: var(--mono);
+}

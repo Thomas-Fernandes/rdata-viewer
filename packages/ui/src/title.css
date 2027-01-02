@@ -1,0 +1,83 @@
+.title,
+.title-texts {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+/* In a narrow column, the button is the last one to go. */
+.title-texts {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.title-name,
+.title-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* It is cut before the type. */
+.title-name {
+  flex-shrink: 9999;
+}
+
+.title-sort {
+  flex: none;
+  width: 10px;
+  margin-left: -4px;
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: 1.5;
+}
+
+.title-type {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: var(--dim);
+}
+
+.title-label {
+  height: 18px;
+  margin-top: -5px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--dim);
+  text-overflow: ellipsis;
+}
+
+.title-menu {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 -3px 0 -4px;
+  color: var(--dim);
+  border-radius: 3px;
+}
+
+.title-menu:hover {
+  color: var(--strong);
+}
+
+.title-menu svg {
+  width: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+/* For a finger, next to the edge of the column. */
+@media (pointer: coarse) {
+  .title-menu {
+    width: 24px;
+    height: 24px;
+    margin-right: 14px;
+  }
+}

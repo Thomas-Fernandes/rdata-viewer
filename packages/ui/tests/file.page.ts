@@ -15,7 +15,7 @@ const viewer = new Viewer(document.body, {
 });
 let shown: Explorer;
 let accepted: Explorer;
-let release: (() => void) | undefined;
+const held: (() => void)[] = [];
 /** Those that wait, when the engine is slow. */
 let openings: (() => void)[] | undefined;
 
@@ -63,16 +63,14 @@ const page = {
     accepted = { ...shown };
     const ask = shown[question] as (...args: unknown[]) => Promise<never>;
     shown[question] = async (...args: unknown[]) => {
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      await new Promise<void>((resolve) => held.push(resolve));
       return ask(...args);
     };
   },
   /** It answers again. */
   accept() {
     Object.assign(shown, accepted);
-    release?.();
+    for (const go of held.splice(0)) go();
   },
 };
 options.vnode = ({ type, props }) => {

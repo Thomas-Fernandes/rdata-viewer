@@ -30,7 +30,7 @@ export function findProblems(): string[] {
     if (!isScrolled && !isIn(boxOf(element), screen))
       problems.push(`${nameOf(element)} is outside`);
   }
-  for (const line of document.querySelectorAll('.path, .status, .notice, .tree-line, .grid-top')) {
+  for (const line of document.querySelectorAll('.path, .status, .notice, .tree-line, .title')) {
     const parts = [...line.children].filter((part) => part.checkVisibility()).map(boxOf);
     for (const [i, part] of parts.entries()) {
       const next = parts[i + 1];
@@ -38,7 +38,7 @@ export function findProblems(): string[] {
     }
   }
   const texts =
-    '.tree-name, .list-name, .list td:nth-child(-n + 3), .path > *, .status-main, .grid-title';
+    '.tree-name, .list-name, .list td:nth-child(-n + 3), .path > *, .status-main, .title-name';
   for (const text of document.querySelectorAll(texts)) {
     const isShort = (text.textContent ?? '').length <= 20;
     const isCut =
@@ -65,9 +65,11 @@ export function findSelected() {
   const cell = document.querySelector('.grid-cell[aria-selected=true]')?.getBoundingClientRect();
   if (!grid || !body || !cell) return 'not there';
   const { left, top } = grid.getBoundingClientRect();
+  // A browser scrolls by whole pixels of the screen.
+  const pixel = 1 / devicePixelRatio;
   const isWhole =
     cell.top > body.top - 0.5 &&
-    cell.bottom < top + grid.clientHeight + 0.5 &&
-    cell.right < left + grid.clientWidth + 0.5;
+    cell.bottom < top + grid.clientHeight + pixel &&
+    cell.right < left + grid.clientWidth + pixel;
   return isWhole ? 'whole' : 'cut';
 }

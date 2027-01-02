@@ -16,8 +16,8 @@ export function move(
   page: number,
   last: Cell
 ): Spot | undefined {
-  // VS Code goes back and forward with it.
-  if (altKey) return undefined;
+  // It opens a menu there. VS Code goes back and forward with the others.
+  if (altKey) return key === 'ArrowDown' ? { row, column } : undefined;
   const isFar = ctrlKey || metaKey;
   switch (key) {
     case 'ArrowUp':
