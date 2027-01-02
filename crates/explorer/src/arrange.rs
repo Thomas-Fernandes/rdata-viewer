@@ -3,14 +3,13 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
-use rdata::TextEncoding;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::Result;
 use crate::file::Kind;
 use crate::filter::Filter;
 use crate::vector::Vector;
-use crate::{Error, Result};
 
 /// How somebody looks at the rows of a table.
 #[derive(Debug, Clone, Default, PartialEq, TS)]
@@ -82,25 +81,43 @@ pub fn all(count: u64) -> Result<Vec<u32>> {
 
 /// Sorts rows by a column.
 pub fn sort(column: &Vector, is_down: bool, rows: &mut Vec<u32>) -> Result<()> {
+    let known = sorted(column, is_down, rows)?;
+    let missing = rows.len();
+    rows.extend(known.iter().map(|(_, row)| row));
+    rows.rotate_left(missing);
+    Ok(())
+}
+
+/// How many of these rows have each value of a column, and the first of them. Values
+/// are sorted.
+pub fn groups(column: &Vector, mut rows: Vec<u32>) -> Result<Vec<(u64, u32)>> {
+    let mut known = sorted(column, false, &mut rows)?;
+    known.retain(|(count, _)| *count > 0);
+    Ok(known)
+}
+
+/// Takes from these rows those that have a value, and sorts them. Beside the first row
+/// of each value, how many have it, and 0 beside the others.
+fn sorted(column: &Vector, is_down: bool, rows: &mut Vec<u32>) -> Result<Vec<(u64, u32)>> {
     if column.kind() != Kind::Character {
-        return sort_by(&Keys::Numbers(column), is_down, rows);
+        return sorted_by(&Keys::Numbers(column), is_down, rows);
     }
     let texts = Keys::texts(column, rows)?;
     // All of them: a second list would only take memory.
     if rows.len() == column.len() {
-        return sort_by(&texts, is_down, rows);
+        return sorted_by(&texts, is_down, rows);
     }
     // Only the texts of these rows are there, by their place among them.
     let mut places = all(rows.len() as u64)?;
-    sort_by(&texts, is_down, &mut places)?;
-    for place in &mut places {
+    let mut known = sorted_by(&texts, is_down, &mut places)?;
+    for place in known.iter_mut().map(|(_, place)| place).chain(&mut places) {
         *place = rows.get(*place as usize).copied().unwrap_or_default();
     }
     *rows = places;
-    Ok(())
+    Ok(known)
 }
 
-fn sort_by(keys: &Keys, is_down: bool, order: &mut Vec<u32>) -> Result<()> {
+fn sorted_by(keys: &Keys, is_down: bool, order: &mut Vec<u32>) -> Result<Vec<(u64, u32)>> {
     let direction = if is_down { u64::MAX } else { 0 };
     let mut known = with_room(order.len())?;
     order.retain(|&row| {
@@ -108,7 +125,6 @@ fn sort_by(keys: &Keys, is_down: bool, order: &mut Vec<u32>) -> Result<()> {
         known.extend(key.map(|key| (key ^ direction, row)));
         key.is_none()
     });
-    let missing = order.len();
     // Rows that are equal so far, and where what can tell them apart starts.
     let mut equal = vec![(0..known.len(), 0)];
     while let Some((range, mut at)) = equal.pop() {
@@ -127,22 +143,27 @@ fn sort_by(keys: &Keys, is_down: bool, order: &mut Vec<u32>) -> Result<()> {
         }
         rows.sort_unstable();
         let mut end = start;
-        for same in rows.chunk_by(|a, b| a.0 == b.0) {
+        for same in rows.chunk_by_mut(|a, b| a.0 == b.0) {
             let start = end;
             end += same.len();
             if let [(key, _), _, ..] = same
-                && keys.has_more(key ^ direction, at)
+                && keys.has_more(*key ^ direction, at)
             {
                 equal
                     .try_reserve(1)
                     .map_err(|_| rdata::Error::OutOfMemory)?;
                 equal.push((start..end, at + 8));
+                continue;
+            }
+            // These keys are not compared any more.
+            let mut count = same.len() as u64;
+            for (key, _) in same {
+                *key = count;
+                count = 0;
             }
         }
     }
-    order.extend(known.iter().map(|(_, row)| row));
-    order.rotate_left(missing);
-    Ok(())
+    Ok(known)
 }
 
 /// What `order()` compares, 8 bytes at a time: as a number that is larger for what
@@ -156,12 +177,7 @@ impl<'a> Keys<'a> {
     fn texts(column: &'a Vector, rows: &[u32]) -> Result<Self> {
         let mut texts = with_room(rows.len())?;
         for &row in rows {
-            let i = row as usize;
-            let text = column.string(i).map(|text| match text.encoding {
-                TextEncoding::Latin1 => text.text.ok_or(rdata::Error::OutOfMemory.into()),
-                _ => text.text.ok_or(Error::UncertainText(i)),
-            });
-            texts.push(text.transpose()?);
+            texts.push(column.text(row as usize)?);
         }
         Ok(Keys::Texts(texts))
     }
@@ -210,7 +226,7 @@ impl<'a> Keys<'a> {
     }
 }
 
-fn with_room<T>(count: usize) -> Result<Vec<T>> {
+pub fn with_room<T>(count: usize) -> Result<Vec<T>> {
     let mut all = Vec::new();
     let room = all.try_reserve_exact(count);
     room.map_err(|_| rdata::Error::OutOfMemory)?;

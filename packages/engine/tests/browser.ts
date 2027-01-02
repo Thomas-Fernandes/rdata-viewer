@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import type { Failure, Filter } from '../src';
+import type { Failure, Filter, Test } from '../src';
 import { type Bytes, FILE, fixture, hostileFiles, longTable, unwrap, valid } from './files';
 import { type BrowserName, POLICY, startBrowser } from './hosts';
 
@@ -98,8 +98,14 @@ export function testPackage(name: BrowserName): void {
 
   test('a filter keeps some rows, and says what is wrong with its bounds', async () => {
     const explorer = await openValid(valid('data-frame.rds'));
-    const ages = { known: 2, missing: 1, bounds: { from: '31', to: '58' } };
-    expect(unwrap(await explorer.values('', 1))).toEqual(ages);
+    const ages = {
+      known: 2,
+      missing: 1,
+      bounds: { from: '31', to: '58' },
+      list: null,
+      isTooLarge: false,
+    };
+    expect(unwrap(await explorer.values('', 1, ''))).toEqual(ages);
     const filter = { column: 1, test: null, keepsValues: false, keepsMissing: true };
     const ask = (change: Partial<Filter>) =>
       explorer.arrange('', { sort: null, filters: [{ ...filter, ...change }] }, 1);
@@ -111,6 +117,21 @@ export function testPackage(name: BrowserName): void {
     const wrong = { column: 1, from: null, to: message };
     const failure = { kind: 'wrongBounds', message, wrong };
     expect(await range(null, 'x')).toEqual({ ok: false, failure });
+  });
+
+  test('a list has the values of a column, and a filter keeps some of them', async () => {
+    const explorer = await openValid(valid('data-frame.rds'));
+    const list = { total: 1, values: [{ text: 'Ana', count: 1 }] };
+    const names = { known: 2, missing: 1, bounds: null, list, isTooLarge: false };
+    expect(unwrap(await explorer.values('', 0, 'AN'))).toEqual(names);
+    const kept = async (test: Test) => {
+      const filter = { column: 0, test, keepsValues: true, keepsMissing: false };
+      const rows = await explorer.rows('', 0, 3, 0, 1, { sort: null, filters: [filter] });
+      return unwrap(rows).map(({ row }) => row);
+    };
+    expect(await kept({ kind: 'contains', text: 'AN' })).toEqual([0]);
+    expect(await kept({ kind: 'oneOf', values: ['Ana', 'Zoe'], isExcluded: false })).toEqual([0]);
+    expect(await kept({ kind: 'oneOf', values: ['Ana', 'Zoe'], isExcluded: true })).toEqual([1]);
   });
 
   test('questions asked together get their own answers', async () => {

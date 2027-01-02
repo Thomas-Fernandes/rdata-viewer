@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Cursor;
 use std::rc::Rc;
 
-use explorer::{Explorer, Filter, Path, Sort, View};
+use explorer::{Explorer, Filter, Path, Sort, Test, View};
 use serde_json::Value as Json;
 use support::{cases, content, in_time, json, with_limits};
 
@@ -171,8 +171,14 @@ fn look_everywhere(content: Vec<u8>) {
             drop(explorer.cell(&path, rows.saturating_sub(1), 0, &FILE));
             for column in [0, columns.saturating_sub(1)] {
                 drop(explorer.arrange(&path, &sorted(column, true), Some(0)));
-                drop(explorer.values(&path, column));
-                drop(explorer.arrange(&path, &filtered(column), Some(0)));
+                drop(explorer.values(&path, column, ""));
+                drop(explorer.values(&path, column, "a"));
+                let mut view = filtered(column);
+                drop(explorer.arrange(&path, &view, Some(0)));
+                for filter in &mut view.filters {
+                    filter.test = Some(Test::Contains { text: "é".into() });
+                }
+                drop(explorer.arrange(&path, &view, Some(0)));
             }
         }
         let children = explorer.children(&path, 0..20).unwrap_or_default();
