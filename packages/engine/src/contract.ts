@@ -24,6 +24,8 @@ export interface Failure {
   kind: Kind | 'notStarted' | 'stopped' | 'closed';
   /** The reason, for the person who opens the file. */
   message: string;
+  /** Of `wrongBounds`: each reason is for the field of its bound. */
+  wrong?: WrongBounds;
 }
 
 export type Answer<T> = { ok: true; value: T } | { ok: false; failure: Failure };
@@ -39,10 +41,9 @@ export interface Questions {
   columns(path: string, start: number, end: number): Column[];
   /**
    * Finds the rows of a view, which can take a second. Questions about the same view are
-   * then quick. `row` is one of the file, whose position is wanted. Bounds that cannot be
-   * read have their own answer, without `rows`: each reason is for the field of its bound.
+   * then quick. `row` is one of the file, whose position is wanted.
    */
-  arrange(path: string, view: View, row: number | null): Arrangement | WrongBounds;
+  arrange(path: string, view: View, row: number | null): Arrangement;
   rows(path: string, top: number, bottom: number, left: number, right: number, view: View): Row[];
   /** One cell with all its digits, or its whole text. */
   cell(path: string, row: number, column: number, view: View): Shown;

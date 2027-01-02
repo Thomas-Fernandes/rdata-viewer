@@ -81,8 +81,26 @@ pub fn all(count: u64) -> Result<Vec<u32>> {
 }
 
 /// Sorts rows by a column.
-pub fn sort(column: &Vector, is_down: bool, order: &mut Vec<u32>) -> Result<()> {
-    let keys = Keys::of(column, order)?;
+pub fn sort(column: &Vector, is_down: bool, rows: &mut Vec<u32>) -> Result<()> {
+    if column.kind() != Kind::Character {
+        return sort_by(&Keys::Numbers(column), is_down, rows);
+    }
+    let texts = Keys::texts(column, rows)?;
+    // All of them: a second list would only take memory.
+    if rows.len() == column.len() {
+        return sort_by(&texts, is_down, rows);
+    }
+    // Only the texts of these rows are there, by their place among them.
+    let mut places = all(rows.len() as u64)?;
+    sort_by(&texts, is_down, &mut places)?;
+    for place in &mut places {
+        *place = rows.get(*place as usize).copied().unwrap_or_default();
+    }
+    *rows = places;
+    Ok(())
+}
+
+fn sort_by(keys: &Keys, is_down: bool, order: &mut Vec<u32>) -> Result<()> {
     let direction = if is_down { u64::MAX } else { 0 };
     let mut known = with_room(order.len())?;
     order.retain(|&row| {
@@ -135,21 +153,15 @@ enum Keys<'a> {
 }
 
 impl<'a> Keys<'a> {
-    fn of(column: &'a Vector, rows: &[u32]) -> Result<Self> {
-        if column.kind() != Kind::Character {
-            return Ok(Keys::Numbers(column));
-        }
-        let mut texts = with_room(column.len())?;
-        texts.resize(column.len(), None);
+    fn texts(column: &'a Vector, rows: &[u32]) -> Result<Self> {
+        let mut texts = with_room(rows.len())?;
         for &row in rows {
             let i = row as usize;
             let text = column.string(i).map(|text| match text.encoding {
                 TextEncoding::Latin1 => text.text.ok_or(rdata::Error::OutOfMemory.into()),
                 _ => text.text.ok_or(Error::UncertainText(i)),
             });
-            if let Some(to) = texts.get_mut(i) {
-                *to = text.transpose()?;
-            }
+            texts.push(text.transpose()?);
         }
         Ok(Keys::Texts(texts))
     }

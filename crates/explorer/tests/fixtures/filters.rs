@@ -1,7 +1,7 @@
 //! The rows that stay. Missing values are those of `is.na()` in R 4.6, and the others
 //! are compared as `which()` does, but for days, which are whole.
 
-use explorer::{Bounds, Error, Explorer, Filter, Path, Test, View, WrongBounds};
+use explorer::{Bounds, Error, Explorer, Filter, Path, Sort, Test, View, WrongBounds};
 
 use crate::support::{cases, content};
 use crate::written::{self, doubles, frame, list, strings, with};
@@ -36,6 +36,23 @@ fn range(column: u64, from: &str, to: &str) -> Filter {
 fn kept(explorer: &Explorer, view: &View) -> explorer::Result<Vec<u64>> {
     let rows = explorer.rows(&Path::default(), 0..61, 0..0, view)?;
     Ok(rows.iter().map(|row| row.row).collect())
+}
+
+#[test]
+fn rows_that_stay_are_sorted_by_their_texts() {
+    let numbers = doubles([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]);
+    let texts = strings(["a", "long text 2", "?", "b", "long text 1", "b", "a"]);
+    // `NA`
+    let texts = texts.replace("262153\n1\n?\n", "9\n-1\n");
+    let object = frame(7, [numbers, texts]);
+    let explorer = crate::open(written::file(&object), "UTC").expect("a file");
+    for (is_down, expected) in [(false, [6, 3, 5, 4, 1, 2]), (true, [1, 4, 3, 5, 6, 2])] {
+        let view = View {
+            sort: Some(Sort { column: 1, is_down }),
+            filters: vec![range(0, "2", "")],
+        };
+        assert_eq!(kept(&explorer, &view).expect("rows"), expected);
+    }
 }
 
 #[test]
@@ -122,13 +139,19 @@ fn a_sort_does_not_need_the_rows_that_a_filter_removes() {
     let texts = strings(["b", "é", "a"]).replace("262153\n2\n", "8201\n2\n");
     let object = frame(3, [texts, doubles([1.0, f64::NAN, 3.0])]);
     let explorer = crate::open(written::file(&object), "UTC").expect("a file");
-    let mut view = sorted(0, false);
-    assert!(matches!(
-        kept(&explorer, &view),
-        Err(Error::UncertainText(1))
-    ));
-    view.filters.push(range(1, "", ""));
-    assert_eq!(kept(&explorer, &view).expect("rows"), [2, 0]);
+    let kept = |filters| {
+        let view = sorted(0, false);
+        kept(&explorer, &View { filters, ..view })
+    };
+    let last = Filter {
+        keeps_missing: true,
+        ..range(1, "2", "")
+    };
+    // Always the row of the file.
+    for filters in [vec![], vec![last]] {
+        assert!(matches!(kept(filters), Err(Error::UncertainText(1))));
+    }
+    assert_eq!(kept(vec![range(1, "", "")]).expect("rows"), [2, 0]);
 }
 
 #[test]

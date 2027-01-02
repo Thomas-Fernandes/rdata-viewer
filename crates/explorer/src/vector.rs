@@ -236,7 +236,7 @@ impl<'a> Vector<'a> {
                 version.filter(|x| object::elements(x) > 0).map(|_| 0)
             }
             Meaning::Labelled(labels) if labels.is_missing(&self.elements, i) => None,
-            _ if self.kind() == Kind::Character => self.string(i).map(|_| 0),
+            _ if self.kind() == Kind::Character => self.elements.has_string(i).then_some(0),
             _ => self.key(i, 0),
         }
     }
@@ -306,6 +306,13 @@ impl<'a> Vector<'a> {
     pub fn zone(&self) -> Option<&str> {
         match &self.meaning {
             Meaning::DateTime(zone) => Some(&zone.name),
+            _ => None,
+        }
+    }
+
+    pub fn unit(&self) -> Option<&str> {
+        match &self.meaning {
+            Meaning::WithUnit(unit) => Some(unit),
             _ => None,
         }
     }
@@ -961,6 +968,9 @@ impl<'a> Values<'a> {
             }
             positions
         });
+        if positions.is_empty() {
+            return None;
+        }
         positions.get(&key(others, i)?).copied()
     }
 }

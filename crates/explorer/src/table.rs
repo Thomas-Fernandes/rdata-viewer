@@ -43,6 +43,8 @@ pub struct Column {
     pub label: Option<Shown>,
     /// The time zone of date-times.
     pub zone: Option<String>,
+    /// What the cells show after each number, such as `days`.
+    pub unit: Option<String>,
     /// Numbers are aligned on the right.
     pub is_number: bool,
     /// It has a class that we do not know, and that R may print in its own way: the
@@ -458,6 +460,7 @@ impl Group<'_> {
             type_of: object::type_of(object),
             label,
             zone: first.zone().map(str::to_owned),
+            unit: first.unit().map(str::to_owned),
             is_number: first.is_number(),
             is_stored: first.has_unknown_class,
             can_sort: first.can_sort(),
