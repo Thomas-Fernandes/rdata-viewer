@@ -171,7 +171,7 @@ fn look_everywhere(content: Vec<u8>) {
             drop(explorer.cell(&path, rows.saturating_sub(1), 0, &FILE));
             for column in [0, columns.saturating_sub(1)] {
                 drop(explorer.arrange(&path, &sorted(column, true), Some(0)));
-                drop(explorer.values(&path, column));
+                drop(explorer.values(&path, column, ""));
                 drop(explorer.arrange(&path, &filtered(column), Some(0)));
             }
         }

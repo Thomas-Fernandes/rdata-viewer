@@ -46,8 +46,11 @@ export interface Questions {
   rows(path: string, top: number, bottom: number, left: number, right: number, view: View): Row[];
   /** One cell with all its digits, or its whole text. */
   cell(path: string, row: number, column: number, view: View): Shown;
-  /** What a column holds in the whole file, for who wants to filter it. */
-  values(path: string, column: number): Values;
+  /**
+   * What a column holds in the whole file, for who wants to filter it. The list has the values
+   * that contain `find`, in any case.
+   */
+  values(path: string, column: number, find: string): Values;
   /** The code of a function, a formula or a call. */
   code(path: string): Code;
 }

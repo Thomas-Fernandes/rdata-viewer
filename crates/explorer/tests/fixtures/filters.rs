@@ -1,10 +1,10 @@
 //! The rows that stay. Missing values are those of `is.na()` in R 4.6, and the others
 //! are compared as `which()` does, but for days, which are whole.
 
-use explorer::{Bounds, Error, Explorer, Filter, Path, Test, View, WrongBounds};
+use explorer::{Bounds, Error, Explorer, Filter, Path, Test, Values, View, WrongBounds};
 
 use crate::support::{cases, content};
-use crate::written::{self, doubles, frame, list, strings, with};
+use crate::written::{self, doubles, factor, frame, list, logicals, strings, with};
 use crate::{FILE, filtered, sorted};
 
 /// Each column repeats the same values in 61 rows.
@@ -61,7 +61,9 @@ fn a_column_says_what_it_holds() {
         (10, Some(bounds("-Inf", "Inf"))), // unknown class
         (6, None),                         // text
     ]) {
-        let values = explorer.values(&Path::default(), column).expect("values");
+        let values = explorer
+            .values(&Path::default(), column, "")
+            .expect("values");
         assert_eq!(
             (values.missing, values.known),
             (missing, 61 - missing),
@@ -165,14 +167,17 @@ fn what_cannot_be_filtered_says_why() {
     let top = Path::default();
     let column = &lists.columns(&top, 1..2).expect("headers")[0];
     assert!(!column.can_filter);
-    assert!(matches!(lists.values(&top, 1), Err(Error::NotFilterable)));
+    assert!(matches!(
+        lists.values(&top, 1, ""),
+        Err(Error::NotFilterable)
+    ));
     let arranged = lists.arrange(&top, &filtered(1), None);
     assert!(matches!(arranged, Err(Error::NotFilterable)));
 }
 
 /// How many rows the bounds of a column keep, when they are sent back.
 fn sent_back(explorer: &Explorer, path: &Path, column: u64) -> Option<(u64, u64, Bounds)> {
-    let values = explorer.values(path, column).ok()?;
+    let values = explorer.values(path, column, "").ok()?;
     let bounds = values.bounds?;
     let test = Some(Test::Range(bounds.clone()));
     let filters = vec![Filter {
@@ -290,7 +295,7 @@ fn a_range_of_missing_texts_cannot_be_filtered() {
     let attributes = [("class", strings(class)), ("na_range", strings(["y", "z"]))];
     let file = written::file(&with(&strings(["a", "z"]), attributes));
     let explorer = crate::open(file, "UTC").expect("a file");
-    let values = explorer.values(&Path::default(), 0);
+    let values = explorer.values(&Path::default(), 0, "");
     assert!(matches!(values, Err(Error::NotFilterable)));
 }
 
@@ -299,7 +304,231 @@ fn months_and_quarters_have_no_range() {
     let file = content("files/r-4.6/shown-months.rds");
     let explorer = crate::open(file, "UTC").expect("a valid file");
     for column in ["0", "1"] {
-        let values = explorer.values(&path(column), 0).expect("values");
+        let values = explorer.values(&path(column), 0, "").expect("values");
         assert_eq!((values.missing, values.bounds), (2, None));
+    }
+}
+
+/// The level `NA` is written `-`.
+fn listed(values: &Values) -> Option<(u64, Vec<(&str, u64)>)> {
+    let list = values.list.as_ref()?;
+    let values = list.values.iter();
+    let values = values.map(|x| (x.text.as_deref().unwrap_or("-"), x.count));
+    Some((list.total, values.collect()))
+}
+
+/// As `table()` counts them.
+#[test]
+fn values_are_listed_with_their_counts() {
+    let explorer = open();
+    let values_of = |column, find| {
+        explorer
+            .values(&Path::default(), column, find)
+            .expect("values")
+    };
+    for (column, find, expected) in [
+        (2, "", &[("FALSE", 20), ("TRUE", 21)][..]),
+        (3, "", &[("lo", 21), ("hi", 20), ("-", 20)]),
+        (4, "", &[("c", 15), ("a", 15), ("b", 16)]),
+        (4, "A", &[("a", 15)]),
+        (
+            15,
+            "",
+            &[
+                ("é", 11),
+                ("", 6),
+                ("B", 6),
+                ("a", 6),
+                ("b", 6),
+                ("NA", 5),
+                ("a b", 5),
+                ("€", 5),
+                ("😀", 5),
+            ],
+        ),
+        (15, "B", &[("B", 6), ("b", 6), ("a b", 5)]),
+        (15, "É", &[("é", 11)]),
+        (15, "x", &[]),
+        (17, "", &[("y [Yes]", 21), ("n", 20)]),
+    ] {
+        let values = values_of(column, find);
+        let count = expected.len() as u64;
+        assert_eq!(
+            listed(&values),
+            Some((count, expected.to_vec())),
+            "{column} {find}"
+        );
+        assert_eq!(values.bounds, None);
+    }
+    // Numbers, and labels that some values do not have.
+    for column in [0, 5, 6, 12, 13] {
+        assert_eq!(values_of(column, "").list, None, "{column}");
+    }
+
+    let names = ("names", strings(["No", "Yes"]));
+    let labels = ("labels", with(&doubles([1.0, 2.0]), [names]));
+    let class = ("class", strings(["haven_labelled"]));
+    let column = with(&doubles([2.0, 1.0, 2.0]), [labels, class]);
+    let file = written::file(&list([column]));
+    let explorer = crate::open(file, "UTC").expect("a file");
+    let values = explorer.values(&path("0"), 0, "").expect("values");
+    assert_eq!(
+        listed(&values),
+        Some((2, vec![("1 [No]", 1), ("2 [Yes]", 2)]))
+    );
+    assert_eq!(values.bounds, None);
+}
+
+/// The level `NA` is written `-`.
+fn one_of(values: &[&str], is_excluded: bool) -> Test {
+    let text = |&x: &&str| (x != "-").then(|| x.to_owned());
+    let values = values.iter().map(text).collect();
+    Test::OneOf {
+        values,
+        is_excluded,
+    }
+}
+
+fn contains(text: &str) -> Test {
+    Test::Contains {
+        text: text.to_owned(),
+    }
+}
+
+#[test]
+fn a_test_on_texts_keeps_the_rows_of_r() {
+    let explorer = open();
+    let filtered = |column, test| {
+        let filters = vec![Filter {
+            test: Some(test),
+            ..range(column, "", "")
+        }];
+        kept(&explorer, &View { filters, ..FILE })
+    };
+    for (column, test, count, rows) in [
+        (2, one_of(&["TRUE"], false), 3, vec![0]),
+        (3, one_of(&["hi", "-"], false), 3, vec![1, 2]),
+        (3, contains("L"), 3, vec![0]),
+        (3, one_of(&["hi", "<NA>"], true), 3, vec![0, 2]),
+        (3, contains("n"), 3, vec![]),
+        // b, "", NA, a, B, é, é, €, 😀, NA as a text, a b
+        (15, one_of(&["b", "a", "b", "x"], false), 11, vec![0, 3]),
+        (
+            15,
+            one_of(&["b", ""], true),
+            11,
+            vec![3, 4, 5, 6, 7, 8, 9, 10],
+        ),
+        (
+            15,
+            one_of(&[], true),
+            11,
+            vec![0, 1, 3, 4, 5, 6, 7, 8, 9, 10],
+        ),
+        (15, contains("B"), 11, vec![0, 4, 10]),
+        (15, contains("É"), 11, vec![5, 6]),
+        (15, contains("A B"), 11, vec![10]),
+        (17, contains("yes"), 3, vec![0]),
+    ] {
+        let expected: Vec<u64> = (0..61).filter(|i| rows.contains(&(i % count))).collect();
+        let found = filtered(column, test.clone());
+        assert_eq!(found.expect("rows"), expected, "{column} {test:?}");
+    }
+    // In the last one, some values have no label.
+    for column in [0, 5, 6, 10, 12] {
+        let found = filtered(column, contains("1"));
+        assert!(matches!(found, Err(Error::NotFilterable)), "{column}");
+    }
+}
+
+/// What a column alone lists, and the rows that a test keeps.
+fn ask(object: &str, find: &str, test: Test) -> (Values, explorer::Result<Vec<u64>>) {
+    let explorer = crate::open(written::file(object), "UTC").expect("a file");
+    let values = explorer.values(&Path::default(), 0, find).expect("values");
+    let filters = vec![Filter {
+        test: Some(test),
+        ..range(0, "", "")
+    }];
+    (values, kept(&explorer, &View { filters, ..FILE }))
+}
+
+/// Texts, of which each `é` is marked as bytes.
+fn uncertain(texts: &[&str]) -> String {
+    strings(texts).replace("262153\n2\né", "8201\n2\né")
+}
+
+#[test]
+fn texts_that_are_not_certain_are_neither_listed_nor_compared() {
+    let names = ("names", uncertain(&["No", "é"]));
+    let labels = ("labels", with(&doubles([1.0, 2.0]), [names]));
+    let class = ("class", strings(["haven_labelled"]));
+    let labelled = with(&doubles([1.0, 2.0]), [labels, class]);
+    for object in [
+        uncertain(&["a", "é"]),
+        factor([1, 2], uncertain(&["a", "é"])),
+        labelled,
+        // Codes without a level.
+        factor([1, 2], strings(["a"])),
+        factor([1, 0], strings(["a"])),
+        factor([1, -1], strings(["a"])),
+    ] {
+        for find in ["", "a"] {
+            let (values, rows) = ask(&object, find, contains("a"));
+            assert_eq!((values.known, values.list), (2, None), "{object}");
+            assert!(matches!(rows, Err(Error::NotFilterable)), "{object}");
+        }
+    }
+    // No row has the last level.
+    let (values, rows) = ask(&factor([1, 1], uncertain(&["a", "é"])), "", contains("a"));
+    assert_eq!(listed(&values), Some((1, vec![("a", 2)])));
+    assert_eq!(rows.expect("rows"), [0, 1]);
+}
+
+#[test]
+fn a_level_that_comes_twice_is_one() {
+    let twice = factor([1, 2, 3, 2, i32::MIN], strings(["a", "b", "a"]));
+    let twice = twice.replace("-2147483648", "NA");
+    let (values, rows) = ask(&twice, "", one_of(&["a"], false));
+    assert_eq!(listed(&values), Some((2, vec![("a", 2), ("b", 2)])));
+    assert_eq!(rows.expect("rows"), [0, 2]);
+    // R writes `TRUE` for all that is not 0.
+    let (values, rows) = ask(&logicals([1, 2, 0, -7]), "", one_of(&["TRUE"], false));
+    assert_eq!(listed(&values), Some((2, vec![("FALSE", 1), ("TRUE", 3)])));
+    assert_eq!(rows.expect("rows"), [0, 1, 3]);
+}
+
+/// The texts `z` are declared missing, and no label says so.
+#[test]
+fn missing_values_have_no_text() {
+    let names = ("names", strings(["A", "Yes"]));
+    let labelled = |object: String, values: String, missing| {
+        let labels = ("labels", with(&values, [names.clone()]));
+        let class = ("class", strings(["haven_labelled_spss", "haven_labelled"]));
+        with(&object, [labels, ("na_values", missing), class])
+    };
+    let texts = strings(["y", "z", "b"]);
+    let texts = labelled(texts, strings(["a", "y"]), strings(["z"]));
+    let (values, rows) = ask(&texts, "", contains("z"));
+    assert_eq!(listed(&values), Some((2, vec![("b", 1), ("y [Yes]", 1)])));
+    assert!(rows.expect("rows").is_empty());
+    let numbers = doubles([2.0, 9.0, 1.0]);
+    let numbers = labelled(numbers, doubles([1.0, 2.0]), doubles([9.0]));
+    let (values, rows) = ask(&numbers, "YES", contains("9"));
+    assert_eq!(listed(&values), Some((1, vec![("2 [Yes]", 1)])));
+    assert!(rows.expect("rows").is_empty());
+}
+
+/// As `tolower()`, which makes one letter of each.
+#[test]
+fn letters_are_compared_in_any_case() {
+    let texts = strings(["İx", "ΟΔΟΣ", "ß", "ǅ"]);
+    for (find, rows) in [
+        ("ix", vec![0]),
+        ("οδοσ", vec![1]),
+        ("SS", vec![]),
+        ("ǆ", vec![3]),
+    ] {
+        let (_, found) = ask(&texts, "", contains(find));
+        assert_eq!(found.expect("rows"), rows, "{find}");
     }
 }

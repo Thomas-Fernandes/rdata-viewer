@@ -7,7 +7,7 @@ import { FILE, longTable, valid, wasm } from './files';
 const module = new WebAssembly.Module(wasm);
 
 test('the module is small', () => {
-  expect(gzipSync(wasm).length).toBeLessThan(348_000);
+  expect(gzipSync(wasm).length).toBeLessThan(355_000);
 });
 
 test('a long table takes little more than its values', () => {

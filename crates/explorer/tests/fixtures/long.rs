@@ -8,7 +8,9 @@ use std::rc::Rc;
 use explorer::{Code, Error, Explorer, Origin, Path, Row, State};
 
 use crate::support::{content, in_time, with_limits};
-use crate::written::{self, doubles, expression, frame, integers, list, logicals, strings, with};
+use crate::written::{
+    self, doubles, expression, factor, frame, integers, list, logicals, strings, with,
+};
 use crate::{FILE, sorted};
 
 const ROWS: u64 = 30_000;
@@ -106,7 +108,7 @@ fn missing_versions_are_found_without_their_numbers() {
     ];
     let class = ("class", strings(["numeric_version"]));
     let (explorer, _) = open(written::file(&with(&list(versions), [class])));
-    let values = explorer.values(&Path::default(), 0).expect("values");
+    let values = explorer.values(&Path::default(), 0, "").expect("values");
     assert_eq!((values.known, values.missing), (2, 1));
 }
 
@@ -117,7 +119,10 @@ fn too_many_rows_are_not_sorted_nor_filtered() {
     let path = "0".parse().expect("a path");
     let arranged = explorer.arrange(&path, &sorted(0, true), None);
     assert!(matches!(arranged, Err(Error::TooLarge)));
-    assert!(matches!(explorer.values(&path, 0), Err(Error::TooLarge)));
+    assert!(matches!(
+        explorer.values(&path, 0, ""),
+        Err(Error::TooLarge)
+    ));
     assert_eq!(count.get(), 1, "the numbers are not read");
 }
 
@@ -451,5 +456,41 @@ fn code_does_not_write_long_vectors() {
     let cell = explorer.rows(&path, 0..1, 0..1, &FILE).expect("a row")[0].cells[0].clone();
     for shown in [preview, cell] {
         assert_eq!((shown.text, shown.state), (text.clone(), State::Cut));
+    }
+}
+
+/// The texts of a list and their counts, and how many there are.
+fn listed(object: &str) -> (u64, Vec<(String, u64)>) {
+    let (explorer, _) = open(written::file(object));
+    let values = explorer.values(&Path::default(), 0, "").expect("values");
+    let list = values.list.expect("a list");
+    let values = list.values.into_iter();
+    let values = values.map(|x| (x.text.expect("a text"), x.count));
+    (list.total, values.collect())
+}
+
+#[test]
+fn a_list_has_the_most_frequent_values() {
+    let value = |text: &str, count| (text.to_owned(), count);
+    let (total, values) = listed(&strings((0..3000).map(|i| (i % 1500 % 1400).to_string())));
+    assert_eq!((total, values.len()), (1400, 1000));
+    assert_eq!(values[..2], [value("0", 4), value("1", 4)]);
+    assert_eq!(values[99..101], [value("99", 4), value("100", 2)]);
+
+    // The last levels come twice, and levels stay in their order.
+    let codes = (1..=1500).chain(1400..=1500);
+    let (total, values) = listed(&factor(codes, strings((1..=1500).map(|i| i.to_string()))));
+    assert_eq!((total, values.len()), (1500, 1000));
+    assert_eq!(
+        values[898..901],
+        [value("899", 1), value("1400", 2), value("1401", 2)]
+    );
+
+    // Of texts of 4 MB, two have room. Others still come after.
+    let long = ["a", "b", "c", "dd"].map(|x| x.repeat(if x == "dd" { 1 } else { 4_000_000 }));
+    for object in [strings(&long), factor([1, 2, 3, 4], strings(&long))] {
+        let (total, values) = listed(&object);
+        assert_eq!((total, values.len()), (4, 3));
+        assert_eq!(values[2], value("dd", 1));
     }
 }

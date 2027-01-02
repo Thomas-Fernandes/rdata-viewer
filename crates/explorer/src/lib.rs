@@ -28,7 +28,7 @@ use std::rc::Rc;
 pub use arrange::{Arrangement, Sort, View};
 pub use code::{Code, Origin};
 pub use file::Open;
-pub use filter::{Bounds, Filter, Test, Values, WrongBounds};
+pub use filter::{Bounds, Filter, List, Listed, Test, Values, WrongBounds};
 pub use path::{Path, Step};
 pub use shown::{Shown, State};
 pub use table::{Column, Row, Table};
@@ -227,9 +227,10 @@ impl Explorer {
         Ok(column.exact_cell(row as usize)?)
     }
 
-    /// What a column holds, for who wants to filter it.
-    pub fn values(&self, path: &Path, column: u64) -> Result<Values> {
-        Ok(Values::of(&self.filterable(path, column)?))
+    /// What a column holds, for who wants to filter it. The list has the values that
+    /// contain the text `find`.
+    pub fn values(&self, path: &Path, column: u64, find: &str) -> Result<Values> {
+        self.with_all_memory(|| Values::of(&self.filterable(path, column)?, find))
     }
 
     /// The code of a function, a formula or a call.
@@ -250,26 +251,29 @@ impl Explorer {
         if *view == View::default() {
             return Ok(Rows::All(sheet.rows));
         }
-        let mut last = self.last.borrow_mut();
-        let known = last.iter().position(|(of, by, _)| (of, by) == (path, view));
+        let is_same = |(of, by, _): &(Path, View, Rows)| (of, by) == (path, view);
+        let known = self.last.borrow().iter().position(is_same);
         let rows = if let Some(i) = known {
-            last.remove(i).2
+            self.last.borrow_mut().remove(i).2
         } else {
             check(sheet.rows, MOST_ARRANGED)?;
-            last.truncate(1);
-            match self.find_rows(path, view, sheet.rows) {
-                Err(Error::TooLarge) if !last.is_empty() => {
-                    last.clear();
-                    self.find_rows(path, view, sheet.rows)?
-                }
-                rows => rows?,
-            }
+            self.last.borrow_mut().truncate(1);
+            self.with_all_memory(|| self.find_rows(path, view, sheet.rows))?
         };
+        let mut last = self.last.borrow_mut();
         last.insert(0, (path.clone(), view.clone(), rows.clone()));
         if last.get(1).is_some_and(|old| old.2.len() > MOST_KEPT) {
             last.truncate(1);
         }
         Ok(rows)
+    }
+
+    /// Forgets the last views, and tries once more, when the memory is short.
+    fn with_all_memory<T>(&self, work: impl Fn() -> Result<T>) -> Result<T> {
+        match work() {
+            Err(Error::TooLarge) if !self.last.take().is_empty() => work(),
+            result => result,
+        }
     }
 
     fn find_rows(&self, path: &Path, view: &View, count: u64) -> Result<Rows> {
