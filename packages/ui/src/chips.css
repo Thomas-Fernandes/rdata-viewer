@@ -49,11 +49,16 @@
   color: var(--strong);
 }
 
-.chips-clear {
+.chips-button {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  height: 24px;
   padding: 0 6px;
   color: var(--dim);
 }
 
-.chips-clear:hover {
+.chips-button:hover {
   color: var(--strong);
 }

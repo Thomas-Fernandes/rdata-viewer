@@ -27,8 +27,8 @@ export function Menu({ button, title, about, news, children, onClose }: Props) {
   const [place] = useState(() => placeUnder(button));
   useLayoutEffect(() => {
     const close = () => dialog.current?.close();
-    // The browser gives the keys back to the grid at the end, and so to its selected cell.
-    button.closest<HTMLElement>('[role=grid]')?.focus({ preventScroll: true });
+    // The browser gives the keys back to it at the end: for the grid, to its selected cell.
+    (button.closest<HTMLElement>('[role=grid]') ?? button).focus({ preventScroll: true });
     dialog.current?.showModal();
     addEventListener('resize', close);
     return () => removeEventListener('resize', close);
@@ -79,7 +79,7 @@ function isInside({ clientX: x, clientY: y, currentTarget }: MenuEvent<MouseEven
 function keepTab(event: MenuEvent<KeyboardEvent>): void {
   if (event.key !== 'Tab') return;
   const { shiftKey, currentTarget } = event;
-  const fields = [...currentTarget.querySelectorAll<HTMLElement>('button, input')];
+  const fields = [...currentTarget.querySelectorAll<HTMLElement>('button:enabled, input')];
   const at = fields.findIndex((field) => field.matches(':focus'));
   // Without any of them, the menu itself has the keys.
   if (at >= 0 && at !== (shiftKey ? 0 : fields.length - 1)) return;

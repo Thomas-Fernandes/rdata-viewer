@@ -1,5 +1,5 @@
 .tick,
-.choice-keep {
+.choice-line {
   box-sizing: border-box;
   display: flex;
   gap: 8px;
@@ -11,6 +11,11 @@
 
 .choice-keep {
   color: var(--focus);
+}
+
+.choice-line:disabled {
+  color: var(--dim);
+  cursor: default;
 }
 
 .tick input {
@@ -40,7 +45,7 @@
 }
 
 /* It scrolls first, and then the menu. */
-.choice-values {
+.choice-lines {
   min-height: 34px;
   max-height: 264px;
   padding: 4px 0;
@@ -52,7 +57,7 @@
   padding-bottom: 6px;
 }
 
-.choice-find + .choice-values {
+.choice-find + .choice-lines {
   padding-top: 0;
   border-top: 0;
 }

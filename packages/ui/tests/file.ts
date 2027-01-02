@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright-core';
 import { beforeAll, test } from 'vitest';
-import { type Bytes, fixture, longTable, valid, wasm } from '../../engine/tests/files';
+import { type Bytes, fixture, longTable, table, valid, wasm } from '../../engine/tests/files';
 import type { BrowserName } from '../../engine/tests/hosts';
 import { buildPage } from './browsers';
 import type { FilePage } from './file.page';
@@ -891,7 +891,7 @@ export function testFile(name: BrowserName): void {
   /** What the list of values shows: its ticks, its counts and the rest. */
   const choices = (tab: Page) =>
     tab.evaluate(() =>
-      [...document.querySelectorAll('.choice-values > *')].map((line) => {
+      [...document.querySelectorAll('.choice-lines > *')].map((line) => {
         const box = line.querySelector('input');
         const tick = box && (box.indeterminate ? '~' : box.checked ? '+' : '-');
         const texts = [...line.childNodes].map(({ textContent }) => textContent?.trim());
@@ -973,7 +973,7 @@ export function testFile(name: BrowserName): void {
     await header(tab, 'level').waitFor();
     await openMenu(tab, 'level');
     expect(await choices(tab)).toEqual(['+ <NA> 1', '+ <NA> 2']);
-    const names = tab.locator('.choice-values .tick-text');
+    const names = tab.locator('.choice-lines .tick-text');
     expect(await names.nth(0).locator('.is-missing').count()).toBe(0);
     expect(await names.nth(1).locator('.is-missing').count()).toBe(1);
     await names.nth(1).click();
@@ -1140,6 +1140,95 @@ export function testFile(name: BrowserName): void {
       expect(await first.isChecked()).toBe(true);
     }
     expect(await chips(tab)).toEqual(['town contains “town”']);
+    await tab.close();
+  });
+
+  const filterButton = (tab: Page) => tab.getByRole('button', { name: 'Filter', exact: true });
+
+  test.concurrent('a filter can start from the name of a column', async ({ expect }) => {
+    const items: Lines = [19, 4, ...Array.from({ length: 4 }, () => numbers(2)).flat()];
+    const [id, age] = AGES;
+    const columns: (typeof AGES)[0][] = [
+      id,
+      ['gems', items],
+      age,
+      ['AGED', numbers(4)],
+      ['notes', items],
+    ];
+    const tab = await open('ages.rds', rds(frame(4, ...columns)));
+    await header(tab, 'age').waitFor();
+    expect(await tab.getByRole('button', { name: 'Clear filters' }).count()).toBe(0);
+    await filterButton(tab).click();
+    const all = ['id int', 'gems list', 'age int', 'AGED int', 'notes list'];
+    await expect.poll(() => choices(tab)).toEqual(all);
+    expect(await tab.locator('.choice-line:disabled').allInnerTexts()).toHaveLength(2);
+    await tab.keyboard.type('Ge');
+    const found = ['gems list', 'age int', 'AGED int', '3 columns'];
+    await expect.poll(() => choices(tab)).toEqual(found);
+    await tab.keyboard.press('Enter');
+    await tab.getByRole('dialog', { name: 'age', exact: true }).waitFor();
+    await type(tab, 'From', '20');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    // The key that chooses a column does not press the first button of its menu.
+    expect(await tab.locator('[aria-sort]').count()).toBe(0);
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => menu(tab)).toEqual(['', 'Filter']);
+
+    // With the keys only, over what cannot be chosen.
+    await tab.keyboard.press('Enter');
+    await expect.poll(async () => (await choices(tab)).length).toBe(5);
+    for (const [key, focus] of [
+      ['ArrowDown', 'idint'],
+      ['ArrowDown', 'ageint'],
+      ['Tab', 'AGEDint'],
+      ['Tab', ''],
+      ['Shift+Tab', 'AGEDint'],
+    ] as const) {
+      await tab.keyboard.press(key);
+      expect((await menu(tab))[1]).toBe(focus);
+    }
+    await tab.keyboard.press('Enter');
+    await tab.getByRole('dialog', { name: 'AGED', exact: true }).waitFor();
+    await tab.getByRole('checkbox', { name: 'Missing' }).waitFor();
+    expect(await tab.locator('[aria-sort]').count()).toBe(0);
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => menu(tab)).toEqual(['', 'Filter']);
+    await tab.close();
+  });
+
+  test.concurrent('a vector has only one column to filter', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(integers(30, 10)));
+    await cell(tab, '30').waitFor();
+    await filterButton(tab).click();
+    await tab.getByRole('dialog', { name: 'ages', exact: true }).waitFor();
+    await show(tab, 'all.rds', rds(list({ one: numbers(3) })));
+    await tab.locator('.list').waitFor();
+    expect(await filterButton(tab).count()).toBe(0);
+    await show(tab, 'none.rds', rds(frame(3)));
+    await expect.poll(() => status(tab)).toContain('3 rows · 0 columns');
+    expect(await filterButton(tab).count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a column is found among thousands', async ({ expect }) => {
+    const names = series('gene', 12_000);
+    const wide = table(Object.fromEntries(names.map((name) => [name, Int32Array.of(1, 2)])));
+    const tab = await open('genes.rds', wide);
+    await header(tab, 'gene1').waitFor();
+    await filterButton(tab).click();
+    const last = 'The first 1,000 of 12,000 columns';
+    await expect.poll(async () => (await choices(tab)).at(-1)).toBe(last);
+    expect((await choices(tab)).length).toBe(1001);
+    await tab.keyboard.type('gene11999');
+    await expect.poll(() => choices(tab)).toEqual(['gene11999 int', '1 column']);
+    await tab.keyboard.press('Enter');
+    await tab.getByLabel('From', { exact: true }).waitFor();
+    await type(tab, 'From', '2');
+    await expect.poll(() => chips(tab)).toEqual(['gene11999 ≥ 2']);
+    await tab.keyboard.press('Escape');
+    await tab.evaluate(() => page.refuse('columns', 'tooMuch', true));
+    await filterButton(tab).click();
+    await expect.poll(() => choices(tab)).toEqual([expect.stringContaining('No room.')]);
     await tab.close();
   });
 
