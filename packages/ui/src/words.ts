@@ -1,4 +1,4 @@
-import type { Column, Element, Failure, Table } from '@rdata-viewer/engine';
+import type { Column, Element, Failure, Filter, Table } from '@rdata-viewer/engine';
 
 export function plural(count: number, word: string): string {
   return `${count.toLocaleString('en')} ${word}${count === 1 ? '' : 's'}`;
@@ -18,11 +18,26 @@ export function dimensions({ dim, length }: Element): string {
   return length === null ? '' : length.toLocaleString('en');
 }
 
+/** `12 of 344 rows`, when filters hide the others. */
+export function rowsOf({ dim }: Element, { rows }: Table, shown: number): string {
+  const all = plural(rows, dim?.[1] === undefined ? 'value' : 'row');
+  return shown === rows ? all : `${shown.toLocaleString('en')} of ${all}`;
+}
+
 /** The size of a table. One of its columns can hold several of those on the screen. */
-export function countOf({ dim }: Element, { rows }: Table): string {
-  const columns = dim?.[1];
-  if (columns === undefined) return plural(rows, 'value');
-  return `${plural(rows, 'row')} · ${plural(columns, 'column')}`;
+export function countOf(element: Element, table: Table, shown: number): string {
+  const rows = rowsOf(element, table, shown);
+  const columns = element.dim?.[1];
+  return columns === undefined ? rows : `${rows} · ${plural(columns, 'column')}`;
+}
+
+/** What a filter keeps: `≥ 30, or missing`. */
+export function filterText({ test, keepsValues, keepsMissing }: Filter): string {
+  if (!keepsValues) return keepsMissing ? 'missing' : 'nothing';
+  if (!test) return 'not missing';
+  const { from, to } = test;
+  const range = from === null ? `≤ ${to}` : to === null ? `≥ ${from}` : `${from} to ${to}`;
+  return keepsMissing ? `${range}, or missing` : range;
 }
 
 /** What is under an element, as R counts it: `3 elements · 1 attribute`. */
@@ -100,6 +115,10 @@ export function titleOf({ kind }: Failure): string {
   return TITLES[kind] ?? 'This cannot be shown';
 }
 
+export function capitalize(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
 /** In one line. */
 export function reasonOf(failure: Failure): string {
   return `${titleOf(failure)}. ${adviceOf(failure)}`;
@@ -108,6 +127,6 @@ export function reasonOf(failure: Failure): string {
 /** What the title of a failure does not say. */
 export function adviceOf({ kind, message }: Failure): string {
   if (kind === 'notR') return 'It may be another kind of file, in spite of its name.';
-  const text = `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
+  const text = `${capitalize(message)}.`;
   return kind === 'incomplete' ? `${text} Download it or save it again.` : text;
 }

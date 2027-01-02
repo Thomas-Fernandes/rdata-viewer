@@ -66,13 +66,6 @@
   color: var(--strong);
 }
 
-.title-menu svg {
-  width: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-}
-
 /* For a finger, next to the edge of the column. */
 @media (pointer: coarse) {
   .title-menu {

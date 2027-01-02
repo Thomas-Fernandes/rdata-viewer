@@ -98,6 +98,19 @@ test('the menu of a column', async () => {
   await viewer.locator('[aria-sort=ascending]').waitFor();
 });
 
+test('a filtered table', async () => {
+  const viewer = await open('people.rds');
+  const { keyboard } = viewer.page();
+  await cell(viewer, '31').click();
+  await keyboard.press('Alt+ArrowDown');
+  await viewer.getByLabel('From', { exact: true }).click();
+  await keyboard.type('40');
+  await keyboard.press('Enter');
+  await viewer.getByRole('button', { name: 'age ≥ 40' }).waitFor();
+  await expect.poll(() => status(viewer)).toContain('1 of 3 rows');
+  await keyboard.press('Escape');
+});
+
 test('a file in several parts', async () => {
   const viewer = await open('longer.rds');
   await cell(viewer, '7').click();

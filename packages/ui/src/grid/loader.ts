@@ -39,6 +39,8 @@ export interface Part {
 /** What the grid shows. Nothing when it cannot be read: these cells stay empty. */
 export interface Source {
   rowCount: number;
+  /** Without filters: there is room for the names of all of them. */
+  allRows: number;
   columnCount: number;
   read(area: Area): Promise<Part | undefined>;
 }

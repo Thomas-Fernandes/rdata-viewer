@@ -38,11 +38,9 @@ export function Grid(props: Props) {
   const [sheet] = useState(() => new Sheet(source, place, rulerOf(grid), () => redraw({})));
   useLayoutEffect(() => {
     if (!grid.current || !header.current || !height.current) return;
-    const unfocus = takeKeys(grid.current);
     const unfollow = followBars(grid.current, sheet);
     const unwatch = watchSize(grid.current, header.current, height.current, sheet);
     return () => {
-      unfocus();
       unfollow();
       unwatch();
     };
@@ -55,11 +53,13 @@ export function Grid(props: Props) {
     for (const act of ['keydown', 'pointerdown', 'wheel']) {
       addEventListener(act, forget, { capture: true, signal: unused.signal });
     }
+    addEventListener('focus', () => takeKeys(grid.current), { signal: unused.signal });
     return () => unused.abort();
   }, []);
   useLayoutEffect(() => sheet.turnTo(source, place), [place]);
   useLayoutEffect(() => {
     if (grid.current) putBars(grid.current, sheet);
+    takeKeys(grid.current);
     const button = document.querySelector<HTMLElement>(`#${id}-header-${opening.current} button`);
     if (!button) return;
     opening.current = undefined;
@@ -227,14 +227,9 @@ function Edge({ width, onDrag }: { width: number; onDrag(width: number): void })
 }
 
 /** The keys work at once, unless the user is somewhere else, in the page or out of it. */
-function takeKeys(grid: HTMLElement): () => void {
-  const take = () => {
-    const isFree = document.hasFocus() && document.activeElement === document.body;
-    if (isFree) grid.focus({ preventScroll: true });
-  };
-  take();
-  addEventListener('focus', take);
-  return () => removeEventListener('focus', take);
+function takeKeys(grid: HTMLElement | null): void {
+  const isFree = document.activeElement === document.body && !getSelection()?.toString();
+  if (isFree && document.hasFocus()) grid?.focus({ preventScroll: true });
 }
 
 function watchSize(
