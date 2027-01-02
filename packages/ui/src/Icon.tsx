@@ -10,6 +10,7 @@ const SHAPES = {
   code: 'M9.5 2.5c-2-.6-2.8.4-3 2L5.4 11c-.3 1.3-1.2 1.5-2.2 1M4 6h5',
   opened: 'M3.5 5.5L7 9l3.5-3.5',
   closed: 'M5.5 3.5L9 7l-3.5 3.5',
+  remove: 'M3.5 3.5l7 7M10.5 3.5l-7 7',
   warning: 'M7 1.8L12.8 12H1.2zM7 5.8v3M7 10.2v.7',
 };
 type Shape = keyof typeof SHAPES;

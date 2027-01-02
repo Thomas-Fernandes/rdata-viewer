@@ -1,6 +1,7 @@
 import type { Element, Failure } from '@rdata-viewer/engine';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Chips } from './Chips';
 import { Code } from './Code';
 import { Icon } from './Icon';
 import { List } from './List';
@@ -56,19 +57,22 @@ export function File({ file, session, failure = session?.failure, actions }: Pro
       {session.hasTree && <Tree session={session} onClose={closeTree} />}
       <main>
         {current && (
-          <Path session={session} element={current}>
-            {session.hasTree && (
-              <button
-                type="button"
-                class="path-tree"
-                aria-label="Objects"
-                aria-expanded={isTreeOpen}
-                onClick={() => openTree(!isTreeOpen)}
-              >
-                <Icon shape="list" />
-              </button>
-            )}
-          </Path>
+          <div class="bar">
+            <Path session={session} element={current}>
+              {session.hasTree && (
+                <button
+                  type="button"
+                  class="path-tree"
+                  aria-label="Objects"
+                  aria-expanded={isTreeOpen}
+                  onClick={() => openTree(!isTreeOpen)}
+                >
+                  <Icon shape="list" />
+                </button>
+              )}
+            </Path>
+            {screen?.kind === 'table' && screen.element === current && <Chips rows={screen.rows} />}
+          </div>
         )}
         {screen && <View session={session} screen={screen} size={size} />}
         {screen?.element !== current && <progress aria-label="Opening" />}
@@ -115,7 +119,7 @@ interface ViewProps {
 function View({ session, screen, size }: ViewProps) {
   switch (screen.kind) {
     case 'table':
-      return <Table key={screen} session={session} screen={screen} size={size} />;
+      return <Table key={screen} session={session} rows={screen.rows} size={size} />;
     case 'code':
       // A new version stays at the same place.
       return <Code key={screen.element.path} code={screen.code} size={size} />;

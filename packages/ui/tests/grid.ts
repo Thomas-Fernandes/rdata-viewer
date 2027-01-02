@@ -438,11 +438,14 @@ export function testGrid(name: BrowserName): void {
   });
 
   test.concurrent('the keys do not move the order that is coming', async ({ expect }) => {
-    const tab = await open({ rows: 500, columns: 8, slow: 300 });
+    const tab = await open({ rows: 500, columns: 8 });
     await tab.focus('[role=grid]');
     await tab.keyboard.press('ArrowDown');
-    await tab.locator('.grid-head').first().click();
-    for (let i = 0; i < 3; i++) await tab.keyboard.press('PageDown');
+    await tab.evaluate(() => {
+      document.querySelector<HTMLElement>('.grid-head')?.click();
+      const down = new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true });
+      for (let i = 0; i < 3; i++) document.activeElement?.dispatchEvent(down);
+    });
     await tab.evaluate(() => page.settled());
     await expect.poll(async () => (await sorted(tab))[0]).toBe('ascending');
     expect((await visible(tab)).first).toBe(0);

@@ -1,5 +1,6 @@
 import type { Column } from '@rdata-viewer/engine';
 import type { ComponentChildren } from 'preact';
+import { Filters } from './Filters';
 import { Menu } from './Menu';
 import type { Rows } from './rows';
 
@@ -18,7 +19,7 @@ interface Props {
 
 /** What can be done with a column. */
 export function ColumnMenu({ rows, column: index, button, onClose }: Props) {
-  const column = rows.columns.get(index);
+  const column = rows.place.columns.get(index);
   if (!column) return null;
   const [type = column.typeOf] = column.class;
   const note = noteOf(column);
@@ -34,6 +35,7 @@ export function ColumnMenu({ rows, column: index, button, onClose }: Props) {
         {column.canSort && <Orders rows={rows} column={index} />}
         {note && <p class="menu-note">{note}</p>}
       </div>
+      {column.canFilter && <Filters rows={rows} column={index} />}
     </Menu>
   );
 }

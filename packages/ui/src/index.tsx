@@ -26,6 +26,8 @@ export class Viewer {
   private failure: Failure | undefined;
   private isReading = false;
   private hasChanged = false;
+  /** Tells that the page was drawn. */
+  private onDraw: (() => void) | undefined;
 
   constructor(
     private readonly page: HTMLElement,
@@ -51,6 +53,7 @@ export class Viewer {
       this.draw();
     }
     const answer = await opened;
+    await this.menuClosed();
     if (answer.ok) {
       const session: Session = new Session(
         answer.value,
@@ -69,10 +72,20 @@ export class Viewer {
     this.draw();
   }
 
+  /** What is typed in a menu would go with the old version. */
+  private async menuClosed(): Promise<void> {
+    while (this.session?.hasMenu) {
+      await new Promise<void>((resolve) => {
+        this.onDraw = resolve;
+      });
+    }
+  }
+
   private draw(): void {
     const { file, session, failure, host } = this;
     if (!file) return;
     const actions = { tryAgain: () => this.refresh(), openWith: host.openWith };
     render(<File file={file} session={session} failure={failure} actions={actions} />, this.page);
+    this.onDraw?.();
   }
 }

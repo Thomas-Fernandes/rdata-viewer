@@ -2,10 +2,6 @@ import type { Shown } from '@rdata-viewer/engine';
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-const WIDTH = 284;
-/** Between the menu and the sides of the page. */
-const MARGIN = 4;
-
 type MenuEvent<Kind> = Kind & { currentTarget: HTMLElement };
 
 interface Props {
@@ -24,21 +20,21 @@ interface Props {
 export function Menu({ button, title, about, news, children, onClose }: Props) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [place] = useState(() => placeUnder(button));
+  const [{ left, bottom }] = useState(() => {
+    const header = button.closest('[role=columnheader]') ?? button;
+    return header.getBoundingClientRect();
+  });
   useLayoutEffect(() => {
-    const close = () => dialog.current?.close();
     // The browser gives the keys back to the grid at the end, and so to its selected cell.
     button.closest<HTMLElement>('[role=grid]')?.focus({ preventScroll: true });
     dialog.current?.showModal();
-    addEventListener('resize', close);
-    return () => removeEventListener('resize', close);
   }, [button]);
   return (
     <dialog
       class="menu"
       ref={dialog}
       aria-labelledby={id}
-      style={place}
+      style={{ '--left': `${left}px`, '--bottom': `${bottom}px` }}
       onClose={onClose}
       onKeyDown={keepTab}
       onMouseDown={(event) => {
@@ -60,13 +56,6 @@ export function Menu({ button, title, about, news, children, onClose }: Props) {
       {children}
     </dialog>
   );
-}
-
-function placeUnder(button: HTMLElement) {
-  const header = button.closest('[role=columnheader]') ?? button;
-  const { left, bottom } = header.getBoundingClientRect();
-  const most = document.documentElement.clientWidth - WIDTH - MARGIN;
-  return { '--left': `${Math.max(MARGIN, Math.min(left, most))}px`, '--top': `${bottom}px` };
 }
 
 /** All that is around the menu counts as the dialog itself, and so does its scrollbar. */

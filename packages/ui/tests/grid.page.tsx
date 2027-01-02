@@ -23,6 +23,7 @@ function sourceOf(
   const value = (text: string) => ({ text, state: 'value' });
   return {
     rowCount: rows,
+    allRows: rows,
     columnCount: columns,
     async read({ top, bottom, left, right }) {
       seen.reads++;

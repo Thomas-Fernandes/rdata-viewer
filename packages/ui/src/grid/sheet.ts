@@ -50,6 +50,7 @@ export class Sheet {
   /** The width that the names of the rows need. */
   private neededNames: number | undefined;
   private loader: Loader;
+  private readonly allRows: number;
   private late: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -62,6 +63,7 @@ export class Sheet {
     this.columns = new Track(columns, columns.positionOf(place.x));
     this.rows = rowsAt(place.y, source.rowCount, USUAL_HEIGHT);
     this.loader = new Loader(source, () => this.arrive());
+    this.allRows = source.allRows;
     this.picture = this.take();
   }
 
@@ -126,7 +128,9 @@ export class Sheet {
     if (this.rows.scroll(y, isWheel) || hasMoved) this.update();
   }
 
-  select({ row, column }: Spot): void {
+  select({ row: wanted, column }: Spot): void {
+    // Without rows, there are only headers.
+    const row = this.rows.axis.count > 0 ? wanted : undefined;
     this.place.header = row === undefined ? column : undefined;
     if (row !== undefined) {
       this.place.cell = { row, column };
@@ -142,7 +146,7 @@ export class Sheet {
     const { rows, columns } = this;
     const spot = spotIn(this.place);
     const last = { row: rows.axis.count - 1, column: columns.axis.count - 1 };
-    if (last.row < 0 || last.column < 0) return undefined;
+    if (last.column < 0) return undefined;
     const first = { row: rows.visible[0], column: columns.visible[0] };
     if (!spot && !event.altKey && event.key.startsWith('Arrow')) return first;
 
@@ -169,7 +173,7 @@ export class Sheet {
    * there, unless this would hide the column that is `kept`.
    */
   private arrange(kept?: number): void {
-    const { columns, rows, ruler } = this;
+    const { columns, allRows, ruler } = this;
     const { axis } = columns;
     const { loaded } = this.loader;
     const start = axis.placeOf(columns.position);
@@ -181,7 +185,7 @@ export class Sheet {
       axis.resize(loaded.left + i, Math.min(most, Math.max(least, width)));
     }
     if (loaded.rows.length > 0) {
-      const names = [`${rows.axis.count}`, ...loaded.rows.map((row) => row.name.text)];
+      const names = [`${allRows}`, ...loaded.rows.map((row) => row.name.text)];
       this.neededNames ??= Math.min(300, Math.max(48, ruler.cells(names)));
     }
     columns.view = this.width - this.names;

@@ -1,4 +1,5 @@
 import type { Header } from './grid/Grid';
+import { Icon } from './Icon';
 
 const ARROWS = { ascending: 'M5 8.5v-7M2 4.5l3-3 3 3', descending: 'M5 1.5v7M2 5.5l3 3 3-3' };
 
@@ -32,9 +33,7 @@ export function Title({ header, hasLabel, onMenu }: Props) {
         {/* The keys are for the grid, which presses this button for Alt+↓. */}
         {header && (
           <button type="button" class="title-menu" tabIndex={-1} aria-label="Menu" onClick={open}>
-            <svg viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M2 3.5L5 6.5 8 3.5" />
-            </svg>
+            <Icon shape="opened" />
           </button>
         )}
       </div>
