@@ -18,9 +18,13 @@ import { adviceOf, rowsOf, typeOf } from './words';
 
 export type Order = Header['sort'];
 
+/** Columns in one question. */
+const MOST = 10_000;
+
 /** The menu of a column, under the button that opened it. */
 export interface Opened {
-  column: number;
+  /** Without one, the user has to choose it. */
+  column: number | undefined;
   button: HTMLElement;
 }
 
@@ -108,6 +112,17 @@ export class Rows {
   closeMenu(menu: Opened): void {
     if (this.menu === menu) this.menu = undefined;
     this.redraw();
+  }
+
+  async allColumns(): Promise<Answer<Column[]>> {
+    const all: Column[] = [];
+    while (all.length < this.table.columns) {
+      const start = all.length;
+      const answer = await this.session.ask('columns', this.element.path, start, start + MOST);
+      if (!answer.ok) return answer;
+      all.push(...answer.value);
+    }
+    return { ok: true, value: all };
   }
 
   /** What a column holds in the whole file, with the list of those that contain `find`. */

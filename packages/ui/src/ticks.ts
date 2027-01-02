@@ -38,6 +38,6 @@ export function simplest(filter: Filter, all: Listed[] | undefined): Filter {
 }
 
 /** Letter by letter, as the engine and `tolower()`. */
-function lower(text: string): string {
+export function lower(text: string): string {
   return Array.from(text, (letter) => Array.from(letter.toLowerCase())[0]).join('');
 }

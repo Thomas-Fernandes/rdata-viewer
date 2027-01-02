@@ -80,7 +80,7 @@ button {
 :where(
   .grid-body .grid-row,
   .can-sort,
-  .choice-keep,
+  .choice-line:enabled,
   .list tr,
   .menu-orders button,
   .tick,

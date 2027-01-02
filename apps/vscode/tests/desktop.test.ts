@@ -111,6 +111,19 @@ test('a filtered table', async () => {
   await keyboard.press('Escape');
 });
 
+test('the columns to filter', async () => {
+  const viewer = await open('people.rds');
+  const { keyboard } = viewer.page();
+  await viewer.getByRole('button', { name: 'Filter', exact: true }).click();
+  await keyboard.type('ag');
+  await viewer.getByText('1 column', { exact: true }).waitFor();
+  await keyboard.press('Enter');
+  await viewer.getByRole('dialog', { name: 'age', exact: true }).waitFor();
+  await keyboard.press('Escape');
+  await keyboard.press('Enter');
+  await viewer.getByRole('button', { name: 'size dbl' }).waitFor();
+});
+
 test('the values of a column', async () => {
   const viewer = await open('people.rds');
   await cell(viewer, 'Bo').click();

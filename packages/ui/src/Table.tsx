@@ -1,10 +1,11 @@
 import type { Answer, Element, Shown, View } from '@rdata-viewer/engine';
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { ClearFilters, focusTable } from './Chips';
+import { ColumnChoice } from './ColumnChoice';
 import { ColumnMenu } from './ColumnMenu';
 import { type Cell, Grid } from './grid/Grid';
 import { Notice } from './Message';
-import { mark, type Rows } from './rows';
+import { mark, type Opened, type Rows } from './rows';
 import { Status } from './Status';
 import type { Session } from './session';
 import { Title } from './Title';
@@ -56,18 +57,7 @@ export function Table({ session, rows, size }: Props) {
           <ClearFilters rows={rows} class="primary" />
         </div>
       )}
-      {menu && (
-        <ColumnMenu
-          key={menu}
-          {...menu}
-          rows={rows}
-          onClose={() => {
-            // The chip that opened it may be gone.
-            if (!menu.button.isConnected) focusTable();
-            rows.closeMenu(menu);
-          }}
-        />
-      )}
+      {menu && <TableMenu key={menu} menu={menu} rows={rows} />}
       <Status count={countOf(element, table, place.rows)} size={size}>
         {place.cell && (
           <Exact session={session} element={element} cell={place.cell} view={place.view} />
@@ -78,6 +68,17 @@ export function Table({ session, rows, size }: Props) {
       </p>
     </>
   );
+}
+
+function TableMenu({ menu, rows }: { menu: Opened; rows: Rows }) {
+  const { column, button } = menu;
+  const close = () => {
+    // The chip that opened it may be gone.
+    if (!button.isConnected) focusTable();
+    rows.closeMenu(menu);
+  };
+  if (column === undefined) return <ColumnChoice rows={rows} button={button} onClose={close} />;
+  return <ColumnMenu rows={rows} column={column} button={button} onClose={close} />;
 }
 
 const NOTES: Partial<Record<Shown['state'], string>> = {

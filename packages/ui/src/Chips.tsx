@@ -5,9 +5,21 @@ import { filterText } from './words';
 /** The filters of a table. Each one opens the menu of its column. */
 export function Chips({ rows }: { rows: Rows }) {
   const { view, columns } = rows.place;
-  if (view.filters.length === 0) return null;
   return (
     <div class="chips">
+      {rows.table.columns > 0 && (
+        <button
+          type="button"
+          class="chips-button"
+          aria-haspopup="dialog"
+          onClick={({ currentTarget: button }) =>
+            rows.openMenu({ column: rows.table.columns === 1 ? 0 : undefined, button })
+          }
+        >
+          <Icon shape="filter" />
+          Filter
+        </button>
+      )}
       {view.filters.map((filter) => {
         const column = columns.get(filter.column);
         const name = column && rows.nameOf(column);
@@ -36,7 +48,7 @@ export function Chips({ rows }: { rows: Rows }) {
           </div>
         );
       })}
-      <ClearFilters rows={rows} class="chips-clear" />
+      {view.filters.length > 0 && <ClearFilters rows={rows} class="chips-button" />}
     </div>
   );
 }
