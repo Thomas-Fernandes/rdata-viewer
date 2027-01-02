@@ -1,12 +1,14 @@
 //! Vectors, written like `format()` with what their class means.
 
+use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::ops::{Range, RangeInclusive};
 use std::rc::Rc;
 
-use rdata::{RObject, Text, Value};
+use rdata::{RObject, Text, TextEncoding, Value};
 
+use crate::arrange::with_room;
 use crate::bound;
 use crate::calendar::{DAY, Date, clock, date, month, quarter, whole};
 use crate::file::{Elements, FIRST, File, Kind};
@@ -15,6 +17,7 @@ use crate::number::{NumberFormat, SHOWN, exact, is_na};
 use crate::object::{self, NA, attribute, strings};
 use crate::shown::{LONGEST, LONGEST_EXACT, Shown, State};
 use crate::zone::Zone;
+use crate::{Error, Result};
 
 /// The first bit of a number of 64 bits.
 const SIGN: u64 = 1 << 63;
@@ -193,8 +196,47 @@ impl<'a> Vector<'a> {
         }
     }
 
-    pub fn string(&self, i: usize) -> Option<Text<'_>> {
-        self.elements.string(i)
+    pub fn text(&self, i: usize) -> Result<Option<Cow<'_, str>>> {
+        certain(self.elements.string(i), i)
+    }
+
+    /// Whether its elements can be listed by their texts.
+    pub fn has_texts(&self) -> bool {
+        match self.meaning {
+            Meaning::Factor(_) | Meaning::Labelled(_) => true,
+            _ => matches!(self.kind(), Kind::Logical | Kind::Character),
+        }
+    }
+
+    /// The place of the level or of the label of an element, or of its logical.
+    pub fn place(&self, i: usize) -> Option<usize> {
+        match &self.meaning {
+            Meaning::Factor(_) => (self.number(i)? as usize).checked_sub(1),
+            Meaning::Labelled(labels) => labels.place(&self.elements, i),
+            _ => Some(usize::from(self.number(i)? != 0.0)),
+        }
+    }
+
+    /// Reads an element that is not missing, as a list of values shows it. Nothing for
+    /// the level `NA`.
+    pub fn listed<T>(&self, i: usize, read: impl FnOnce(Option<&str>) -> T) -> Result<T> {
+        match &self.meaning {
+            Meaning::Factor(levels) => {
+                let levels = self.file.elements(levels)?;
+                let place = self.place(i).filter(|place| *place < levels.len());
+                let level = levels.string(place.ok_or(Error::UncertainText(i))?);
+                return Ok(read(certain(level, i)?.as_deref()));
+            }
+            Meaning::Labelled(labels) => {
+                let text = self.text(i)?.map_or(0, |text| text.len());
+                let name = certain(labels.name(&self.elements, i), i)?;
+                // They are copied several times to make one text.
+                with_room::<u8>(4 * (text + name.map_or(0, |name| name.len())))?;
+            }
+            _ if self.kind() == Kind::Character => return Ok(read(self.text(i)?.as_deref())),
+            _ => {}
+        }
+        Ok(read(Some(&self.exact_cell(i)?.text)))
     }
 
     /// A number that is larger when `order()` puts the element later. Nothing for
@@ -252,7 +294,7 @@ impl<'a> Vector<'a> {
     }
 
     /// The keys of what somebody typed: a day holds many times.
-    pub fn bound(&self, text: &str) -> Result<RangeInclusive<u64>, &'static str> {
+    pub fn bound(&self, text: &str) -> std::result::Result<RangeInclusive<u64>, &'static str> {
         let text = text.trim();
         let value = match &self.meaning {
             Meaning::Integer64 => match text.parse::<i64>() {
@@ -527,6 +569,15 @@ fn string(string: Option<Text>, is_exact: bool, longest: usize) -> Shown {
         return Shown::whole_string(string);
     }
     Shown::start_of(string, longest)
+}
+
+/// A text, when R cannot read it in another way.
+fn certain(text: Option<Text<'_>>, i: usize) -> Result<Option<Cow<'_, str>>> {
+    let text = text.map(|text| match text.encoding {
+        TextEncoding::Latin1 => text.text.ok_or(rdata::Error::OutOfMemory.into()),
+        _ => text.text.ok_or(Error::UncertainText(i)),
+    });
+    text.transpose()
 }
 
 /// Larger for a larger number.
@@ -910,9 +961,7 @@ impl<'a> Labels<'a> {
             shown.text.push_str(" (NA)");
             shown.state = State::Missing;
         }
-        let position = self.values.find(elements, i);
-        let name = position.and_then(|j| self.names.as_ref()?.string(j));
-        if let Some(name) = name {
+        if let Some(name) = self.name(elements, i) {
             let name = string(Some(name), is_exact, LONGEST);
             shown.text.push_str(&format!(" [{}]", name.text));
             if shown.state == State::Value {
@@ -920,6 +969,16 @@ impl<'a> Labels<'a> {
             }
         }
         shown
+    }
+
+    fn name(&self, elements: &Elements, i: usize) -> Option<Text<'_>> {
+        self.names.as_ref()?.string(self.place(elements, i)?)
+    }
+
+    fn place(&self, elements: &Elements, i: usize) -> Option<usize> {
+        let names = self.names.as_ref()?;
+        let place = self.values.find(elements, i);
+        place.filter(|&place| names.has_string(place))
     }
 
     fn is_missing(&self, elements: &Elements, i: usize) -> bool {

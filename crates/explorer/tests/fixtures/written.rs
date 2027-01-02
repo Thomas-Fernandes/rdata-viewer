@@ -22,6 +22,11 @@ pub fn strings<T: AsRef<str>>(strings: impl IntoIterator<Item = T>) -> String {
     vector(16, strings.into_iter().map(|x| string(x.as_ref())))
 }
 
+pub fn factor(codes: impl IntoIterator<Item = i32>, levels: String) -> String {
+    let attributes = [("levels", levels), ("class", strings(["factor"]))];
+    with(&integers(codes), attributes)
+}
+
 pub fn list(objects: impl IntoIterator<Item = String>) -> String {
     vector(19, objects.into_iter())
 }

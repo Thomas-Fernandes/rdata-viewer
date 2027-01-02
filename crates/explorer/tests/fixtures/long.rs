@@ -5,10 +5,12 @@ use std::cell::Cell;
 use std::io::Cursor;
 use std::rc::Rc;
 
-use explorer::{Code, Error, Explorer, Origin, Path, Row, State};
+use explorer::{Code, Error, Explorer, Filter, Origin, Path, Row, State, Test, View};
 
 use crate::support::{content, in_time, with_limits};
-use crate::written::{self, doubles, expression, frame, integers, list, logicals, strings, with};
+use crate::written::{
+    self, doubles, expression, factor, frame, integers, list, logicals, strings, with,
+};
 use crate::{FILE, sorted};
 
 const ROWS: u64 = 30_000;
@@ -106,7 +108,7 @@ fn missing_versions_are_found_without_their_numbers() {
     ];
     let class = ("class", strings(["numeric_version"]));
     let (explorer, _) = open(written::file(&with(&list(versions), [class])));
-    let values = explorer.values(&Path::default(), 0).expect("values");
+    let values = explorer.values(&Path::default(), 0, "").expect("values");
     assert_eq!((values.known, values.missing), (2, 1));
 }
 
@@ -117,7 +119,10 @@ fn too_many_rows_are_not_sorted_nor_filtered() {
     let path = "0".parse().expect("a path");
     let arranged = explorer.arrange(&path, &sorted(0, true), None);
     assert!(matches!(arranged, Err(Error::TooLarge)));
-    assert!(matches!(explorer.values(&path, 0), Err(Error::TooLarge)));
+    assert!(matches!(
+        explorer.values(&path, 0, ""),
+        Err(Error::TooLarge)
+    ));
     assert_eq!(count.get(), 1, "the numbers are not read");
 }
 
@@ -452,4 +457,128 @@ fn code_does_not_write_long_vectors() {
     for shown in [preview, cell] {
         assert_eq!((shown.text, shown.state), (text.clone(), State::Cut));
     }
+}
+
+/// The texts of a list and their counts, and how many there are.
+fn listed(object: &str) -> (u64, Vec<(String, u64)>) {
+    let (explorer, _) = open(written::file(object));
+    let values = explorer.values(&Path::default(), 0, "").expect("values");
+    let list = values.list.expect("a list");
+    let values = list.values.into_iter();
+    let values = values.map(|x| (x.text.expect("a text"), x.count));
+    (list.total, values.collect())
+}
+
+#[test]
+fn a_list_has_the_most_frequent_values() {
+    let value = |text: &str, count| (text.to_owned(), count);
+    let (total, values) = listed(&strings((0..3000).map(|i| (i % 1500 % 1400).to_string())));
+    assert_eq!((total, values.len()), (1400, 1000));
+    assert_eq!(values[..2], [value("0", 4), value("1", 4)]);
+    assert_eq!(values[99..101], [value("99", 4), value("100", 2)]);
+
+    // The last levels come twice, and levels stay in their order.
+    let codes = (1..=1500).chain(1400..=1500);
+    let (total, values) = listed(&factor(codes, strings((1..=1500).map(|i| i.to_string()))));
+    assert_eq!((total, values.len()), (1500, 1000));
+    assert_eq!(
+        values[898..901],
+        [value("899", 1), value("1400", 2), value("1401", 2)]
+    );
+
+    // Of texts of 4 MB, two have room. Others still come after.
+    let long = ["a", "b", "c", "dd"].map(|x| x.repeat(if x == "dd" { 1 } else { 4_000_000 }));
+    for object in [strings(&long), factor([1, 2, 3, 4], strings(&long))] {
+        let (total, values) = listed(&object);
+        assert_eq!((total, values.len()), (4, 3));
+        assert_eq!(values[2], value("dd", 1));
+    }
+}
+
+const MB: usize = 1 << 20;
+
+/// Takes all the memory of a test that has limits, but for some megabytes.
+fn take_memory(but: usize) -> Vec<Vec<u8>> {
+    let mut taken = Vec::new();
+    for size in [1024 * MB, 64 * MB, MB] {
+        loop {
+            let mut block = Vec::new();
+            if block.try_reserve_exact(size).is_err() {
+                break;
+            }
+            taken.push(block);
+        }
+    }
+    taken.truncate(taken.len() - but);
+    taken
+}
+
+fn keeping(column: u64, test: Option<Test>) -> View {
+    let filters = vec![Filter {
+        column,
+        test,
+        keeps_values: true,
+        keeps_missing: false,
+    }];
+    View { filters, ..FILE }
+}
+
+#[test]
+fn without_room_for_a_list_there_are_counts() {
+    with_limits("long::without_room_for_a_list_there_are_counts", || {
+        let texts = (0..1_000_000).map(|i| (i % 1000).to_string());
+        let (explorer, _) = open(written::file(&strings(texts)));
+        let path = Path::default();
+        explorer.rows(&path, 0..1, 0..1, &FILE).expect("rows");
+        let taken = take_memory(8);
+        let values = explorer.values(&path, 0, "").expect("values");
+        let text = "999".into();
+        let found = explorer.arrange(&path, &keeping(0, Some(Test::Contains { text })), None);
+        drop(taken);
+        assert_eq!((values.known, values.list), (1_000_000, None));
+        assert!(values.is_too_large);
+        assert_eq!(found.expect("an arrangement").rows, 1000);
+        let values = explorer.values(&path, 0, "").expect("values");
+        assert!(values.list.is_some() && !values.is_too_large);
+    });
+}
+
+#[test]
+fn a_long_level_or_label_does_not_stop_the_program() {
+    with_limits(
+        "long::a_long_level_or_label_does_not_stop_the_program",
+        || {
+            let long = "x".repeat(9 * MB);
+            let labels = with(&integers([1]), [("names", strings([&long]))]);
+            let class = ("class", strings(["haven_labelled"]));
+            let columns = [
+                factor([1, 1], strings([&long])),
+                with(&integers([1, 1]), [("labels", labels), class]),
+            ];
+            let (explorer, _) = open(written::file(&list([
+                frame(2, columns),
+                written::sequence(5_000_000),
+            ])));
+            let [table, other] = ["0", "1"].map(|path| path.parse::<Path>().expect("a path"));
+            let values = |column| explorer.values(&table, column, "").expect("values");
+            let is_other = Test::OneOf {
+                values: vec![Some("y".into())],
+                is_excluded: true,
+            };
+            let taken = take_memory(5);
+            let found = explorer.arrange(&table, &keeping(0, Some(is_other)), None);
+            let all = [0, 1].map(values);
+            drop(taken);
+            assert_eq!(found.expect("an arrangement").rows, 2);
+            assert!(all.iter().all(|x| x.known == 2 && x.is_too_large));
+
+            // The rows of another view give their memory.
+            let all = explorer.arrange(&other, &keeping(0, None), None);
+            assert_eq!(all.expect("an arrangement").rows, 5_000_000);
+            let taken = take_memory(2);
+            let values = values(0);
+            drop(taken);
+            assert!(!values.is_too_large);
+        },
+    );
 }

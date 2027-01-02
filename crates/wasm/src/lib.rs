@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::rc::Rc;
 
-use explorer::{Error, Filter, Kind, Path, Sort, Test, View, WrongBounds};
+use explorer::{Bounds, Error, Filter, Kind, Path, Sort, Test, View, WrongBounds};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -49,7 +49,7 @@ extern "C" {
     fn column(this: &JsFilter) -> f64;
 
     #[wasm_bindgen(method, getter)]
-    fn test(this: &JsFilter) -> Option<Bounds>;
+    fn test(this: &JsFilter) -> Option<JsTest>;
 
     #[wasm_bindgen(method, getter, js_name = keepsValues)]
     fn keeps_values(this: &JsFilter) -> bool;
@@ -57,13 +57,26 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_name = keepsMissing)]
     fn keeps_missing(this: &JsFilter) -> bool;
 
-    type Bounds;
+    /// With the fields of its kind.
+    type JsTest;
 
     #[wasm_bindgen(method, getter)]
-    fn from(this: &Bounds) -> Option<String>;
+    fn kind(this: &JsTest) -> String;
 
     #[wasm_bindgen(method, getter)]
-    fn to(this: &Bounds) -> Option<String>;
+    fn from(this: &JsTest) -> Option<String>;
+
+    #[wasm_bindgen(method, getter)]
+    fn to(this: &JsTest) -> Option<String>;
+
+    #[wasm_bindgen(method, getter)]
+    fn values(this: &JsTest) -> Vec<JsValue>;
+
+    #[wasm_bindgen(method, getter, js_name = isExcluded)]
+    fn is_excluded(this: &JsTest) -> bool;
+
+    #[wasm_bindgen(method, getter)]
+    fn text(this: &JsTest) -> String;
 }
 
 #[wasm_bindgen]
@@ -129,8 +142,8 @@ impl Explorer {
         answer(find(path).and_then(|path| self.0.cell(&path, row, column, &view_of(view))))
     }
 
-    pub fn values(&self, path: &str, column: f64) -> Answer {
-        answer(find(path).and_then(|path| self.0.values(&path, column as u64)))
+    pub fn values(&self, path: &str, column: f64, text: &str) -> Answer {
+        answer(find(path).and_then(|path| self.0.values(&path, column as u64, text)))
     }
 
     pub fn code(&self, path: &str) -> Answer {
@@ -198,11 +211,16 @@ fn find(path: &str) -> explorer::Result<Path> {
 fn view_of(view: &JsView) -> View {
     let filter = |filter: JsFilter| Filter {
         column: filter.column() as u64,
-        test: filter.test().map(|bounds| {
-            Test::Range(explorer::Bounds {
-                from: bounds.from(),
-                to: bounds.to(),
-            })
+        test: filter.test().map(|test| match &*test.kind() {
+            "oneOf" => Test::OneOf {
+                values: test.values().iter().map(JsValue::as_string).collect(),
+                is_excluded: test.is_excluded(),
+            },
+            "contains" => Test::Contains { text: test.text() },
+            _ => Test::Range(Bounds {
+                from: test.from(),
+                to: test.to(),
+            }),
         }),
         keeps_values: filter.keeps_values(),
         keeps_missing: filter.keeps_missing(),

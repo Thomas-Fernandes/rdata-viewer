@@ -34,7 +34,11 @@ export const longTable = (rows: number): Bytes =>
   });
 
 const HEADER = [Buffer.from('X\n'), ints(2, 0x40602, 0x20300)];
-const text = (value: string) => [ints(0x40009, value.length), Buffer.from(value)];
+/** In UTF-8, which R writes in another way when it is only ASCII. */
+const text = (value: string) => {
+  const bytes = Buffer.from(value);
+  return [ints(bytes.length === value.length ? 0x40009 : 0x8009, bytes.length), bytes];
+};
 const attribute = (name: string) => [ints(0x402, 1), ...text(name)];
 
 /** An environment whose variables are all `NULL`, without R. */
