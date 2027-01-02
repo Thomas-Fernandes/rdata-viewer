@@ -70,10 +70,12 @@ const page = {
       return ask(...args);
     };
   },
-  /** It answers again. */
-  accept() {
+  /** It answers again, and says how many questions were held. */
+  accept(): number {
     Object.assign(shown, accepted);
-    for (const go of held.splice(0)) go();
+    const waiting = held.splice(0);
+    for (const go of waiting) go();
+    return waiting.length;
   },
 };
 options.vnode = ({ type, props }) => {

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test, vi } from 'vitest';
+import type { Test } from '../src';
 import { type Bytes, environment, FILE, table } from './files';
 
 const counted = readFileSync(`${import.meta.dirname}/../dist/bindings/counted.wasm`);
@@ -11,6 +12,8 @@ const ROWS = 200_000;
 const numbers = Float64Array.from({ length: ROWS }, (_, i) => (i * 0.6180339887498949) % 1);
 const texts = (different: number) =>
   Array.from({ length: ROWS }, (_, i) => `text ${i % different}`);
+
+const from = (from: string): Test => ({ kind: 'range', from, to: null });
 
 /** Opens a file, in a new module that counts its instructions. */
 async function open(file: Bytes) {
@@ -39,12 +42,11 @@ async function open(file: Bytes) {
       const view = { sort: { column: 0, isDown }, filters: [] };
       return count({ name: 'arrange', args: ['', view, ROWS - 1] });
     },
-    filter: (from: string) => {
-      const test = { kind: 'range', from, to: null } as const;
+    filter: (test: Test) => {
       const filters = [{ column: 0, test, keepsValues: true, keepsMissing: false }];
       return count({ name: 'arrange', args: ['', { sort: null, filters }, null] });
     },
-    values: () => count({ name: 'values', args: ['', 0] }),
+    values: (column = 0) => count({ name: 'values', args: ['', column, ''] }),
     bytes: () => memory.buffer.byteLength - before,
     /** Takes all the memory that the module could still ask for, but these bytes. */
     leave: (bytes: number) => memory.grow(65_536 - (memory.buffer.byteLength + bytes) / 65_536),
@@ -83,9 +85,31 @@ test('numbers are filtered as they are typed', async () => {
   show(0, 0);
   const shown = bytes();
   expect.soft(values() / ROWS).toBeLessThan(450);
-  expect.soft(filter('0.25') / ROWS).toBeLessThan(450);
-  expect.soft(filter('0.5') / ROWS).toBeLessThan(450);
+  expect.soft(filter(from('0.25')) / ROWS).toBeLessThan(450);
+  expect.soft(filter(from('0.5')) / ROWS).toBeLessThan(450);
   expect.soft((bytes() - shown) / ROWS).toBeLessThan(10);
+});
+
+test('texts are listed and found', async () => {
+  const { show, filter, values, bytes } = await open(table({ x: texts(100) }));
+  show(0, 0);
+  const shown = bytes();
+  expect.soft(values() / ROWS).toBeLessThan(4000);
+  expect.soft(filter({ kind: 'contains', text: '12' }) / ROWS).toBeLessThan(1400);
+  const some: Test = { kind: 'oneOf', values: ['text 3', 'text 50'], isExcluded: false };
+  expect.soft(filter(some) / ROWS).toBeLessThan(1500);
+  expect.soft((bytes() - shown) / ROWS).toBeLessThan(40);
+});
+
+test('a long level is read once', async () => {
+  const codes = '1\n'.repeat(ROWS);
+  const level = `262153\n100000\n${'x'.repeat(100_000)}\n`;
+  const levels = `1026\n1\n262153\n6\nlevels\n16\n1\n${level}`;
+  const factor = `1026\n1\n262153\n5\nclass\n16\n1\n262153\n6\nfactor\n254\n`;
+  const content = `A\n2\n263682\n131840\n781\n${ROWS}\n${codes}${levels}${factor}`;
+  const { filter, values } = await open(new TextEncoder().encode(content));
+  expect.soft(values() / ROWS).toBeLessThan(1000);
+  expect.soft(filter({ kind: 'contains', text: 'y' }) / ROWS).toBeLessThan(1000);
 });
 
 test('the last two views are kept', async () => {
@@ -94,7 +118,7 @@ test('the last two views are kept', async () => {
   sort(false);
   expect.soft(sort(true) / ROWS).toBeLessThan(30);
   // Another one takes the place of the oldest question.
-  filter('0.5');
+  filter(from('0.5'));
   expect.soft(sort(true) / ROWS).toBeLessThan(30);
   expect.soft(sort(false) / ROWS).toBeGreaterThan(100);
 });
@@ -111,8 +135,23 @@ test('the last views are forgotten when the memory is short', async () => {
   sort(true);
   // Each of them needs all the memory that is left.
   sort(false);
-  filter('0.5');
+  filter(from('0.5'));
   sort(true);
+});
+
+test('the last views are forgotten to list values', async () => {
+  const file = table({ x: numbers, y: texts(ROWS) });
+  const free = await open(file.slice());
+  free.show(0, 0);
+  const shown = free.bytes();
+  free.sort(true);
+  free.values(1);
+  const { show, sort, values, leave } = await open(file);
+  show(0, 0);
+  leave(free.bytes() - shown);
+  sort(true);
+  sort(false);
+  values(1);
 });
 
 test('a long view is not kept beside another', async () => {
@@ -121,10 +160,10 @@ test('a long view is not kept beside another', async () => {
   const rows = 25_000_001;
   const content = `A 2 263682 131840 ${described} ${rows} 1 1 254 `.replaceAll(' ', '\n');
   const { filter } = await open(new TextEncoder().encode(content));
-  filter('1');
-  expect.soft(filter('2') / rows).toBeGreaterThan(10);
-  expect.soft(filter('2') / rows).toBeLessThan(1);
-  expect.soft(filter('1') / rows).toBeGreaterThan(10);
+  filter(from('1'));
+  expect.soft(filter(from('2')) / rows).toBeGreaterThan(10);
+  expect.soft(filter(from('2')) / rows).toBeLessThan(1);
+  expect.soft(filter(from('1')) / rows).toBeGreaterThan(10);
 });
 
 test('long texts are not compared again with each short one', async () => {

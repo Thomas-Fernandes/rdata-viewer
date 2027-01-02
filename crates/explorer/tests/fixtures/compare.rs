@@ -182,7 +182,7 @@ fn orders(explorer: &Explorer, path: &Path, column: u64, header: &Column) -> Jso
 
 /// How many elements of a column are missing for R.
 fn missing(explorer: &Explorer, path: &Path, column: u64, header: &Column) -> Option<u64> {
-    let values = explorer.values(path, column);
+    let values = explorer.values(path, column, "");
     assert_eq!(values.is_ok(), header.can_filter, "{path}, column {column}");
     Some(values.ok()?.missing)
 }
