@@ -184,17 +184,16 @@ impl<'a> Vector<'a> {
         }
     }
 
-    /// Whether [`Vector::key`] says how `order()` compares the elements.
+    /// Whether we know how `order()` compares the elements.
     pub fn can_sort(&self) -> bool {
         match self.meaning {
             Meaning::Hidden(_) | Meaning::DateTimeParts(_) | Meaning::Version => false,
-            _ => (Kind::Logical..=Kind::Complex).contains(&self.kind()),
+            _ => (Kind::Logical..=Kind::Character).contains(&self.kind()),
         }
     }
 
-    /// Whether `order()` compares equal elements by a second key.
-    pub fn has_parts(&self) -> bool {
-        self.kind() == Kind::Complex
+    pub fn string(&self, i: usize) -> Option<Text<'_>> {
+        self.elements.string(i)
     }
 
     /// A number that is larger when `order()` puts the element later. Nothing for

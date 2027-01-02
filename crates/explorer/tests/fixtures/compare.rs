@@ -1,7 +1,7 @@
 //! Walks through a file and its JSON together. The format is described in
 //! fixtures/README.md.
 
-use explorer::{Code, Column, Element, Explorer, Path, Shown, State, Step};
+use explorer::{Code, Column, Element, Error, Explorer, Path, Shown, State, Step};
 use serde_json::Value as Json;
 
 use crate::{FILE, sorted};
@@ -168,9 +168,12 @@ fn orders(explorer: &Explorer, path: &Path, column: u64, header: &Column) -> Jso
     let order = |is_down| {
         let view = sorted(column, is_down);
         let rows = explorer.rows(path, 0..u64::MAX, column..column + 1, &view);
-        let rows = rows.map(|rows| rows.iter().map(|row| row.row + 1).collect::<Json>());
+        if matches!(rows, Err(Error::UncertainText(_))) {
+            return None;
+        }
         assert_eq!(rows.is_ok(), header.can_sort, "{path}, column {column}");
-        rows.ok()
+        let rows = rows.ok()?;
+        Some(rows.iter().map(|row| row.row + 1).collect::<Json>())
     };
     let orders = order(false).zip(order(true));
     orders.map_or(Json::Null, |(up, down)| [up, down].into_iter().collect())

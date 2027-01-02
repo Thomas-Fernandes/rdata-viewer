@@ -1,1 +1,1 @@
-[["",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["ascii","café"]],"orders":[null]}}]]
+[["",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["ascii","café"]],"orders":[[[1,2],[2,1]]]}}]]

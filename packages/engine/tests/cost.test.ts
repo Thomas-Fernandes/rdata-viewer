@@ -56,13 +56,24 @@ test.each([
   expect.soft(bytes() / ROWS).toBeLessThan(most.bytes);
 });
 
-test('a sort costs under 1500 instructions and 24 bytes for each row, once', async () => {
-  const { show, sort, bytes } = await open(table({ x: numbers }));
+test.each([
+  { name: 'numbers', values: numbers, sorting: 1500, added: 24 },
+  { name: 'different texts', values: texts(ROWS), sorting: 3000, added: 36 },
+])('$name: under $sorting instructions to sort once, $added bytes', async (most) => {
+  const { show, sort, bytes } = await open(table({ x: most.values }));
   show(0, 0);
   const shown = bytes();
-  expect.soft(sort() / ROWS).toBeLessThan(1500);
-  expect.soft((bytes() - shown) / ROWS).toBeLessThan(24);
+  expect.soft(sort() / ROWS).toBeLessThan(most.sorting);
+  expect.soft((bytes() - shown) / ROWS).toBeLessThan(most.added);
   expect.soft(sort() / ROWS).toBeLessThan(30);
+});
+
+test('long texts are not compared again with each short one', async () => {
+  const sizes = Array.from({ length: 2500 }, (_, i) => (i < 500 ? 16_000 : 8 * (i - 500)));
+  const file = table({ x: sizes.map((size) => 'x'.repeat(size)) });
+  const bytes = file.length;
+  const { sort } = await open(file);
+  expect(sort() / bytes).toBeLessThan(200);
 });
 
 const columns = (count: number, values: Float64Array) =>

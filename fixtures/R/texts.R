@@ -84,9 +84,15 @@ frame_columns <- function(x, read) {
 
 # Where order() finds the rows, both ways. "null" for what the viewer does not sort.
 orders_of <- function(x) {
-  if (!is.atomic(x) || is.null(x) || is.raw(x) || is.character(x)) return("null")
+  if (!is.atomic(x) || is.null(x) || is.raw(x)) return("null")
   order <- if (has_class(x, "integer64")) bit64::order else base::order
-  if (known_class(x) == "none") x <- as.vector(unclass(x))
+  if (known_class(x) == "none" || is.character(x)) x <- as.vector(unclass(x))
+  if (is.character(x)) {
+    x <- enc2utf8(x)
+    if (any(Encoding(x) == "bytes") || !all(validUTF8(x))) return("null")
+    # As arrange() of dplyr. Without this method, it depends on the computer.
+    order <- function(...) base::order(..., method = "radix")
+  }
   orders <- lapply(c(FALSE, TRUE), function(is_down) order(x, decreasing = is_down))
   paste0("[", paste(vapply(orders, json_numbers, ""), collapse = ","), "]")
 }

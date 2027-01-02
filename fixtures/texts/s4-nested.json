@@ -1,8 +1,8 @@
 [["",{"class":["Employee"],"type":"S4","children":[
 ["boss",{"class":["Person"],"type":"S4","children":[
-["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Ana"]],"orders":[null]}}],
+["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Ana"]],"orders":[[[1],[1]]]}}],
 ["age",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["31"]],"orders":[[[1],[1]]]}}],
 ["note",{"class":["NULL"],"type":"NULL","length":0}]]}],
-["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Bo"]],"orders":[null]}}],
+["name",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Bo"]],"orders":[[[1],[1]]]}}],
 ["age",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["40"]],"orders":[[[1],[1]]]}}],
-["note",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["x"]],"orders":[null]}}]]}]]
+["note",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["x"]],"orders":[[[1],[1]]]}}]]}]]

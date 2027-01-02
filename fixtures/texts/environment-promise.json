@@ -3,4 +3,4 @@
 ["pending_constant",{}],
 ["ready",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}],
 ["run",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["42"]],"orders":[[[1],[1]]]}}],
-["run_constant",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["a"]],"orders":[null]}}]]}]]
+["run_constant",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["a"]],"orders":[[[1],[1]]]}}]]}]]
