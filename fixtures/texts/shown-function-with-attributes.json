@@ -1,4 +1,4 @@
 [["",{"class":["counter"],"type":"closure","length":1,"code":"function () \u000acount","children":[
 ["environment",{"class":["environment"],"type":"environment","length":1,"children":[
-["count",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]]}}]]}],
-["note",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["x"]]}}]]}]]
+["count",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}],
+["note",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["x"]],"orders":[null]}}]]}]]

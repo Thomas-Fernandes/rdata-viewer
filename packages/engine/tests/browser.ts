@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Failure } from '../src';
-import { type Bytes, fixture, hostileFiles, longTable, unwrap, valid } from './files';
+import { type Bytes, FILE, fixture, hostileFiles, longTable, unwrap, valid } from './files';
 import { type BrowserName, POLICY, startBrowser } from './hosts';
 
 /** The package in a browser. That the values are those of R is tested in crates/explorer. */
@@ -22,7 +22,7 @@ export function testPackage(name: BrowserName): void {
     'container-v3-xdr-zstd.rds',
   ])('%s opens', async (name) => {
     const explorer = await openValid(valid(name));
-    expect(unwrap(await explorer.cell('1', 0, 1))).toEqual(value('31'));
+    expect(unwrap(await explorer.cell('1', 0, 1, FILE))).toEqual(value('31'));
   });
 
   test('an element says all that the contract promises', async () => {
@@ -58,6 +58,7 @@ export function testPackage(name: BrowserName): void {
         zone: null,
         isNumber: true,
         isStored: false,
+        canSort: true,
       },
     ]);
     const times = await openValid(valid('posixct-paris.rds'));
@@ -68,25 +69,39 @@ export function testPackage(name: BrowserName): void {
 
   test('a window has the rows and the columns that were asked for', async () => {
     const explorer = await openValid(valid('data-frame.rds'));
-    expect(unwrap(await explorer.rows('', 1, 3, 0, 2))).toEqual([
-      { name: value('2'), cells: [value('Bo'), { text: 'NA', state: 'missing' }] },
-      { name: value('3'), cells: [{ text: '<NA>', state: 'missing' }, value('58')] },
+    expect(unwrap(await explorer.rows('', 1, 3, 0, 2, FILE))).toEqual([
+      { row: 1, name: value('2'), cells: [value('Bo'), { text: 'NA', state: 'missing' }] },
+      { row: 2, name: value('3'), cells: [{ text: '<NA>', state: 'missing' }, value('58')] },
     ]);
-    expect(unwrap(await explorer.cell('', 0, 2))).toEqual(value('1.62'));
+    expect(unwrap(await explorer.cell('', 0, 2, FILE))).toEqual(value('1.62'));
     const nested = await openValid(valid('shown-nested-columns.rds'));
     expect(unwrap(await nested.children('', 1, 2))).toMatchObject([{ path: '2' }]);
   });
 
+  test('a view has its own rows', async () => {
+    const explorer = await openValid(valid('data-frame.rds'));
+    const view = { sort: { column: 1, isDown: true } };
+    expect(unwrap(await explorer.arrange('', view, 0))).toEqual({ rows: 3, position: 1 });
+    expect(unwrap(await explorer.rows('', 0, 2, 1, 2, view))).toEqual([
+      { row: 2, name: value('3'), cells: [value('58')] },
+      { row: 0, name: value('1'), cells: [value('31')] },
+    ]);
+    expect(unwrap(await explorer.cell('', 0, 1, view))).toEqual(value('58'));
+    const lists = await openValid(valid('data-frame-list-column.rds'));
+    const list = { sort: { column: 1, isDown: false } };
+    expect(await lists.arrange('', list, null)).toMatchObject({ failure: { kind: 'notSortable' } });
+  });
+
   test('questions asked together get their own answers', async () => {
     const explorer = await openValid(valid('data-frame.rds'));
-    const questions = [0, 1, 2].map((row) => explorer.cell('', row, 1));
+    const questions = [0, 1, 2].map((row) => explorer.cell('', row, 1, FILE));
     const cells = (await Promise.all(questions)).map(unwrap);
     expect(cells.map(({ text }) => text)).toEqual(['31', 'NA', '58']);
   });
 
   test('no character is lost on the way', async () => {
     const explorer = await openValid(valid('shown-strings.rds'));
-    const rows = unwrap(await explorer.rows('', 0, 12, 0, 1));
+    const rows = unwrap(await explorer.rows('', 0, 12, 0, 1, FILE));
     expect(rows.map(({ cells }) => cells[0]?.text)).toEqual([
       'tab\\tline\\nreturn\\r',
       'quotes " \' `',
@@ -106,7 +121,7 @@ export function testPackage(name: BrowserName): void {
   test('times are in the time zone of the computer', async () => {
     const midnight = async (zone?: string) => {
       const explorer = unwrap(await browser.open(valid('posixct.rds'), zone));
-      return unwrap(await explorer.cell('', 0, 0)).text;
+      return unwrap(await explorer.cell('', 0, 0, FILE)).text;
     };
     expect(await midnight()).toBe('1970-01-01 09:00:00 JST');
     expect(await midnight('UTC')).toBe('1970-01-01 00:00:00 UTC');
@@ -140,7 +155,9 @@ export function testPackage(name: BrowserName): void {
     }
     expect(await explorer.code('')).toMatchObject({ failure: { kind: 'notCode' } });
     const table = await openValid(longTable(60_000));
-    expect(await table.rows('', 0, 60_000, 0, 2)).toMatchObject({ failure: { kind: 'tooMuch' } });
+    expect(await table.rows('', 0, 60_000, 0, 2, FILE)).toMatchObject({
+      failure: { kind: 'tooMuch' },
+    });
   });
 
   test('hostile files do not stop the module', async () => {
@@ -163,7 +180,7 @@ export function testPackage(name: BrowserName): void {
     for (const { path, children } of unwrap(await explorer.objects())) {
       answers.push(
         await explorer.children(path, 0, Math.min(children, 20)),
-        await explorer.rows(path, 0, 3, 0, 3),
+        await explorer.rows(path, 0, 3, 0, 3, FILE),
         await explorer.code(path)
       );
     }
@@ -175,7 +192,7 @@ export function testPackage(name: BrowserName): void {
     const file = new Uint8Array(gzipSync(longTable(1_000_000), { level: 1 }));
     const start = performance.now();
     const explorer = await openValid(file);
-    const rows = unwrap(await explorer.rows('', 999_999, 1_000_000, 0, 2));
+    const rows = unwrap(await explorer.rows('', 999_999, 1_000_000, 0, 2, FILE));
     const time = performance.now() - start;
     expect(rows[0]?.cells.map(({ text }) => text)).toEqual(['1000000', '500000.0']);
     // About 0.3 s here. The computers of the CI are slower.

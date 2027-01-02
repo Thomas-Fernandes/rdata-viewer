@@ -15,6 +15,7 @@ export function explorerOf(
     children: ask('children'),
     table: ask('table'),
     columns: ask('columns'),
+    arrange: ask('arrange'),
     rows: ask('rows'),
     cell: ask('cell'),
     code: ask('code'),

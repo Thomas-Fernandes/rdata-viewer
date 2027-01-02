@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Cursor;
 use std::rc::Rc;
 
-use explorer::{Explorer, Path};
+use explorer::{Explorer, Path, Sort, View};
 use serde_json::Value as Json;
 use support::{cases, content, in_time, json, with_limits};
 
@@ -35,6 +35,14 @@ const ACCEPTED: [(&str, &str); 6] = [
     ("strings-gbk-session-v3", CHARSET),
 ];
 const CHARSET: &str = "the bytes are shown, in an encoding that we cannot read";
+
+/// The rows as they are in the file.
+const FILE: View = View { sort: None };
+
+fn sorted(column: u64, is_down: bool) -> View {
+    let sort = Some(Sort { column, is_down });
+    View { sort }
+}
 
 fn open(content: Vec<u8>, zone: &str) -> explorer::Result<Explorer> {
     let content: Rc<[u8]> = content.into();
@@ -87,11 +95,13 @@ fn a_column_is_the_same_alone() {
             };
             let columns = 0..table.columns.min(20);
             let headers = explorer.columns(path, columns.clone()).expect("headers");
-            let rows = explorer.rows(path, 0..5, columns.clone()).expect("rows");
+            let rows = explorer
+                .rows(path, 0..5, columns.clone(), &FILE)
+                .expect("rows");
             for (header, j) in headers.into_iter().zip(columns) {
                 let alone = explorer.columns(path, j..j + 1).expect("a header");
                 assert_eq!(alone, [header], "{file}, column {j}");
-                let alone = explorer.rows(path, 0..5, j..j + 1).expect("rows");
+                let alone = explorer.rows(path, 0..5, j..j + 1, &FILE).expect("rows");
                 let alone: Vec<_> = alone.iter().flat_map(|row| &row.cells).collect();
                 let cells: Vec<_> = rows.iter().map(|row| &row.cells[j as usize]).collect();
                 assert_eq!(alone, cells, "{file}, column {j}");
@@ -141,9 +151,12 @@ fn look_everywhere(content: Vec<u8>) {
             let (rows, columns) = (table.rows, table.columns);
             let last = columns.saturating_sub(3)..columns;
             drop(explorer.columns(&path, last.clone()));
-            drop(explorer.rows(&path, 0..3, 0..3));
-            drop(explorer.rows(&path, rows.saturating_sub(3)..rows, last));
-            drop(explorer.cell(&path, rows.saturating_sub(1), 0));
+            drop(explorer.rows(&path, 0..3, 0..3, &FILE));
+            drop(explorer.rows(&path, rows.saturating_sub(3)..rows, last, &FILE));
+            drop(explorer.cell(&path, rows.saturating_sub(1), 0, &FILE));
+            for column in [0, columns.saturating_sub(1)] {
+                drop(explorer.arrange(&path, &sorted(column, true), Some(0)));
+            }
         }
         let children = explorer.children(&path, 0..20).unwrap_or_default();
         paths.extend(children.into_iter().map(|x| x.path));

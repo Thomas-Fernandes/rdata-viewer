@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test, vi } from 'vitest';
-import { type Bytes, environment, table } from './files';
+import { type Bytes, environment, FILE, table } from './files';
 
 const counted = readFileSync(`${import.meta.dirname}/../dist/bindings/counted.wasm`);
 const module = new WebAssembly.Module(counted);
@@ -33,8 +33,10 @@ async function open(file: Bytes) {
     /** Shows 50 rows of 10 columns. */
     show: (row: number, column: number) =>
       count({ name: 'columns', args: ['', column, column + 10] }) +
-      count({ name: 'rows', args: ['', row, row + 50, column, column + 10] }),
+      count({ name: 'rows', args: ['', row, row + 50, column, column + 10, FILE] }),
     list: (first: number) => count({ name: 'children', args: ['', first, first + 1000] }),
+    sort: () =>
+      count({ name: 'arrange', args: ['', { sort: { column: 0, isDown: true } }, ROWS - 1] }),
     bytes: () => memory.buffer.byteLength - before,
   };
 }
@@ -52,6 +54,15 @@ test.each([
   expect.soft(opening / ROWS).toBeLessThan(most.open);
   expect.soft(show(0, 0) / ROWS).toBeLessThan(most.show);
   expect.soft(bytes() / ROWS).toBeLessThan(most.bytes);
+});
+
+test('a sort costs under 1500 instructions and 24 bytes for each row, once', async () => {
+  const { show, sort, bytes } = await open(table({ x: numbers }));
+  show(0, 0);
+  const shown = bytes();
+  expect.soft(sort() / ROWS).toBeLessThan(1500);
+  expect.soft((bytes() - shown) / ROWS).toBeLessThan(24);
+  expect.soft(sort() / ROWS).toBeLessThan(30);
 });
 
 const columns = (count: number, values: Float64Array) =>

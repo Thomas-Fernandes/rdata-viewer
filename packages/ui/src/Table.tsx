@@ -69,7 +69,7 @@ function sourceOf(
     async read({ top, bottom, left, right }) {
       const [columns, rows] = await Promise.all([
         session.ask('columns', element.path, left, right),
-        session.ask('rows', element.path, top, bottom, left, right),
+        session.ask('rows', element.path, top, bottom, left, right, { sort: null }),
       ]);
       if (!columns.ok) return void onFailure(columns.failure);
       if (!rows.ok) return void onFailure(rows.failure);
@@ -153,9 +153,9 @@ async function askCell(
 ): Promise<Answer<Selected> | undefined> {
   const { row, column } = cell;
   const [whole, columns, rows] = await Promise.all([
-    session.ask('cell', element.path, row, column),
+    session.ask('cell', element.path, row, column, { sort: null }),
     session.ask('columns', element.path, column, column + 1),
-    session.ask('rows', element.path, row, row + 1, column, column + 1),
+    session.ask('rows', element.path, row, row + 1, column, column + 1, { sort: null }),
   ]);
   if (!whole.ok) return whole;
   if (!columns.ok) return columns;

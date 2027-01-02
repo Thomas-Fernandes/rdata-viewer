@@ -653,6 +653,27 @@ add_shown("list-cells", packages = "haven", {
   )
   x
 })
+# Each value comes several times, far from the others.
+add_shown("sorted", packages = c("bit64", "haven", "hms", "zoo"), {
+  again <- function(x) rep_len(x, 61)
+  numbers <- again(c(2, NaN, 1, NA, -0, 0, Inf, -1.5, -Inf, 1 + 2^-52, 5e-324, -5e-324, 1e300))
+  days <- again(c(19783.5, NA, -3, 19783, 0))
+  x <- frame(
+    numbers, whole = again(c(3L, NA, -1L, .Machine$integer.max, 0L, -.Machine$integer.max)),
+    logical = again(c(TRUE, NA, FALSE)),
+    factor = addNA(factor(again(c("lo", "hi", NA)), c("lo", "hi"))),
+    ordered = factor(again(c("b", NA, "a", "c")), c("c", "a", "b"), ordered = TRUE),
+    complex = complex(real = again(c(1, 1, 0, -2, NA, 1, NaN)), imaginary = again(c(2, -2, 5, NA, -0, 0))),
+    date = as.Date(days), time = .POSIXct(days * 1e5, "Europe/Paris"),
+    duration = as.difftime(numbers, units = "mins"), clock = hms::hms(days),
+    month = zoo::as.yearmon(2024 + again(c(5, NA, 0, 1, 5)) / 12)
+  )
+  x$large <- bit64::as.integer64(again(c("3", "-5", NA, "9223372036854775807", "-9223372036854775807", "0")))
+  x$labelled <- haven::labelled_spss(again(c(3, 99, 1, NA, 2)), c(No = 1, Refused = 99), na_values = 99)
+  x$tagged <- haven::labelled(again(c(3, haven::tagged_na("a"), 1)), c(Unknown = haven::tagged_na("a")))
+  x$unknown <- structure(numbers, class = "unknown")
+  x
+})
 add_shown("nested-columns", {
   x <- frame(id = 1:2)
   x$bare <- matrix(1:4, 2)

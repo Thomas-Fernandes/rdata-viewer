@@ -13,7 +13,7 @@ use serde_json::Value as Json;
 use support::{cases, content, in_time, json, with_limits};
 
 /// Files in `manifest.json`. All the valid ones must be read.
-const VALID: usize = 822;
+const VALID: usize = 824;
 const HOSTILE: usize = 97;
 
 /// The texts that R knows and that the reader says it does not know.

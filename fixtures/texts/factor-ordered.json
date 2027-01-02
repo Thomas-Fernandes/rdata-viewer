@@ -1,2 +1,2 @@
-[["",{"class":["ordered","factor"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["b","a"]]},"children":[
-["levels",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]]}}]]}]]
+[["",{"class":["ordered","factor"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["b","a"]],"orders":[[[2,1],[1,2]]]},"children":[
+["levels",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["a","b"]],"orders":[null]}}]]}]]

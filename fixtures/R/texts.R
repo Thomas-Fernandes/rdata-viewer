@@ -68,17 +68,27 @@ labelled_texts <- function(x) {
   ifelse(is.na(label), text, paste0(text, " [", label, "]"))
 }
 
-# The columns of a data frame, where those of a matrix or of a data frame that is
-# in it are columns too.
-frame_columns <- function(x) {
+# What `read` gives for each column of a data frame, where those of a matrix or of
+# a data frame that is in it are columns too.
+frame_columns <- function(x, read) {
   rows <- nrow(x)
   columns <- lapply(unclass(x), function(column) {
-    if (has_class(column, "data.frame")) return(frame_columns(column))
-    if (length(dim(column)) < 2) return(list(column_texts(column, rows)))
-    text <- matrix(format_column(column, rows), rows, prod(dim(column)[-1]))
-    lapply(seq_len(ncol(text)), function(j) text[, j])
+    if (has_class(column, "data.frame")) return(frame_columns(column, read))
+    values <- read(column, rows)
+    if (length(dim(column)) < 2) return(list(values))
+    values <- matrix(unclass(values), rows, prod(dim(column)[-1]))
+    lapply(seq_len(ncol(values)), function(j) values[, j])
   })
   unname(unlist(unname(columns), recursive = FALSE))
+}
+
+# Where order() finds the rows, both ways. "null" for what the viewer does not sort.
+orders_of <- function(x) {
+  if (!is.atomic(x) || is.null(x) || is.raw(x) || is.character(x)) return("null")
+  order <- if (has_class(x, "integer64")) bit64::order else base::order
+  if (known_class(x) == "none") x <- as.vector(unclass(x))
+  orders <- lapply(c(FALSE, TRUE), function(is_down) order(x, decreasing = is_down))
+  paste0("[", paste(vapply(orders, json_numbers, ""), collapse = ","), "]")
 }
 
 names_or <- function(names, default) if (is.null(names)) default else encodeString(names, na.encode = FALSE)
@@ -91,20 +101,26 @@ table_of <- function(x) {
   size <- length(attr(x, "dim"))
   if (has_class(x, "data.frame")) {
     names <- colnames(as.matrix(format.data.frame(x, na.encode = FALSE)))
-    columns <- frame_columns(x)
+    columns <- frame_columns(x, function(column, rows) {
+      if (length(dim(column)) < 2) column_texts(column, rows) else format_column(column, rows)
+    })
     stopifnot(length(names) == length(columns))
-    list(rows = encodeString(row.names(x)), names = names_or(names, character()), columns = columns)
+    list(
+      rows = encodeString(row.names(x)), names = names_or(names, character()),
+      columns = columns, stored = frame_columns(x, function(column, rows) column)
+    )
   } else if (size == 2) {
     plain <- unclass(x)
     attributes(plain) <- list(dim = dim(x))
     list(
       rows = names_or(rownames(x), brackets(nrow(x), after = ",]")),
       names = names_or(colnames(x), brackets(ncol(x), "[,")),
-      columns = lapply(seq_len(ncol(x)), function(j) column_texts(plain[, j]))
+      columns = lapply(seq_len(ncol(x)), function(j) column_texts(plain[, j])),
+      stored = lapply(seq_len(ncol(x)), function(j) plain[, j])
     )
   } else if (size < 2 && is_vector(x)) {
     names <- if (size == 1) dimnames(x)[[1]] else if (is.atomic(x)) names(x)
-    list(rows = names_or(names, brackets(length(x))), names = "", columns = list(column_texts(x)))
+    list(rows = names_or(names, brackets(length(x))), names = "", columns = list(column_texts(x)), stored = list(x))
   }
 }
 
@@ -179,6 +195,8 @@ is_special <- function(env) {
     isNamespace(env) || !is.null(attr(env, "path"))
 }
 
+json_numbers <- function(x) paste0("[", paste(x, collapse = ","), "]")
+
 json_strings <- function(x) {
   paste0("[", paste(ifelse(is.na(x), "null", quoted(enc2utf8(x))), collapse = ","), "]")
 }
@@ -192,7 +210,7 @@ node <- function(x, seen = list()) {
   fields <- list(
     class = json_strings(class(x)),
     type = quoted(typeof(x)),
-    dim = if (!is.null(size)) paste0("[", paste(size, collapse = ","), "]"),
+    dim = if (!is.null(size)) json_numbers(size),
     length = if (!is.null(count)) as.character(count),
     code = if (!is.null(code <- code_of(x))) quoted(if (validUTF8(code)) enc2utf8(code) else encodeString(code))
   )
@@ -201,7 +219,7 @@ node <- function(x, seen = list()) {
     columns <- paste(vapply(table$columns, json_strings, ""), collapse = ",")
     fields$table <- paste0(
       "{\"rows\":", json_strings(table$rows), ",\"names\":", json_strings(table$names),
-      ",\"columns\":[", columns, "]}"
+      ",\"columns\":[", columns, "],\"orders\":[", paste(vapply(table$stored, orders_of, ""), collapse = ","), "]}"
     )
   }
   children <- children_of(x, seen)

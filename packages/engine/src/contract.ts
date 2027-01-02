@@ -1,5 +1,15 @@
 // What the engine says. Every text is ready to be shown.
-import type { Code, Column, Element, Kind, Row, Shown, Table } from '../dist/bindings/answers';
+import type {
+  Arrangement,
+  Code,
+  Column,
+  Element,
+  Kind,
+  Row,
+  Shown,
+  Table,
+  View,
+} from '../dist/bindings/answers';
 
 /** Written from crates/explorer by the build. */
 export type * from '../dist/bindings/answers';
@@ -25,9 +35,14 @@ export interface Questions {
   table(path: string): Table;
   /** The headers of some columns. */
   columns(path: string, start: number, end: number): Column[];
-  rows(path: string, top: number, bottom: number, left: number, right: number): Row[];
+  /**
+   * Finds the rows of a view, which can take a second. Questions about the same view are
+   * then quick. `row` is one of the file, whose position is wanted.
+   */
+  arrange(path: string, view: View, row: number | null): Arrangement;
+  rows(path: string, top: number, bottom: number, left: number, right: number, view: View): Row[];
   /** One cell with all its digits, or its whole text. */
-  cell(path: string, row: number, column: number): Shown;
+  cell(path: string, row: number, column: number, view: View): Shown;
   /** The code of a function, a formula or a call. */
   code(path: string): Code;
 }

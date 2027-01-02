@@ -5,10 +5,11 @@ use std::cell::Cell;
 use std::io::Cursor;
 use std::rc::Rc;
 
-use explorer::{Code, Explorer, Origin, Path, Row, State};
+use explorer::{Code, Error, Explorer, Origin, Path, Row, State};
 
 use crate::support::{content, in_time, with_limits};
 use crate::written::{self, doubles, expression, frame, integers, list, logicals, strings, with};
+use crate::{FILE, sorted};
 
 const ROWS: u64 = 30_000;
 
@@ -50,7 +51,7 @@ fn the_file_is_read_once() {
     let (explorer, count) = open(written::file(&frame(ROWS as i32, columns())));
     let path = Path::default();
     explorer.columns(&path, 0..3).expect("headers");
-    let rows = |rows, columns| explorer.rows(&path, rows, columns).expect("rows");
+    let rows = |rows, columns| explorer.rows(&path, rows, columns, &FILE).expect("rows");
     let first = rows(0..2, 0..2);
     assert_eq!(texts(&first[0]), ["1", "0.000", "name0"]);
     let last = rows(ROWS - 1..ROWS + 10, 0..2);
@@ -60,13 +61,36 @@ fn the_file_is_read_once() {
     assert_eq!(count.get(), 1);
 
     let (explorer, count) = open(written::file(&numbers()));
-    let rows = explorer.rows(&path, 5..6, 0..1).expect("rows");
+    let rows = explorer.rows(&path, 5..6, 0..1, &FILE).expect("rows");
     assert_eq!((texts(&rows[0]), count.get()), (vec!["[6]", "5"], 1));
 
     let lists = list(vec!["254\n".into(); ROWS as usize]);
     let (explorer, count) = open(written::file(&frame(ROWS as i32, [lists, numbers()])));
-    let rows = explorer.rows(&path, 5..6, 0..2).expect("rows");
+    let rows = explorer.rows(&path, 5..6, 0..2, &FILE).expect("rows");
     assert_eq!((texts(&rows[0]), count.get()), (vec!["6", "NULL", "5"], 1));
+}
+
+#[test]
+fn a_sort_reads_the_file_once() {
+    let (explorer, count) = open(written::file(&list([frame(ROWS as i32, columns())])));
+    let path = "0".parse().expect("a path");
+    let last = sorted(2, true);
+    let arranged = explorer.arrange(&path, &last, Some(0));
+    assert_eq!(arranged.expect("an arrangement").position, Some(0));
+    let rows = explorer.rows(&path, 0..1, 2..3, &sorted(2, false));
+    let rows = rows.expect("rows");
+    assert_eq!((rows[0].row, texts(&rows[0])[1]), (ROWS - 1, "level0"));
+    assert_eq!(count.get(), 1);
+}
+
+/// They would take gigabytes, and this file has 200 bytes.
+#[test]
+fn too_many_rows_are_not_sorted() {
+    let (explorer, count) = open(written::file(&list([written::sequence(100_000_001)])));
+    let path = "0".parse().expect("a path");
+    let arranged = explorer.arrange(&path, &sorted(0, true), None);
+    assert!(matches!(arranged, Err(Error::TooLarge)));
+    assert_eq!(count.get(), 1, "the numbers are not read");
 }
 
 #[test]
@@ -74,7 +98,9 @@ fn a_window_in_a_list_reads_the_file_once() {
     let (explorer, count) = open(written::file(&list([numbers()])));
     let path = "0".parse().expect("a path");
     for row in [0, ROWS - 1] {
-        let rows = explorer.rows(&path, row..row + 1, 0..1).expect("rows");
+        let rows = explorer
+            .rows(&path, row..row + 1, 0..1, &FILE)
+            .expect("rows");
         assert_eq!(texts(&rows[0])[1], row.to_string());
         assert_eq!(count.get(), 2, "once to open, once for the vector");
     }
@@ -92,7 +118,7 @@ fn what_a_class_needs_is_read_together() {
     let labelled = with(&values(), [("labels", labels), ("class", class)]);
     let (explorer, count) = open(written::file(&list([labelled.clone()])));
     let path = "0".parse().expect("a path");
-    let window = explorer.rows(&path, 1..2, 0..1).expect("rows");
+    let window = explorer.rows(&path, 1..2, 0..1, &FILE).expect("rows");
     assert_eq!(texts(&window[0]), ["[2]", "1 [label1]"]);
     assert_eq!(count.get(), 2, "once to open, once for the window");
     let fields = ["sec", "min", "hour", "mday", "mon", "year"];
@@ -101,7 +127,9 @@ fn what_a_class_needs_is_read_together() {
         [("names", strings(fields)), ("class", strings(["POSIXlt"]))],
     );
     let (explorer, count) = open(written::file(&frame(rows, [labelled, times])));
-    let rows = explorer.rows(&Path::default(), 1..2, 0..2).expect("rows");
+    let rows = explorer
+        .rows(&Path::default(), 1..2, 0..2, &FILE)
+        .expect("rows");
     assert_eq!(texts(&rows[0]), ["2", "1 [label1]", "1901-02-01 01:01:01"]);
     assert_eq!(count.get(), 1);
 }
@@ -123,9 +151,9 @@ fn long_strings_are_cut() {
     let string = "x".repeat(5000);
     let (explorer, _) = open(written::file(&strings([&string])));
     let path = Path::default();
-    let cell = &explorer.rows(&path, 0..1, 0..1).expect("a row")[0].cells[0];
+    let cell = &explorer.rows(&path, 0..1, 0..1, &FILE).expect("a row")[0].cells[0];
     assert_eq!((cell.text.len(), cell.state), (1000, State::Cut));
-    let whole = explorer.cell(&path, 0, 0).expect("a cell");
+    let whole = explorer.cell(&path, 0, 0, &FILE).expect("a cell");
     assert_eq!((whole.text, whole.state), (string, State::Value));
 }
 
@@ -170,7 +198,7 @@ fn the_preview_of_a_list_is_its_start() {
 fn previews_are_the_start_of_cells() {
     let (explorer, _) = open(content("files/r-4.6/shown-list-cells.rds"));
     let path = Path::default();
-    let rows = explorer.rows(&path, 0..50, 1..2).expect("rows");
+    let rows = explorer.rows(&path, 0..50, 1..2, &FILE).expect("rows");
     let cells = explorer.children(&"1".parse().expect("a path"), 0..50);
     let mut count = 0;
     for (row, element) in rows.iter().zip(cells.expect("cells")) {
@@ -209,7 +237,9 @@ fn columns_of_a_long_matrix_have_their_own_decimals() {
     let numbers = (0..2 * rows).map(|i| if i < rows { 1.0 } else { 0.5 });
     let matrix = with(&doubles(numbers), [("dim", integers([rows, 2]))]);
     let (explorer, _) = open(written::file(&matrix));
-    let rows = explorer.rows(&Path::default(), 0..1, 0..2).expect("a row");
+    let rows = explorer
+        .rows(&Path::default(), 0..1, 0..2, &FILE)
+        .expect("a row");
     assert_eq!(texts(&rows[0]), ["[1,]", "1", "0.5"]);
 }
 
@@ -223,7 +253,7 @@ fn many_labels_are_found_quickly() {
     let labelled = with(&strings(values), [("labels", labels), class]);
     let (explorer, _) = open(written::file(&labelled));
     in_time(|| {
-        let rows = explorer.rows(&Path::default(), 0..10_000, 0..1);
+        let rows = explorer.rows(&Path::default(), 0..10_000, 0..1, &FILE);
         let rows = rows.expect("rows");
         assert_eq!(texts(&rows[0]), ["[1]", "x199999 [x199999]"]);
     });
@@ -267,7 +297,7 @@ fn what_is_cut_says_so_everywhere() {
     ]);
     let (explorer, _) = open(written::file(&frame(4, [cells])));
     let path = Path::default();
-    let rows = explorer.rows(&path, 0..4, 0..1).expect("rows");
+    let rows = explorer.rows(&path, 0..4, 0..1, &FILE).expect("rows");
     for (row, element) in rows
         .iter()
         .zip(explorer.children(&path, 0..4).expect("one"))
@@ -283,7 +313,10 @@ fn what_is_cut_says_so_everywhere() {
         explorer.objects().expect("one")[0].preview.state,
         State::Cut
     );
-    assert_eq!(explorer.cell(&path, 0, 0).expect("a cell").text, long);
+    assert_eq!(
+        explorer.cell(&path, 0, 0, &FILE).expect("a cell").text,
+        long
+    );
 }
 
 /// Whole numbers, from 0.
@@ -305,7 +338,9 @@ fn cells_that_hold_long_vectors_are_summed_up() {
         many("254\n".into()),
     ]);
     let (explorer, count) = open(written::file(&frame(6, [cells])));
-    let rows = explorer.rows(&Path::default(), 0..6, 0..1).expect("rows");
+    let rows = explorer
+        .rows(&Path::default(), 0..6, 0..1, &FILE)
+        .expect("rows");
     let cells: Vec<_> = rows.iter().map(|row| &row.cells[0]).collect();
     assert_eq!(cells[0].text, "integer,30000");
     assert_eq!(cells[1].text, "list,1");
@@ -342,9 +377,13 @@ fn a_cell_that_holds_a_list_is_exact_to_its_end() {
         paragraphs.clone(),
         format!("{paragraphs}, {words}"),
     ];
-    let rows = explorer.rows(&Path::default(), 0..6, 0..1).expect("rows");
+    let rows = explorer
+        .rows(&Path::default(), 0..6, 0..1, &FILE)
+        .expect("rows");
     for (i, expected) in (0..).zip(expected) {
-        let exact = explorer.cell(&Path::default(), i, 0).expect("a cell");
+        let exact = explorer
+            .cell(&Path::default(), i, 0, &FILE)
+            .expect("a cell");
         assert_eq!((exact.text, exact.state), (expected, State::Value), "{i}");
         let shown = &rows[i as usize].cells[0];
         assert_eq!((shown.text.len(), shown.state), (1000, State::Cut), "{i}");
@@ -362,7 +401,9 @@ fn a_cell_that_holds_a_list_does_not_take_all_the_memory() {
             let cells = list([list([factor.clone()]), factor]);
             let (explorer, _) = open(written::file(&frame(2, [cells])));
             for row in 0..2 {
-                let exact = explorer.cell(&Path::default(), row, 0).expect("a cell");
+                let exact = explorer
+                    .cell(&Path::default(), row, 0, &FILE)
+                    .expect("a cell");
                 assert_eq!((exact.text.len(), exact.state), (1 << 20, State::Cut));
             }
         },
@@ -379,7 +420,7 @@ fn code_does_not_write_long_vectors() {
     assert_eq!((text.as_str(), origin), ("f(<integer>)", Origin::Partial));
     let preview = explorer.objects().expect("one").remove(0).preview;
     let (explorer, _) = open(written::file(&frame(1, [list([call])])));
-    let cell = explorer.rows(&path, 0..1, 0..1).expect("a row")[0].cells[0].clone();
+    let cell = explorer.rows(&path, 0..1, 0..1, &FILE).expect("a row")[0].cells[0].clone();
     for shown in [preview, cell] {
         assert_eq!((shown.text, shown.state), (text.clone(), State::Cut));
     }

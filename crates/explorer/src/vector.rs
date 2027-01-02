@@ -15,6 +15,10 @@ use crate::object::{self, NA, attribute, strings};
 use crate::shown::{LONGEST, LONGEST_EXACT, Shown, State};
 use crate::zone::Zone;
 
+/// The first bit of a number of 64 bits.
+const SIGN: u64 = 1 << 63;
+const NA_INTEGER64: u64 = SIGN;
+
 /// Elements of a vector, and how to write them.
 pub struct Vector<'a> {
     file: &'a File,
@@ -180,6 +184,40 @@ impl<'a> Vector<'a> {
         }
     }
 
+    /// Whether [`Vector::key`] says how `order()` compares the elements.
+    pub fn can_sort(&self) -> bool {
+        match self.meaning {
+            Meaning::Hidden(_) | Meaning::DateTimeParts(_) | Meaning::Version => false,
+            _ => (Kind::Logical..=Kind::Complex).contains(&self.kind()),
+        }
+    }
+
+    /// Whether `order()` compares equal elements by a second key.
+    pub fn has_parts(&self) -> bool {
+        self.kind() == Kind::Complex
+    }
+
+    /// A number that is larger when `order()` puts the element later. Nothing for
+    /// `NA` and `NaN`. Values that haven declares missing have one: `is.na()` says
+    /// that they are missing, but `order()` sorts them like others.
+    pub fn key(&self, i: usize, part: usize) -> Option<u64> {
+        let x = match (&self.meaning, self.kind()) {
+            (Meaning::Integer64, _) => {
+                let bits = self.elements.reals().get(i)?.to_bits();
+                return (bits != NA_INTEGER64).then_some(bits ^ SIGN);
+            }
+            (_, Kind::Complex) => {
+                let x = self.elements.complexes().get(i)?;
+                *x.get(part).filter(|_| !x.iter().any(|x| x.is_nan()))?
+            }
+            _ => self.number(i).filter(|x| !x.is_nan())?,
+        };
+        // Without a negative zero, the bits are in the order of the numbers, but
+        // those of the negative ones are upside down.
+        let bits = (x + 0.0).to_bits();
+        Some(if bits & SIGN == 0 { bits | SIGN } else { !bits })
+    }
+
     pub fn zone(&self) -> Option<&str> {
         match &self.meaning {
             Meaning::DateTime(zone) => Some(&zone.name),
@@ -245,7 +283,7 @@ impl<'a> Vector<'a> {
                 Some(format!("{sign}{}", clock(whole(x.abs())?)))
             }),
             Meaning::Integer64 => match self.elements.reals().get(i).map(|x| x.to_bits()) {
-                None | Some(0x8000_0000_0000_0000) => missing,
+                None | Some(NA_INTEGER64) => missing,
                 Some(bits) => Shown::value(bits.cast_signed().to_string()),
             },
             Meaning::Labelled(labels) => {
