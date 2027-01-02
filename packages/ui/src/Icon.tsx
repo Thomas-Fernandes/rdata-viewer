@@ -1,5 +1,5 @@
 import type { Element } from '@rdata-viewer/engine';
-import { isCode, isDataFrame } from './words';
+import { isDataFrame } from './words';
 
 const SHAPES = {
   table: 'M1.5 2.5h11v9h-11zM1.5 5.5h11M5.5 5.5v6',
@@ -26,5 +26,5 @@ export function shapeOf(element: Element): Shape {
   if (isDataFrame(element)) return 'table';
   if (element.isTable) return element.dim ? 'matrix' : 'vector';
   if (element.typeOf === 'NULL') return 'nothing';
-  return isCode(element) ? 'code' : 'list';
+  return element.isCode ? 'code' : 'list';
 }

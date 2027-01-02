@@ -9,7 +9,7 @@ import type {
   Table,
 } from '@rdata-viewer/engine';
 import type { Cell, Place } from './grid/Grid';
-import { isCode, isDataFrame, placeOf } from './words';
+import { isDataFrame, placeOf } from './words';
 
 /** What the right side shows. */
 export type Screen = { element: Element } & (
@@ -141,18 +141,12 @@ export class Session {
   }
 
   canOpen(element: Element): boolean {
-    if (isVector(element) || element.children === 0) return false;
-    return !element.isTable || this.inside(element).length > 0 || this.refusals.has(element.path);
+    return element.children > 0;
   }
 
   /** The known elements under this one. */
   children({ path }: Element): Element[] {
     return this.inner.get(path) ?? [];
-  }
-
-  /** Those that have a line in the tree: not the columns that the table shows. */
-  inside(element: Element): Element[] {
-    return this.children(element).filter((child) => hasLine(child, element));
   }
 
   /** Why its elements, or the next ones, could not come. */
@@ -200,11 +194,9 @@ export class Session {
       if (!table.ok) return { kind: 'failure', element, failure: table.failure };
       const place = placeIn(table.value, this.places.get(element));
       this.places.set(element, place);
-      // It can hold other tables, which the tree shows.
-      if (!isVector(element)) this.load(element, element.children);
       return { kind: 'table', element, table: table.value, place };
     }
-    if (isCode(element)) {
+    if (element.isCode) {
       const code = await this.ask('code', element.path);
       if (!code.ok) return { kind: 'failure', element, failure: code.failure };
       return { kind: 'code', element, code: code.value };
@@ -218,13 +210,20 @@ export class Session {
   private async restore(before: Session): Promise<Element | undefined> {
     for (const element of before.open.values()) {
       const same = await this.findAgain(before, element);
-      if (same) this.open.set(same.path, same);
+      if (!same) continue;
+      this.open.set(same.path, same);
+      await this.load(same);
     }
     for (const [element, place] of before.places) {
       const same = await this.findAgain(before, element);
       if (same) this.places.set(same, await this.follow(before, element, same, place));
     }
-    return before.current && this.findAgain(before, before.current);
+    // Or the nearest one above it that is still there.
+    for (const element of before.current ? before.trail(before.current).reverse() : []) {
+      const same = await this.findAgain(before, element);
+      if (same) return same;
+    }
+    return undefined;
   }
 
   /** The same place, where the columns may have moved. */
@@ -290,15 +289,4 @@ function placeIn({ rows, columns }: Table, before?: Place): Place {
   const cell = before?.cell;
   const isInside = cell && cell.row < rows && cell.column < columns;
   return { x: 0, y: 0, widths: new Map(), ...before, cell: isInside ? cell : undefined };
-}
-
-/** Without dimensions: one column, and at most a few attributes. */
-function isVector(element: Element): boolean {
-  return element.isTable && element.dim === null;
-}
-
-function hasLine(child: Element, parent: Element): boolean {
-  if (child.role === 'column') return !isVector(child);
-  if (child.role === 'attribute' && parent.isTable) return child.isTable && !isVector(child);
-  return true;
 }

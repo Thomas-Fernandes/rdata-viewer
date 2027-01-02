@@ -11,7 +11,7 @@ use ts_rs::TS;
 use crate::code::{self, Code, Origin};
 use crate::file::{Elements, FIRST, File, Kind};
 use crate::list;
-use crate::object::{self, resolve};
+use crate::object::{self, Attribute, resolve};
 use crate::path::{Path, Step};
 use crate::shown::{Shown, State};
 use crate::table;
@@ -34,7 +34,8 @@ pub struct Element {
     /// One line that says what it holds.
     pub preview: Shown,
     pub is_table: bool,
-    /// How many elements are under this one.
+    pub is_code: bool,
+    /// How many elements have a line under this one.
     pub children: u64,
 }
 
@@ -97,146 +98,145 @@ pub fn objects(file: &File) -> rdata::Result<Vec<Element>> {
 pub fn find<'a>(file: &'a File, path: &Path) -> Option<Place<'a>> {
     let document = &file.document;
     let mut place = Place::of(resolve(&document.root));
-    for step in &path.0 {
+    for &step in &path.0 {
         if place.slice.is_some() {
             return None;
         }
-        let object = place.object;
-        place = match *step {
-            Step::Item(i) => {
-                let (_, item) = items(file, object, i..i.checked_add(1)?).pop()?;
-                Place::of(item)
-            }
-            Step::Attribute(i) => {
-                let attributes = object::attributes(document, object);
-                let (_, value) = attributes.get(usize::try_from(i).ok()?)?;
-                Place::of(resolve(value))
-            }
-            Step::Slice(i) => Place {
-                object,
-                slice: Some(Some(i).filter(|&i| i < slices(object))?),
-            },
-            Step::Environment => Place::of(own_environment(object)?),
-        };
+        let attributes = object::attributes(document, place.object);
+        (_, place) = follow(file, place.object, &attributes, step)?;
     }
     // The top of an `.RData` file is not an object.
     let is_top = path.0.is_empty() && document.format == Format::RData;
     (!is_top).then_some(place)
 }
 
-/// How many elements are under a place.
-pub fn count_children(file: &File, place: Place) -> u64 {
-    match place.slice {
-        Some(_) => 0,
-        None => Parts::of(file, place.object).len(),
-    }
+/// What is one step under an object, and the name that it has there.
+fn follow<'a>(
+    file: &'a File,
+    object: &'a RObject,
+    attributes: &[Attribute<'a>],
+    step: Step,
+) -> Option<(Option<&'a Name>, Place<'a>)> {
+    Some(match step {
+        Step::Item(i) => {
+            let (name, item) = items(file, object, i..i.checked_add(1)?).pop()?;
+            (name, Place::of(item))
+        }
+        Step::Attribute(i) => {
+            let &(name, value) = attributes.get(usize::try_from(i).ok()?)?;
+            (Some(name), Place::of(resolve(value)))
+        }
+        Step::Slice(i) => {
+            let slice = Some(Some(i).filter(|&i| i < slices(object))?);
+            (None, Place { object, slice })
+        }
+        Step::Environment => (None, Place::of(own_environment(object)?)),
+    })
 }
 
-/// The elements of `range` under a place.
+/// The elements of `range` under a place, whose lines are given.
 pub fn children(
     file: &File,
     place: Place,
     path: &Path,
+    lines: &Lines,
     range: Range<u64>,
 ) -> rdata::Result<Vec<Element>> {
-    if place.slice.is_some() {
-        return Ok(Vec::new());
-    }
     let object = place.object;
-    let parts = Parts::of(file, object);
-    let mut children = Vec::new();
     let names = match &object.value {
         Value::List(_) | Value::Expression(_) => object::names(object),
         _ => None,
     };
     let names = names.map(|names| file.elements(names)).transpose()?;
-    let items = items(file, object, range.start..range.end.min(parts.items));
-    for ((name, item), i) in items.into_iter().zip(range.start..) {
-        let name = match names.as_ref().map(|names| names.string(i as usize)) {
-            Some(Some(name)) if name.bytes.is_empty() => item_name(None, i),
-            Some(name) => Shown::string(name),
-            None => item_name(name, i),
-        };
-        let path = path.with(Step::Item(i));
-        children.push(element(file, Place::of(item), path, name, parts.role)?);
-    }
     let attributes = object::attributes(&file.document, object);
-    for i in range.start.max(parts.items)..range.end.min(parts.len()) {
-        let Some((step, role)) = parts.other(i - parts.items) else {
+    let mut children = Vec::new();
+    for (step, role) in range.map_while(|i| lines.get(i)) {
+        let Some((name, place)) = follow(file, object, &attributes, step) else {
             break;
         };
-        let (name, place) = match step {
-            Step::Slice(k) => {
-                let name = Shown::value(table::slice_name(file, object, k)?);
-                let slice = Some(k);
-                (name, Place { object, slice })
-            }
-            Step::Attribute(k) => match attributes.get(k as usize) {
-                Some((name, value)) => (Shown::name(name), Place::of(resolve(value))),
-                None => break,
+        let name = match (step, name) {
+            (Step::Item(i), name) => match names.as_ref().map(|names| names.string(i as usize)) {
+                Some(Some(name)) if name.bytes.is_empty() => item_name(None, i),
+                Some(name) => Shown::string(name),
+                None => item_name(name, i),
             },
-            _ => match own_environment(object) {
-                Some(environment) => (Shown::value("environment"), Place::of(environment)),
-                None => break,
-            },
+            (Step::Slice(i), _) => Shown::value(table::slice_name(file, object, i)?),
+            (_, Some(name)) => Shown::name(name),
+            (_, None) => Shown::value("environment"),
         };
         children.push(element(file, place, path.with(step), name, role)?);
     }
     Ok(children)
 }
 
-/// What is under an object: its elements, then its attributes.
-struct Parts {
+/// What has a line under a place: its elements, then its attributes. The columns
+/// of a table that are vectors have none.
+pub struct Lines {
     items: u64,
     role: Role,
     slices: u64,
-    has_environment: bool,
-    /// The positions of those that are worth showing.
-    attributes: Vec<u64>,
-    attribute_role: Role,
+    others: Vec<(Step, Role)>,
 }
 
-impl Parts {
-    fn of(file: &File, object: &RObject) -> Self {
-        let (items, role) = count_items(file, object);
-        let attributes = object::attributes(&file.document, object);
-        let attributes = attributes
-            .iter()
-            .zip(0..)
-            .filter(|((name, _), _)| name.text().is_none_or(|name| !SHOWN.contains(&name)));
-        Parts {
-            items,
+impl Lines {
+    pub fn under(file: &File, Place { object, slice }: Place) -> Self {
+        if slice.is_some() {
+            return Lines {
+                items: 0,
+                role: Role::Element,
+                slices: 0,
+                others: Vec::new(),
+            };
+        }
+        let is_table = |object| table::is_table(file, Place::of(object));
+        let has_sides = |object| object::dim(object).is_some();
+        let in_table = is_table(object);
+        let (mut count, role) = count_items(file, object);
+        let mut others = Vec::new();
+        if own_environment(object).is_some() {
+            others.push((Step::Environment, Role::Environment));
+        }
+        if in_table && role == Role::Column {
+            let columns = items(file, object, 0..count).into_iter().zip(0..);
+            let columns = columns.filter(|((_, column), _)| has_sides(column) || !is_table(column));
+            others.extend(columns.map(|(_, i)| (Step::Item(i), role)));
+            count = 0;
+        }
+        // Under a table of several columns: its slots, and other such tables.
+        let is_wide = has_sides(object);
+        let has_line =
+            |value| !in_table || is_wide && (object.is_s4 || has_sides(value) && is_table(value));
+        let role_of_attribute = if object.is_s4 {
+            Role::Slot
+        } else {
+            Role::Attribute
+        };
+        for ((name, value), i) in object::attributes(&file.document, object).iter().zip(0..) {
+            let is_shown = name.text().is_some_and(|name| SHOWN.contains(&name));
+            if !is_shown && has_line(resolve(value)) {
+                others.push((Step::Attribute(i), role_of_attribute));
+            }
+        }
+        Lines {
+            items: count,
             role,
             slices: slices(object),
-            has_environment: own_environment(object).is_some(),
-            attributes: attributes.map(|(_, i)| i).collect(),
-            attribute_role: if object.is_s4 {
-                Role::Slot
-            } else {
-                Role::Attribute
-            },
+            others,
         }
     }
 
-    fn len(&self) -> u64 {
-        let environment = u64::from(self.has_environment);
-        self.items + self.slices + environment + self.attributes.len() as u64
+    pub fn len(&self) -> u64 {
+        self.items + self.slices + self.others.len() as u64
     }
 
-    /// What comes after the items.
-    fn other(&self, mut i: u64) -> Option<(Step, Role)> {
-        if i < self.slices {
-            return Some((Step::Slice(i), Role::Slice));
-        }
-        i -= self.slices;
-        if self.has_environment {
-            if i == 0 {
-                return Some((Step::Environment, Role::Environment));
-            }
-            i -= 1;
-        }
-        let attribute = self.attributes.get(usize::try_from(i).ok()?)?;
-        Some((Step::Attribute(*attribute), self.attribute_role))
+    fn get(&self, i: u64) -> Option<(Step, Role)> {
+        let Some(slice) = i.checked_sub(self.items) else {
+            return Some((Step::Item(i), self.role));
+        };
+        let Some(other) = slice.checked_sub(self.slices) else {
+            return Some((Step::Slice(slice), Role::Slice));
+        };
+        self.others.get(usize::try_from(other).ok()?).copied()
     }
 }
 
@@ -275,8 +275,10 @@ fn items<'a>(
         }
         Value::Environment(environment) => {
             let variables = file.variables(*environment);
-            let variables = variables.iter().skip(skipped).take(count);
-            variables.map(|(_, cell)| named(cell)).collect()
+            let range = (skipped..variables.len()).take(count);
+            range
+                .map_while(|i| Some(named(variables.get(i)?.1)))
+                .collect()
         }
         _ => Vec::new(),
     }
@@ -351,7 +353,8 @@ fn element(
             None => preview(file, object)?,
         },
         is_table: table::is_table(file, place),
-        children: count_children(file, place),
+        is_code: code::is_code(object),
+        children: Lines::under(file, place).len(),
     })
 }
 

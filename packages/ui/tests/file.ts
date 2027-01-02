@@ -467,13 +467,32 @@ export function testFile(name: BrowserName): void {
     expect(await tab.locator('.list .notice').count()).toBe(0);
     await tab.close();
 
-    const table = await open('both.RData', rdata({ a: numbers(1), people: named(3, 'x', 'y') }));
+    const people = frame(3, ['x', numbers(3)], ['inside', named(3, 'y')]);
+    const table = await open('both.RData', rdata({ a: numbers(1), people }));
     await table.evaluate(() => page.refuse('children', 'tooMuch'));
     await line(table, 'people').click();
-    await expect.poll(() => line(table, 'people').getAttribute('aria-expanded')).toBe('false');
-    await line(table, 'people').press('ArrowRight');
     await expect.poll(() => table.locator('.tree .notice').innerText()).toBe(reason);
     await table.close();
+  });
+
+  test.concurrent('a table has an arrow when it holds other tables', async ({ expect }) => {
+    const objects = {
+      plain: named(2, 'x', 'y'),
+      nested: frame(2, ['x', numbers(2)], ['inside', named(2, 'y')]),
+      // Columns of different lengths are a list.
+      damaged: frame(2, ['x', numbers(2)], ['y', numbers(1)]),
+    };
+    const tab = await open('tables.RData', rdata(objects));
+    const arrow = (name: string) => line(tab, name).getAttribute('aria-expanded');
+    expect(await Promise.all(Object.keys(objects).map(arrow))).toEqual([null, 'false', 'false']);
+    await line(tab, 'nested').click();
+    await line(tab, 'inside').waitFor();
+    await line(tab, 'damaged').click();
+    await tab.locator('.list').waitFor();
+    await line(tab, 'damaged').press('ArrowRight');
+    const names = () => tab.locator('.tree-name').allInnerTexts();
+    await expect.poll(names).toEqual(['plain', 'nested', 'inside', 'damaged', 'x', 'y']);
+    await tab.close();
   });
 
   test.concurrent('the tree comes with the table, not after', async ({ expect }) => {
@@ -759,6 +778,31 @@ export function testFile(name: BrowserName): void {
     await cell(tab, '1500').waitFor();
     await show(tab, 'long.RData', lists({ long: 3000 }));
     expect(await place(tab)).toMatch(/^long\s*\[\[1500\]\]/);
+    await tab.close();
+  });
+
+  test.concurrent('a table that stays open shows what a new version has in it', async ({
+    expect,
+  }) => {
+    const tab = await open('people.RData', rdata({ people: named(2, 'x') }));
+    const people = frame(2, ['x', numbers(2)], ['inside', named(2, 'y')]);
+    await show(tab, 'people.RData', rdata({ people, other: numbers(2) }));
+    const names = () => tab.locator('.tree-name').allInnerTexts();
+    await expect.poll(names).toEqual(['people', 'inside', 'other']);
+    await tab.close();
+  });
+
+  test.concurrent('a column without a line any more gives way to its table', async ({ expect }) => {
+    const matrix = [525, 2, 1, 2, ...attribute('dim', [13, 2, 2, 1]), 254];
+    const version = (x: Lines) => rdata({ first: numbers(2), table: frame(2, ['x', x]) });
+    const tab = await open('scaled.RData', version(matrix));
+    await line(tab, 'table').click();
+    await line(tab, 'table').press('ArrowRight');
+    await line(tab, 'x').click();
+    await expect.poll(() => place(tab)).toMatch(/^table\s*x/);
+    await show(tab, 'scaled.RData', version(numbers(2)));
+    await expect.poll(() => place(tab)).toMatch(/^table/);
+    expect(await line(tab, 'table').getAttribute('aria-selected')).toBe('true');
     await tab.close();
   });
 

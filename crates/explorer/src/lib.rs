@@ -30,7 +30,7 @@ pub use tree::{Element, Role};
 use file::File;
 use serde::Serialize;
 use table::Sheet;
-use tree::Place;
+use tree::{Lines, Place};
 use ts_rs::TS;
 
 /// An open file. Ranges are counted from 0, and cut to what exists. Those that
@@ -129,12 +129,13 @@ impl Explorer {
         Ok(tree::objects(&self.file)?)
     }
 
-    /// What is under an element, one level down.
+    /// What has a line in the tree under an element, one level down.
     pub fn children(&self, path: &Path, range: Range<u64>) -> Result<Vec<Element>> {
         let place = self.find(path)?;
-        let range = cut(range, tree::count_children(&self.file, place));
+        let lines = Lines::under(&self.file, place);
+        let range = cut(range, lines.len());
         check(length(&range), MOST_ELEMENTS)?;
-        Ok(tree::children(&self.file, place, path, range)?)
+        Ok(tree::children(&self.file, place, path, &lines, range)?)
     }
 
     pub fn table(&self, path: &Path) -> Result<Table> {

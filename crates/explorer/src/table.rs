@@ -33,7 +33,7 @@ pub struct Table {
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Column {
-    /// The element of the tree that holds it.
+    /// The element that holds it.
     pub path: Path,
     pub name: Shown,
     pub class: Vec<String>,

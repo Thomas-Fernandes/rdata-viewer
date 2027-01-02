@@ -90,12 +90,6 @@ export function isDataFrame(element: Element): boolean {
   return element.class.includes('data.frame');
 }
 
-const CODE = ['closure', 'builtin', 'special', 'language', 'symbol', 'expression'];
-
-export function isCode({ typeOf }: Element): boolean {
-  return CODE.includes(typeOf);
-}
-
 const TITLES: Partial<Record<Failure['kind'], string>> = {
   notR: 'This is not an R file',
   incomplete: 'This file is incomplete',

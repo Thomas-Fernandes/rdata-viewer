@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test, vi } from 'vitest';
-import { table } from './files';
+import { type Bytes, environment, table } from './files';
 
 const counted = readFileSync(`${import.meta.dirname}/../dist/bindings/counted.wasm`);
 const module = new WebAssembly.Module(counted);
@@ -12,11 +12,8 @@ const numbers = Float64Array.from({ length: ROWS }, (_, i) => (i * 0.61803398874
 const texts = (different: number) =>
   Array.from({ length: ROWS }, (_, i) => `text ${i % different}`);
 
-/** Opens a table, in a new module that counts its instructions. */
-async function open(
-  columns: Parameters<typeof table>[0],
-  compress = (content: Uint8Array): Uint8Array => content
-) {
+/** Opens a file, in a new module that counts its instructions. */
+async function open(file: Bytes) {
   vi.resetModules();
   const { initSync } = await import('../dist/bindings/wasm');
   const { serve } = await import('../src/serve');
@@ -31,13 +28,13 @@ async function open(
     expect(answer(request)).toMatchObject({ ok: true });
     return Number(instructions.value - start);
   };
-  const file = new Uint8Array(compress(table(columns)));
   return {
     opening: count({ module, file, zone: 'UTC' }),
     /** Shows 50 rows of 10 columns. */
     show: (row: number, column: number) =>
       count({ name: 'columns', args: ['', column, column + 10] }) +
       count({ name: 'rows', args: ['', row, row + 50, column, column + 10] }),
+    list: (first: number) => count({ name: 'children', args: ['', first, first + 1000] }),
     bytes: () => memory.buffer.byteLength - before,
   };
 }
@@ -51,17 +48,19 @@ test.each([
   { name: 'different texts', values: texts(ROWS), open: 1100, show: 3, bytes: 20 },
   { name: 'texts that come again', values: texts(100), open: 1100, show: 3, bytes: 16 },
 ])('$name: under $open instructions to open, $show to show, $bytes bytes', async (most) => {
-  const { opening, show, bytes } = await open({ x: most.values });
+  const { opening, show, bytes } = await open(table({ x: most.values }));
   expect.soft(opening / ROWS).toBeLessThan(most.open);
   expect.soft(show(0, 0) / ROWS).toBeLessThan(most.show);
   expect.soft(bytes() / ROWS).toBeLessThan(most.bytes);
 });
 
 const columns = (count: number, values: Float64Array) =>
-  Object.fromEntries(Array.from({ length: count }, (_, i) => [`x${i}`, values]));
+  table(Object.fromEntries(Array.from({ length: count }, (_, i) => [`x${i}`, values])));
 
 test('the file is not read again for other rows and columns', async () => {
-  const { opening, show } = await open(columns(20, numbers.slice(0, 20_000)), gzipSync);
+  const { opening, show } = await open(
+    new Uint8Array(gzipSync(columns(20, numbers.slice(0, 20_000))))
+  );
   expect(show(0, 0) + show(10_000, 0) + show(0, 10)).toBeLessThan(opening / 2);
 });
 
@@ -69,4 +68,11 @@ test('what is shown costs little more in a table of many columns', async () => {
   const few = await open(columns(20, numbers.slice(0, 50)));
   const many = await open(columns(1000, numbers.slice(0, 50)));
   expect(many.show(0, 10)).toBeLessThan(2 * few.show(0, 10));
+});
+
+test('the last lines of a large environment cost what the first ones do', async () => {
+  const { list } = await open(environment(Array.from({ length: 20_000 }, (_, i) => `x${i}`)));
+  // Sorts the variables, once.
+  list(0);
+  expect(list(19_000)).toBeLessThan(2 * list(0));
 });
