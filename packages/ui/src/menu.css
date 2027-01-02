@@ -69,6 +69,77 @@
   outline-offset: -1px;
 }
 
+/* On one line if both bounds are whole there. */
+.menu-bounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-bounds label {
+  flex: 1;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.menu-bounds input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: calc(var(--length) * 1ch + 18px);
+  height: 26px;
+  padding: 0 8px;
+  margin-top: 2px;
+  font: 12px var(--mono);
+  color: var(--strong);
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 3px;
+}
+
+.menu-bounds input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+.menu-bounds [aria-invalid="true"] {
+  border-color: var(--wrong);
+  outline-color: var(--wrong);
+}
+
+.menu-wrong {
+  order: 1;
+  width: 100%;
+  margin: 0;
+  font-size: 11px;
+  color: var(--wrong);
+}
+
+.menu-ticks {
+  padding: 4px 0;
+}
+
+.menu-ticks label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+}
+
+.menu-ticks input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--button);
+}
+
+.menu-count {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: var(--dim);
+}
+
 .menu-note {
   margin: 0;
   font-size: 11px;

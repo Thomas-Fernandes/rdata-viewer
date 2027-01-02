@@ -126,7 +126,9 @@ export class Sheet {
     if (this.rows.scroll(y, isWheel) || hasMoved) this.update();
   }
 
-  select({ row, column }: Spot): void {
+  select({ row: wanted, column }: Spot): void {
+    // Without rows, there are only headers.
+    const row = this.rows.axis.count > 0 ? wanted : undefined;
     this.place.header = row === undefined ? column : undefined;
     if (row !== undefined) {
       this.place.cell = { row, column };
@@ -142,7 +144,7 @@ export class Sheet {
     const { rows, columns } = this;
     const spot = spotIn(this.place);
     const last = { row: rows.axis.count - 1, column: columns.axis.count - 1 };
-    if (last.row < 0 || last.column < 0) return undefined;
+    if (last.column < 0) return undefined;
     const first = { row: rows.visible[0], column: columns.visible[0] };
     if (!spot && !event.altKey && event.key.startsWith('Arrow')) return first;
 

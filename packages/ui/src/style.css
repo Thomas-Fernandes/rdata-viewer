@@ -1,6 +1,7 @@
 @import "./grid/grid.css";
 @import "./title.css";
 @import "./menu.css";
+@import "./chips.css";
 
 /* The names on the left are those of VS Code. Other hosts get the colours on the right. */
 :root {
@@ -21,7 +22,9 @@
   --menu: var(--vscode-editorWidget-background, light-dark(#ffffff, #252526));
   --menu-line: var(--vscode-widget-border, light-dark(#cecece, #454545));
   --shadow: var(--vscode-widget-shadow, light-dark(#00000029, #00000073));
+  --field: var(--vscode-input-background, light-dark(#ffffff, #313131));
   --field-line: var(--vscode-input-border, light-dark(#cecece, #3c3c3c));
+  --wrong: var(--vscode-errorForeground, light-dark(#c72e0f, #f88070));
   --warning: var(--vscode-editorWarning-foreground, light-dark(#8f5200, #d29a4c));
   --table: var(--vscode-charts-blue, light-dark(#2a78d6, #3987e5));
   --font: var(--vscode-font-family, system-ui, sans-serif);
@@ -78,6 +81,7 @@ button {
   .can-sort,
   .list tr,
   .menu-orders button,
+  .menu-ticks label,
   .title-menu,
   .tree-line
 ):hover {
@@ -187,15 +191,36 @@ button {
   white-space: pre;
 }
 
+.bar {
+  display: flex;
+  order: -1;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
 .path {
   display: flex;
-  flex: none;
   align-items: center;
-  height: 38px;
-  padding: 0 14px;
+  max-width: 100%;
+  height: 24px;
+  padding-left: 6px;
+  margin: 0 4px 0 -6px;
   overflow: hidden;
   white-space: pre;
-  border-bottom: 1px solid var(--line);
+}
+
+/* In front of the rows that are not there. */
+.empty {
+  position: absolute;
+  inset: 40% 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
 }
 
 .path button {
@@ -435,11 +460,13 @@ progress {
   accent-color: var(--button);
 }
 
+/* On the line under the path, without any room of its own. */
 main > progress {
-  position: absolute;
-  top: 37px;
-  left: 0;
+  position: relative;
+  flex: none;
+  order: -1;
   width: 100%;
+  margin: -2px 0 -1px;
 }
 
 @keyframes appear {
@@ -484,8 +511,12 @@ main > progress {
     display: block;
   }
 
-  .is-tree-open main > :not(.path) {
+  .is-tree-open main > :not(.bar) {
     visibility: hidden;
+  }
+
+  .is-tree-open .chips {
+    display: none;
   }
 }
 

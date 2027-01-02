@@ -1,0 +1,59 @@
+/* They go on from the end of the path. */
+.chips {
+  display: contents;
+}
+
+.chip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 24px;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
+}
+
+.chip button {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  height: 22px;
+  padding: 0 6px 0 4px;
+  color: var(--dim);
+}
+
+.chip button:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 4px 0 8px;
+  color: var(--text);
+  white-space: pre;
+}
+
+.chip-name,
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip button:hover {
+  color: var(--strong);
+}
+
+/* A long name is cut before what the filter says. */
+.chip-name {
+  flex-shrink: 1000;
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.chips-clear {
+  padding: 0 6px;
+  color: var(--dim);
+}
+
+.chips-clear:hover {
+  color: var(--strong);
+}
