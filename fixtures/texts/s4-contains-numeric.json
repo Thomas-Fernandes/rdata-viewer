@@ -1,2 +1,2 @@
-[["",{"class":["Celsius"],"type":"double","table":{"rows":["[1]","[2]"],"names":[""],"columns":[["20.5","NA"]],"orders":[[[1,2],[1,2]]]},"children":[
-["place",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Paris"]],"orders":[[[1],[1]]]}}]]}]]
+[["",{"class":["Celsius"],"type":"double","table":{"rows":["[1]","[2]"],"names":[""],"columns":[["20.5","NA"]],"orders":[[[1,2],[1,2]]],"missing":[1]},"children":[
+["place",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["Paris"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]

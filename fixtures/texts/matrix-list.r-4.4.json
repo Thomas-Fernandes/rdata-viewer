@@ -1,5 +1,5 @@
-[["",{"class":["matrix","array"],"type":"list","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["[,1]","[,2]"],"columns":[["1","a"],["NULL","2, 3"]],"orders":[null,null]},"children":[
-["[[1]]",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}],
-["[[2]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["a"]],"orders":[[[1],[1]]]}}],
+[["",{"class":["matrix","array"],"type":"list","dim":[2,2],"length":4,"table":{"rows":["[1,]","[2,]"],"names":["[,1]","[,2]"],"columns":[["1","a"],["NULL","2, 3"]],"orders":[null,null],"missing":[null,null]},"children":[
+["[[1]]",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["[[2]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["a"]],"orders":[[[1],[1]]],"missing":[0]}}],
 ["[[3]]",{"class":["NULL"],"type":"NULL","length":0}],
-["[[4]]",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2","3"]],"orders":[[[1,2],[2,1]]]}}]]}]]
+["[[4]]",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2","3"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}]]}]]

@@ -5,9 +5,11 @@
 //! [`Path`], and all that it receives is ready to be shown.
 
 mod arrange;
+mod bound;
 mod calendar;
 mod code;
 mod file;
+mod filter;
 mod list;
 mod number;
 mod object;
@@ -26,6 +28,7 @@ use std::rc::Rc;
 pub use arrange::{Arrangement, Sort, View};
 pub use code::{Code, Origin};
 pub use file::Open;
+pub use filter::{Bounds, Filter, Test, Values, WrongBounds};
 pub use path::{Path, Step};
 pub use shown::{Shown, State};
 pub use table::{Column, Row, Table};
@@ -37,21 +40,25 @@ use serde::Serialize;
 use table::Sheet;
 use tree::{Lines, Place};
 use ts_rs::TS;
+use vector::Vector;
 
 /// An open file. Ranges are counted from 0, and cut to what exists. Those that
 /// still hold too much are errors.
 pub struct Explorer {
     file: File,
-    /// The last view of a table, and its rows: they take time to find.
-    last: RefCell<Option<(Path, View, Rows)>>,
+    /// The last two views that were asked for, and their rows, which take time to find.
+    /// A screen still shows one while it waits for the other.
+    last: RefCell<Vec<(Path, View, Rows)>>,
 }
 
 /// Elements, or columns, that can be asked for at once.
 const MOST_ELEMENTS: u64 = 10_000;
 const MOST_CELLS: u64 = 100_000;
-/// Rows that can be sorted. Each takes at least 20 bytes, and a tiny file can have
-/// billions.
-const MOST_SORTED: u64 = 100_000_000;
+/// Rows that can be sorted or filtered. A sort takes at least 20 bytes for each, and
+/// a tiny file can have billions.
+const MOST_ARRANGED: u64 = 100_000_000;
+/// Rows of the view before the last one that are kept: 100 MB.
+const MOST_KEPT: u64 = 25_000_000;
 
 /// Why something cannot be shown, in words for the person who asked.
 #[derive(Debug)]
@@ -63,6 +70,8 @@ pub enum Error {
     NotSortable,
     /// In this row, from 0. R may read it in another way: the column cannot be sorted.
     UncertainText(usize),
+    NotFilterable,
+    WrongBounds(WrongBounds),
     /// Too many things, or too large ones: tiny files can announce billions.
     TooLarge,
 }
@@ -81,6 +90,8 @@ pub enum Kind {
     NotATable,
     NotCode,
     NotSortable,
+    NotFilterable,
+    WrongBounds,
     TooMuch,
 }
 
@@ -98,6 +109,8 @@ impl Error {
             Error::NotATable => Kind::NotATable,
             Error::NotCode => Kind::NotCode,
             Error::NotSortable | Error::UncertainText(_) => Kind::NotSortable,
+            Error::NotFilterable => Kind::NotFilterable,
+            Error::WrongBounds(_) => Kind::WrongBounds,
             Error::TooLarge => Kind::TooMuch,
         }
     }
@@ -123,6 +136,10 @@ impl fmt::Display for Error {
             Error::NotATable => write!(f, "this element cannot be shown as a table"),
             Error::NotCode => write!(f, "this element is not code"),
             Error::NotSortable => write!(f, "this column cannot be sorted here"),
+            Error::NotFilterable => write!(f, "this column cannot be filtered here"),
+            Error::WrongBounds(WrongBounds { from, to, .. }) => {
+                write!(f, "{}", from.or(*to).unwrap_or_default())
+            }
             Error::UncertainText(row) => {
                 let row = rdata::grouped(*row as u64 + 1);
                 write!(
@@ -210,6 +227,11 @@ impl Explorer {
         Ok(column.exact_cell(row as usize)?)
     }
 
+    /// What a column holds, for who wants to filter it.
+    pub fn values(&self, path: &Path, column: u64) -> Result<Values> {
+        Ok(Values::of(&self.filterable(path, column)?))
+    }
+
     /// The code of a function, a formula or a call.
     pub fn code(&self, path: &Path) -> Result<Code> {
         let object = self.find(path)?.object;
@@ -223,28 +245,63 @@ impl Explorer {
         tree::find(&self.file, path).ok_or(Error::NotFound)
     }
 
-    /// The rows of a table that a view shows. The last ones are kept.
+    /// The rows of a table that a view shows.
     fn arranged(&self, path: &Path, view: &View, sheet: &Sheet) -> Result<Rows> {
-        let Some(Sort { column, is_down }) = view.sort else {
+        if *view == View::default() {
             return Ok(Rows::All(sheet.rows));
-        };
+        }
         let mut last = self.last.borrow_mut();
-        if let Some((of, by, rows)) = &*last
-            && (of, by) == (path, view)
-        {
-            return Ok(rows.clone());
+        let known = last.iter().position(|(of, by, _)| (of, by) == (path, view));
+        let rows = if let Some(i) = known {
+            last.remove(i).2
+        } else {
+            check(sheet.rows, MOST_ARRANGED)?;
+            last.truncate(1);
+            match self.find_rows(path, view, sheet.rows) {
+                Err(Error::TooLarge) if !last.is_empty() => {
+                    last.clear();
+                    self.find_rows(path, view, sheet.rows)?
+                }
+                rows => rows?,
+            }
+        };
+        last.insert(0, (path.clone(), view.clone(), rows.clone()));
+        if last.get(1).is_some_and(|old| old.2.len() > MOST_KEPT) {
+            last.truncate(1);
         }
-        check(sheet.rows, MOST_SORTED)?;
-        // Gives its memory back first.
-        *last = None;
-        let sheet = self.sheet(path, column..column.saturating_add(1))?;
-        let column = sheet.column(&self.file)?.ok_or(Error::NotFound)?;
-        if !column.can_sort() {
-            return Err(Error::NotSortable);
-        }
-        let rows = Rows::Listed(Rc::new(arrange::sort(&column, is_down)?));
-        *last = Some((path.clone(), view.clone(), rows.clone()));
         Ok(rows)
+    }
+
+    fn find_rows(&self, path: &Path, view: &View, count: u64) -> Result<Rows> {
+        let mut rows = arrange::all(count)?;
+        for filter in &view.filters {
+            filter.apply(&self.filterable(path, filter.column)?, &mut rows)?;
+        }
+        if let Some(Sort { column, is_down }) = view.sort {
+            let column = self.column(path, column)?;
+            if !column.can_sort() {
+                return Err(Error::NotSortable);
+            }
+            arrange::sort(&column, is_down, &mut rows)?;
+        }
+        rows.shrink_to_fit();
+        Ok(Rows::Listed(Rc::new(rows)))
+    }
+
+    fn filterable(&self, path: &Path, column: u64) -> Result<Vector<'_>> {
+        let column = self.column(path, column)?;
+        if column.can_filter() {
+            Ok(column)
+        } else {
+            Err(Error::NotFilterable)
+        }
+    }
+
+    /// All the elements of a column.
+    fn column(&self, path: &Path, column: u64) -> Result<Vector<'_>> {
+        let sheet = self.sheet(path, column..column.saturating_add(1))?;
+        check(sheet.rows, MOST_ARRANGED)?;
+        sheet.column(&self.file)?.ok_or(Error::NotFound)
     }
 
     fn sheet(&self, path: &Path, columns: Range<u64>) -> Result<Sheet<'_>> {

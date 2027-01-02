@@ -50,6 +50,8 @@ pub struct Column {
     pub is_stored: bool,
     /// The rows can be sorted by it.
     pub can_sort: bool,
+    /// Some rows can be kept by what it holds.
+    pub can_filter: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -459,6 +461,7 @@ impl Group<'_> {
             is_number: first.is_number(),
             is_stored: first.has_unknown_class,
             can_sort: first.can_sort(),
+            can_filter: first.can_filter(),
         })
     }
 

@@ -74,7 +74,7 @@ The files in `large/` have a shorter JSON: for each vector, its `length`, its `f
 
 - `class`, `type`, `dim`, `length`: what these R functions return, with `typeof()` for `type`. There is no `length` when the file does not say it: S4 objects, and the environments of R
 - `code`: for functions, formulas, calls and names, the source if the file has it, or what `deparse()` gives
-- `table`: for data frames, matrices, vectors and factors, the names of `rows` and `columns` and the text of each column, as a printed data frame has them, without the spaces that align them. Date-times say their zone. `null` is a missing string, factor or date. `orders` has the rows sorted by each column, from 1, up then down, or `null` when they cannot be
+- `table`: for data frames, matrices, vectors and factors, the names of `rows` and `columns` and the text of each column, as a printed data frame has them, without the spaces that align them. Date-times say their zone. `null` is a missing string, factor or date. `orders` has the rows sorted by each column, from 1, up then down, or `null` when they cannot be. `missing` counts what `is.na()` finds in each column
 - `children`: a list of `[name, node]` for elements, columns, slots, variables, attributes, and the matrices of an array. `null` for an environment that contains itself
 
 `{}` is something that R cannot show without running code.

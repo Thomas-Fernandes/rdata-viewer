@@ -1,1 +1,1 @@
-[["",{"class":["numeric"],"type":"double","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["NA","NA","NaN","NaN"]],"orders":[[[1,2,3,4],[1,2,3,4]]]}}]]
+[["",{"class":["numeric"],"type":"double","length":4,"table":{"rows":["[1]","[2]","[3]","[4]"],"names":[""],"columns":[["NA","NA","NaN","NaN"]],"orders":[[[1,2,3,4],[1,2,3,4]]],"missing":[4]}}]]

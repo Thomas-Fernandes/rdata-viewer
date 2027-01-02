@@ -97,6 +97,12 @@ orders_of <- function(x) {
   paste0("[", paste(vapply(orders, json_numbers, ""), collapse = ","), "]")
 }
 
+# How many elements are missing. "null" for those that the viewer cannot tell.
+missing_of <- function(x) {
+  is_read <- has_class(x, "POSIXlt") || has_class(x, "numeric_version")
+  if (is.raw(x) || !(is.atomic(x) || is_read)) "null" else as.character(sum(is.na(x)))
+}
+
 names_or <- function(names, default) if (is.null(names)) default else encodeString(names, na.encode = FALSE)
 
 brackets <- function(n, before = "[", after = "]") {
@@ -225,7 +231,8 @@ node <- function(x, seen = list()) {
     columns <- paste(vapply(table$columns, json_strings, ""), collapse = ",")
     fields$table <- paste0(
       "{\"rows\":", json_strings(table$rows), ",\"names\":", json_strings(table$names),
-      ",\"columns\":[", columns, "],\"orders\":[", paste(vapply(table$stored, orders_of, ""), collapse = ","), "]}"
+      ",\"columns\":[", columns, "],\"orders\":[", paste(vapply(table$stored, orders_of, ""), collapse = ","),
+      "],\"missing\":[", paste(vapply(table$stored, missing_of, ""), collapse = ","), "]}"
     )
   }
   children <- children_of(x, seen)

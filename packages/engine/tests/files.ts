@@ -19,7 +19,7 @@ const SLOW = ['hostile/huge-pairlist.rds', 'hostile/huge-zeros.rds'];
 export const hostileFiles = hostile.map(({ file }) => file).filter((file) => !SLOW.includes(file));
 
 /** The rows as they are in the file. */
-export const FILE: View = { sort: null };
+export const FILE: View = { sort: null, filters: [] };
 
 export function unwrap<T>(answer: Answer<T>): T {
   if (!answer.ok) throw new Error(answer.failure.message);

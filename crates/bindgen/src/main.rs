@@ -8,7 +8,7 @@ use std::fs;
 use std::mem;
 use std::path::Path;
 
-use explorer::{Arrangement, Code, Column, Element, Kind, Row, Table, View};
+use explorer::{Arrangement, Code, Column, Element, Kind, Row, Table, Values, View, WrongBounds};
 use ts_rs::{Config, TS, TypeVisitor};
 use walrus::ir::{
     BinaryOp, Binop, Const, GlobalGet, GlobalSet, Instr, InstrSeq, Value, VisitorMut,
@@ -80,6 +80,8 @@ fn answers() -> String {
     types.visit::<Column>();
     types.visit::<View>();
     types.visit::<Arrangement>();
+    types.visit::<WrongBounds>();
+    types.visit::<Values>();
     types.visit::<Row>();
     types.visit::<Code>();
     types.visit::<Kind>();

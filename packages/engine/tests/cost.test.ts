@@ -35,9 +35,19 @@ async function open(file: Bytes) {
       count({ name: 'columns', args: ['', column, column + 10] }) +
       count({ name: 'rows', args: ['', row, row + 50, column, column + 10, FILE] }),
     list: (first: number) => count({ name: 'children', args: ['', first, first + 1000] }),
-    sort: () =>
-      count({ name: 'arrange', args: ['', { sort: { column: 0, isDown: true } }, ROWS - 1] }),
+    sort: (isDown = true) => {
+      const view = { sort: { column: 0, isDown }, filters: [] };
+      return count({ name: 'arrange', args: ['', view, ROWS - 1] });
+    },
+    filter: (from: string) => {
+      const test = { kind: 'range', from, to: null } as const;
+      const filters = [{ column: 0, test, keepsValues: true, keepsMissing: false }];
+      return count({ name: 'arrange', args: ['', { sort: null, filters }, null] });
+    },
+    values: () => count({ name: 'values', args: ['', 0] }),
     bytes: () => memory.buffer.byteLength - before,
+    /** Takes all the memory that the module could still ask for, but these bytes. */
+    leave: (bytes: number) => memory.grow(65_536 - (memory.buffer.byteLength + bytes) / 65_536),
   };
 }
 
@@ -66,6 +76,55 @@ test.each([
   expect.soft(sort() / ROWS).toBeLessThan(most.sorting);
   expect.soft((bytes() - shown) / ROWS).toBeLessThan(most.added);
   expect.soft(sort() / ROWS).toBeLessThan(30);
+});
+
+test('numbers are filtered as they are typed', async () => {
+  const { show, filter, values, bytes } = await open(table({ x: numbers }));
+  show(0, 0);
+  const shown = bytes();
+  expect.soft(values() / ROWS).toBeLessThan(450);
+  expect.soft(filter('0.25') / ROWS).toBeLessThan(450);
+  expect.soft(filter('0.5') / ROWS).toBeLessThan(450);
+  expect.soft((bytes() - shown) / ROWS).toBeLessThan(10);
+});
+
+test('the last two views are kept', async () => {
+  const { sort, filter } = await open(table({ x: numbers }));
+  sort(true);
+  sort(false);
+  expect.soft(sort(true) / ROWS).toBeLessThan(30);
+  // Another one takes the place of the oldest question.
+  filter('0.5');
+  expect.soft(sort(true) / ROWS).toBeLessThan(30);
+  expect.soft(sort(false) / ROWS).toBeGreaterThan(100);
+});
+
+test('the last views are forgotten when the memory is short', async () => {
+  const file = table({ x: numbers });
+  const free = await open(file.slice());
+  free.show(0, 0);
+  const shown = free.bytes();
+  free.sort(true);
+  const { show, sort, filter, leave } = await open(file);
+  show(0, 0);
+  leave(free.bytes() - shown);
+  sort(true);
+  // Each of them needs all the memory that is left.
+  sort(false);
+  filter('0.5');
+  sort(true);
+});
+
+test('a long view is not kept beside another', async () => {
+  // Numbers from 1, that R only describes.
+  const described = '238 2 1 262153 14 compact_intseq 2 1 262153 4 base 2 13 1 13 254 14 3';
+  const rows = 25_000_001;
+  const content = `A 2 263682 131840 ${described} ${rows} 1 1 254 `.replaceAll(' ', '\n');
+  const { filter } = await open(new TextEncoder().encode(content));
+  filter('1');
+  expect.soft(filter('2') / rows).toBeGreaterThan(10);
+  expect.soft(filter('2') / rows).toBeLessThan(1);
+  expect.soft(filter('1') / rows).toBeGreaterThan(10);
 });
 
 test('long texts are not compared again with each short one', async () => {

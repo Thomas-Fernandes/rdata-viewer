@@ -1,17 +1,17 @@
-[["",{"class":["sf","data.frame"],"type":"list","dim":[3,2],"length":2,"table":{"rows":["1","2","3"],"names":["name","geometry"],"columns":[["dot","square","nowhere"],["2.35, 48.85","0, 1, 1, 0, 0, 0, 1, 0","NA, NA"]],"orders":[[[1,3,2],[2,3,1]],null]},"children":[
-["name",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["dot","square","nowhere"]],"orders":[[[1,3,2],[2,3,1]]]}}],
+[["",{"class":["sf","data.frame"],"type":"list","dim":[3,2],"length":2,"table":{"rows":["1","2","3"],"names":["name","geometry"],"columns":[["dot","square","nowhere"],["2.35, 48.85","0, 1, 1, 0, 0, 0, 1, 0","NA, NA"]],"orders":[[[1,3,2],[2,3,1]],null],"missing":[0,null]},"children":[
+["name",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["dot","square","nowhere"]],"orders":[[[1,3,2],[2,3,1]]],"missing":[0]}}],
 ["geometry",{"class":["sfc_GEOMETRY","sfc"],"type":"list","length":3,"children":[
-["[[1]]",{"class":["XY","POINT","sfg"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2.35","48.85"]],"orders":[[[1,2],[2,1]]]}}],
+["[[1]]",{"class":["XY","POINT","sfg"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["2.35","48.85"]],"orders":[[[1,2],[2,1]]],"missing":[0]}}],
 ["[[2]]",{"class":["XY","POLYGON","sfg"],"type":"list","length":1,"children":[
-["[[1]]",{"class":["matrix","array"],"type":"double","dim":[4,2],"length":8,"table":{"rows":["[1,]","[2,]","[3,]","[4,]"],"names":["[,1]","[,2]"],"columns":[["0","1","1","0"],["0","0","1","0"]],"orders":[[[1,4,2,3],[2,3,1,4]],[[1,2,4,3],[3,1,2,4]]]}}]]}],
-["[[3]]",{"class":["XY","POINT","sfg"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["NA","NA"]],"orders":[[[1,2],[1,2]]]}}],
-["precision",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["0"]],"orders":[[[1],[1]]]}}],
-["bbox",{"class":["bbox"],"type":"double","length":4,"table":{"rows":["xmin","ymin","xmax","ymax"],"names":[""],"columns":[["0.00","0.00","2.35","48.85"]],"orders":[[[1,2,3,4],[4,3,1,2]]]}}],
+["[[1]]",{"class":["matrix","array"],"type":"double","dim":[4,2],"length":8,"table":{"rows":["[1,]","[2,]","[3,]","[4,]"],"names":["[,1]","[,2]"],"columns":[["0","1","1","0"],["0","0","1","0"]],"orders":[[[1,4,2,3],[2,3,1,4]],[[1,2,4,3],[3,1,2,4]]],"missing":[0,0]}}]]}],
+["[[3]]",{"class":["XY","POINT","sfg"],"type":"double","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["NA","NA"]],"orders":[[[1,2],[1,2]]],"missing":[2]}}],
+["precision",{"class":["numeric"],"type":"double","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["0"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["bbox",{"class":["bbox"],"type":"double","length":4,"table":{"rows":["xmin","ymin","xmax","ymax"],"names":[""],"columns":[["0.00","0.00","2.35","48.85"]],"orders":[[[1,2,3,4],[4,3,1,2]]],"missing":[0]}}],
 ["crs",{"class":["crs"],"type":"list","length":2,"children":[
-["input",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[[null]],"orders":[[[1],[1]]]}}],
-["wkt",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[[null]],"orders":[[[1],[1]]]}}]]}],
-["n_empty",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}],
-["classes",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["POINT","POLYGON","POINT"]],"orders":[[[1,3,2],[2,1,3]]]}}]]}],
-["sf_column",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["geometry"]],"orders":[[[1],[1]]]}}],
-["agr",{"class":["factor"],"type":"integer","length":1,"table":{"rows":["name"],"names":[""],"columns":[[null]],"orders":[[[1],[1]]]},"children":[
-["levels",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["constant","aggregate","identity"]],"orders":[[[2,1,3],[3,1,2]]]}}]]}]]}]]
+["input",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[[null]],"orders":[[[1],[1]]],"missing":[1]}}],
+["wkt",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[[null]],"orders":[[[1],[1]]],"missing":[1]}}]]}],
+["n_empty",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["classes",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["POINT","POLYGON","POINT"]],"orders":[[[1,3,2],[2,1,3]]],"missing":[0]}}]]}],
+["sf_column",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["geometry"]],"orders":[[[1],[1]]],"missing":[0]}}],
+["agr",{"class":["factor"],"type":"integer","length":1,"table":{"rows":["name"],"names":[""],"columns":[[null]],"orders":[[[1],[1]]],"missing":[1]},"children":[
+["levels",{"class":["character"],"type":"character","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["constant","aggregate","identity"]],"orders":[[[2,1,3],[3,1,2]]],"missing":[0]}}]]}]]}]]

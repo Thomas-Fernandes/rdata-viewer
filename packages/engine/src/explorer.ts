@@ -18,6 +18,7 @@ export function explorerOf(
     arrange: ask('arrange'),
     rows: ask('rows'),
     cell: ask('cell'),
+    values: ask('values'),
     code: ask('code'),
     close,
   };

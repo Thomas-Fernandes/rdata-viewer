@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::rc::Rc;
 
-use explorer::{Error, Kind, Path, Sort, View};
+use explorer::{Error, Filter, Kind, Path, Sort, Test, View};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -32,6 +32,9 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     fn sort(this: &JsView) -> Option<JsSort>;
 
+    #[wasm_bindgen(method, getter)]
+    fn filters(this: &JsView) -> Vec<JsFilter>;
+
     pub type JsSort;
 
     #[wasm_bindgen(method, getter)]
@@ -39,6 +42,28 @@ extern "C" {
 
     #[wasm_bindgen(method, getter, js_name = isDown)]
     fn is_down(this: &JsSort) -> bool;
+
+    type JsFilter;
+
+    #[wasm_bindgen(method, getter)]
+    fn column(this: &JsFilter) -> f64;
+
+    #[wasm_bindgen(method, getter)]
+    fn test(this: &JsFilter) -> Option<Bounds>;
+
+    #[wasm_bindgen(method, getter, js_name = keepsValues)]
+    fn keeps_values(this: &JsFilter) -> bool;
+
+    #[wasm_bindgen(method, getter, js_name = keepsMissing)]
+    fn keeps_missing(this: &JsFilter) -> bool;
+
+    type Bounds;
+
+    #[wasm_bindgen(method, getter)]
+    fn from(this: &Bounds) -> Option<String>;
+
+    #[wasm_bindgen(method, getter)]
+    fn to(this: &Bounds) -> Option<String>;
 }
 
 #[wasm_bindgen]
@@ -83,7 +108,10 @@ impl Explorer {
 
     pub fn arrange(&self, path: &str, view: &JsView, row: Option<f64>) -> Answer {
         let row = row.map(|row| row as u64);
-        answer(find(path).and_then(|path| self.0.arrange(&path, &view_of(view), row)))
+        match find(path).and_then(|path| self.0.arrange(&path, &view_of(view), row)) {
+            Err(Error::WrongBounds(bounds)) => answer(Ok(bounds)),
+            arrangement => answer(arrangement),
+        }
     }
 
     pub fn rows(
@@ -102,6 +130,10 @@ impl Explorer {
     pub fn cell(&self, path: &str, row: f64, column: f64, view: &JsView) -> Answer {
         let (row, column) = (row as u64, column as u64);
         answer(find(path).and_then(|path| self.0.cell(&path, row, column, &view_of(view))))
+    }
+
+    pub fn values(&self, path: &str, column: f64) -> Answer {
+        answer(find(path).and_then(|path| self.0.values(&path, column as u64)))
     }
 
     pub fn code(&self, path: &str) -> Answer {
@@ -161,11 +193,23 @@ fn find(path: &str) -> explorer::Result<Path> {
 }
 
 fn view_of(view: &JsView) -> View {
+    let filter = |filter: JsFilter| Filter {
+        column: filter.column() as u64,
+        test: filter.test().map(|bounds| {
+            Test::Range(explorer::Bounds {
+                from: bounds.from(),
+                to: bounds.to(),
+            })
+        }),
+        keeps_values: filter.keeps_values(),
+        keeps_missing: filter.keeps_missing(),
+    };
     View {
         sort: view.sort().map(|sort| Sort {
             column: sort.column() as u64,
             is_down: sort.is_down(),
         }),
+        filters: view.filters().into_iter().map(filter).collect(),
     }
 }
 

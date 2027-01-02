@@ -1,5 +1,5 @@
 [["one",{"class":["environment"],"type":"environment","length":1,"children":[
-["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}],
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}]]}],
 ["two",{"class":["list"],"type":"list","length":1,"children":[
 ["[[1]]",{"class":["environment"],"type":"environment","length":1,"children":[
-["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}]]}]]}]]
+["value",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]],"missing":[0]}}]]}]]}]]

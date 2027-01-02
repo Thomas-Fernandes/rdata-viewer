@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import type { Failure } from '../src';
+import type { Failure, Filter } from '../src';
 import { type Bytes, FILE, fixture, hostileFiles, longTable, unwrap, valid } from './files';
 import { type BrowserName, POLICY, startBrowser } from './hosts';
 
@@ -59,6 +59,7 @@ export function testPackage(name: BrowserName): void {
         isNumber: true,
         isStored: false,
         canSort: true,
+        canFilter: true,
       },
     ]);
     const times = await openValid(valid('posixct-paris.rds'));
@@ -80,7 +81,7 @@ export function testPackage(name: BrowserName): void {
 
   test('a view has its own rows', async () => {
     const explorer = await openValid(valid('data-frame.rds'));
-    const view = { sort: { column: 1, isDown: true } };
+    const view = { sort: { column: 1, isDown: true }, filters: [] };
     expect(unwrap(await explorer.arrange('', view, 0))).toEqual({ rows: 3, position: 1 });
     expect(unwrap(await explorer.rows('', 0, 2, 1, 2, view))).toEqual([
       { row: 2, name: value('3'), cells: [value('58')] },
@@ -88,8 +89,26 @@ export function testPackage(name: BrowserName): void {
     ]);
     expect(unwrap(await explorer.cell('', 0, 1, view))).toEqual(value('58'));
     const lists = await openValid(valid('data-frame-list-column.rds'));
-    const list = { sort: { column: 1, isDown: false } };
+    const list = { sort: { column: 1, isDown: false }, filters: [] };
     expect(await lists.arrange('', list, null)).toMatchObject({ failure: { kind: 'notSortable' } });
+  });
+
+  test('a filter keeps some rows, and says what is wrong with its bounds', async () => {
+    const explorer = await openValid(valid('data-frame.rds'));
+    const ages = { known: 2, missing: 1, bounds: { from: '31', to: '58' } };
+    expect(unwrap(await explorer.values('', 1))).toEqual(ages);
+    const filter = { column: 1, test: null, keepsValues: false, keepsMissing: true };
+    const ask = (change: Partial<Filter>) =>
+      explorer.arrange('', { sort: null, filters: [{ ...filter, ...change }] }, 1);
+    expect(unwrap(await ask({}))).toEqual({ rows: 1, position: 0 });
+    const range = (from: string | null, to: string | null) =>
+      ask({ test: { kind: 'range', from, to }, keepsValues: true, keepsMissing: false });
+    expect(unwrap(await range('31', '57.5'))).toEqual({ rows: 1, position: null });
+    expect(unwrap(await range(null, 'x'))).toEqual({
+      column: 1,
+      from: null,
+      to: 'not a number, such as 12.5',
+    });
   });
 
   test('questions asked together get their own answers', async () => {
