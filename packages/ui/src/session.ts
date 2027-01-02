@@ -127,7 +127,7 @@ export class Session {
     const { cell } = place;
     // The user has selected another row since. Its question is quick.
     if (cell?.id !== id) return this.arrange(element, place, view);
-    const position = 'position' in answer.value ? answer.value.position : null;
+    const { position } = answer.value;
     const moved = cell && position !== null ? { ...cell, row: position } : undefined;
     return { ok: true, value: { ...place, cell: moved, view } };
   }

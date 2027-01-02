@@ -360,6 +360,11 @@ impl<'a> Elements<'a> {
     pub fn string(&self, i: usize) -> Option<Text<'_>> {
         self.strings()?.get(self.range.start + i)
     }
+
+    pub fn has_string(&self, i: usize) -> bool {
+        let strings = self.strings();
+        strings.is_some_and(|strings| !strings.is_missing(self.range.start + i))
+    }
 }
 
 #[cfg(test)]

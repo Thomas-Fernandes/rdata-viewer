@@ -56,6 +56,7 @@ export function testPackage(name: BrowserName): void {
         typeOf: 'double',
         label: value('Sex'),
         zone: null,
+        unit: null,
         isNumber: true,
         isStored: false,
         canSort: true,
@@ -64,6 +65,8 @@ export function testPackage(name: BrowserName): void {
     ]);
     const times = await openValid(valid('posixct-paris.rds'));
     expect(unwrap(await times.columns('', 0, 1))).toMatchObject([{ zone: 'Europe/Paris' }]);
+    const sorted = await openValid(valid('shown-sorted.rds'));
+    expect(unwrap(await sorted.columns('', 8, 9))).toMatchObject([{ unit: 'mins' }]);
     const classes = await openValid(valid('shown-classes.rds'));
     expect(unwrap(await classes.columns('', 1, 2))).toMatchObject([{ isStored: true }]);
   });
@@ -104,11 +107,10 @@ export function testPackage(name: BrowserName): void {
     const range = (from: string | null, to: string | null) =>
       ask({ test: { kind: 'range', from, to }, keepsValues: true, keepsMissing: false });
     expect(unwrap(await range('31', '57.5'))).toEqual({ rows: 1, position: null });
-    expect(unwrap(await range(null, 'x'))).toEqual({
-      column: 1,
-      from: null,
-      to: 'not a number, such as 12.5',
-    });
+    const message = 'not a number, such as 12.5';
+    const wrong = { column: 1, from: null, to: message };
+    const failure = { kind: 'wrongBounds', message, wrong };
+    expect(await range(null, 'x')).toEqual({ ok: false, failure });
   });
 
   test('questions asked together get their own answers', async () => {

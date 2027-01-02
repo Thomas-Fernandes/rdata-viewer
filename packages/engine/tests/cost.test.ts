@@ -39,10 +39,11 @@ async function open(file: Bytes) {
       const view = { sort: { column: 0, isDown }, filters: [] };
       return count({ name: 'arrange', args: ['', view, ROWS - 1] });
     },
-    filter: (from: string) => {
-      const test = { kind: 'range', from, to: null } as const;
+    filter: (from: string | null, sorted?: number) => {
+      const test = from === null ? null : ({ kind: 'range', from, to: null } as const);
       const filters = [{ column: 0, test, keepsValues: true, keepsMissing: false }];
-      return count({ name: 'arrange', args: ['', { sort: null, filters }, null] });
+      const sort = sorted === undefined ? null : { column: sorted, isDown: false };
+      return count({ name: 'arrange', args: ['', { sort, filters }, null] });
     },
     values: () => count({ name: 'values', args: ['', 0] }),
     bytes: () => memory.buffer.byteLength - before,
@@ -86,6 +87,30 @@ test('numbers are filtered as they are typed', async () => {
   expect.soft(filter('0.25') / ROWS).toBeLessThan(450);
   expect.soft(filter('0.5') / ROWS).toBeLessThan(450);
   expect.soft((bytes() - shown) / ROWS).toBeLessThan(10);
+});
+
+/** Opens a vector of R, written as text, with its attributes. */
+const openVector = (type: number, element: string, attributes: Record<string, string>) => {
+  const named = Object.entries(attributes).map(([name, value]) => `1026\n1\n${text(name)}${value}`);
+  const vector = `${type + 768}\n${ROWS}\n${element.repeat(ROWS)}${named.join('')}254\n`;
+  return open(new TextEncoder().encode(`A\n2\n263682\n131840\n${vector}`));
+};
+const text = (x: string) => `262153\n${x.length}\n${x}\n`;
+
+test('missing texts are found without reading the others', async () => {
+  const { filter, values } = await open(table({ x: texts(ROWS) }));
+  expect.soft(values() / ROWS).toBeLessThan(200);
+  expect.soft(filter(null) / ROWS).toBeLessThan(200);
+  const haven = await openVector(16, text('y'), { class: `16\n1\n${text('haven_labelled')}` });
+  expect.soft(haven.values() / ROWS).toBeLessThan(500);
+});
+
+test('only the texts of the rows that stay are sorted', async () => {
+  const { show, filter, bytes } = await open(table({ x: numbers, y: texts(ROWS) }));
+  show(0, 0);
+  const shown = bytes();
+  filter('0.9999', 1);
+  expect.soft((bytes() - shown) / ROWS).toBeLessThan(8);
 });
 
 test('the last two views are kept', async () => {

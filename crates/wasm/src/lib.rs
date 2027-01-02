@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use std::ops::Range;
 use std::rc::Rc;
 
-use explorer::{Error, Filter, Kind, Path, Sort, Test, View};
+use explorer::{Error, Filter, Kind, Path, Sort, Test, View, WrongBounds};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -108,10 +108,7 @@ impl Explorer {
 
     pub fn arrange(&self, path: &str, view: &JsView, row: Option<f64>) -> Answer {
         let row = row.map(|row| row as u64);
-        match find(path).and_then(|path| self.0.arrange(&path, &view_of(view), row)) {
-            Err(Error::WrongBounds(bounds)) => answer(Ok(bounds)),
-            arrangement => answer(arrangement),
-        }
+        answer(find(path).and_then(|path| self.0.arrange(&path, &view_of(view), row)))
     }
 
     pub fn rows(
@@ -164,9 +161,11 @@ impl Read for File {
 }
 
 #[derive(Serialize)]
-struct Failure {
+struct Failure<'a> {
     kind: Kind,
     message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    wrong: Option<&'a WrongBounds>,
 }
 
 fn answer<T: Serialize>(result: explorer::Result<T>) -> Answer {
@@ -178,6 +177,10 @@ fn failure(error: &Error) -> JsValue {
     let failure = Failure {
         kind: error.kind(),
         message: error.to_string(),
+        wrong: match error {
+            Error::WrongBounds(wrong) => Some(wrong),
+            _ => None,
+        },
     };
     plain(&failure).unwrap_or_default()
 }

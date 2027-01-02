@@ -200,6 +200,13 @@ impl Strings {
         Some(Text::new(encoding, bytes))
     }
 
+    /// Whether it is `NA`, or past the end. It does not read the text.
+    pub fn is_missing(&self, i: usize) -> bool {
+        let block = self.blocks.get(i / BLOCK);
+        let encoding = block.and_then(|block| block.encodings.get(i % BLOCK));
+        encoding.is_none_or(Option::is_none)
+    }
+
     /// The same, as it is in the file.
     fn stored(&self, i: usize) -> Option<(TextEncoding, &[u8])> {
         let block = self.blocks.get(i / BLOCK)?;
