@@ -993,25 +993,103 @@ export function testFile(name: BrowserName): void {
     await tab.close();
   });
 
-  test.concurrent('a file that changes loses its filters, and says it', async ({ expect }) => {
-    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+  test.concurrent('filters follow their columns when the file changes', async ({ expect }) => {
+    const [id, age] = AGES;
+    const tab = await open('ages.rds', rds(frame(4, id, age)));
+    await header(tab, 'age').waitFor();
+    for (const [column, from] of [
+      ['age', '20'],
+      ['id', '12'],
+    ] as const) {
+      await openMenu(tab, column);
+      await type(tab, 'From', from);
+      await tab.keyboard.press('Escape');
+      await tab.locator('.chip', { hasText: column }).waitFor();
+    }
+    const notice = tab.locator('.notice');
+    await show(tab, 'ages.rds', rds(frame(4, age, ['new', numbers(4)], id)));
+    await expect.poll(() => rows(tab)).toEqual(['4 30 4 14']);
+    expect(await chips(tab)).toEqual(['age ≥ 20', 'id ≥ 12']);
+    expect(await notice.count()).toBe(0);
+    // The same name, but texts.
+    await show(tab, 'ages.rds', rds(frame(4, age, ['id', texts('a', 'b', 'c', 'd')])));
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    await expect.poll(() => rows(tab)).toEqual(['1 30 a', '4 30 d']);
+    expect(await notice.innerText()).toBe(GONE);
+    await header(tab, 'age').click();
+    await tab.locator('[aria-sort]').waitFor();
+    expect(await notice.count()).toBe(0);
+    await show(tab, 'ages.rds', rds(frame(4, id)));
+    await expect.poll(async () => (await rows(tab)).length).toBe(4);
+    expect(await notice.innerText()).toBe(GONE);
+    expect(await chips(tab)).toEqual([]);
+    await tab.close();
+  });
+
+  test.concurrent('filters stay when only the order is lost', async ({ expect }) => {
+    const [id, age] = AGES;
+    const tab = await open('ages.rds', rds(frame(4, id, age)));
     await header(tab, 'id').click();
     await openMenu(tab, 'age');
-    // The engine is busy: the rows have not come.
+    await type(tab, 'From', '20');
+    await tab.keyboard.press('Escape');
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    const many = [19, 4, ...integers(1), ...integers(2), ...integers(3), ...integers(4)];
+    await show(tab, 'ages.rds', rds(frame(4, ['id', many], age)));
+    await expect.poll(() => rows(tab)).toEqual(['1 1 30', '4 4 30']);
+    expect(await chips(tab)).toEqual(['age ≥ 20']);
+    expect(await tab.locator('.notice').count()).toBe(0);
+    await tab.close();
+  });
+
+  test.concurrent('a filter that had not come is kept too', async ({ expect }) => {
+    const tab = await open('ages.rds', rds(frame(4, ...AGES)));
+    await header(tab, 'age').waitFor();
+    await openMenu(tab, 'age');
     await tab.evaluate(() => page.hold('arrange'));
     await type(tab, 'From', '20');
     await tab.keyboard.press('Escape');
-    const notice = tab.locator('.notice');
-    for (let i = 0; i < 2; i++) {
-      await show(tab, 'ages.rds', rds(frame(4, ...AGES)));
-      await expect.poll(() => notice.allInnerTexts()).toEqual([GONE]);
-      expect(await header(tab, 'id').getAttribute('aria-sort')).toBe('ascending');
-      expect(await chips(tab)).toEqual([]);
-      expect((await rows(tab)).length).toBe(4);
-    }
-    await header(tab, 'age').click();
-    await expect.poll(() => notice.count()).toBe(0);
+    await show(tab, 'ages.rds', rds(frame(4, ...AGES)));
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    await expect.poll(() => rows(tab)).toEqual(['1 11 30', '4 14 30']);
     await tab.close();
+  });
+
+  test.concurrent('a filter goes when its values mean something else', async ({ expect }) => {
+    const save = (tab: Page, attributes: Record<string, Lines>) => {
+      const all = Object.entries(attributes).flatMap(([name, value]) => attribute(name, value));
+      const x = [
+        all.length > 0 ? 782 : 14,
+        3,
+        30,
+        90,
+        120,
+        ...all,
+        ...(all.length > 0 ? [254] : []),
+      ];
+      return show(tab, 'a.rds', rds(frame(3, ['x', x], ['n', numbers(3)])));
+    };
+    const lasting = (unit: string) => ({ class: texts('difftime'), units: texts(unit) });
+    const at = (zone: string) => ({ class: texts('POSIXct', 'POSIXt'), tzone: texts(zone) });
+    for (const [before, after, from] of [
+      [{}, lasting('mins'), '90'],
+      [lasting('mins'), lasting('hours'), '90'],
+      [at('UTC'), at('Asia/Tokyo'), '1970-01-01 00:01:30'],
+    ] as const) {
+      const tab = await openPage();
+      await save(tab, before);
+      await header(tab, 'x').waitFor();
+      await openMenu(tab, 'x');
+      await type(tab, 'From', from);
+      await tab.keyboard.press('Escape');
+      await expect.poll(async () => (await rows(tab)).length).toBe(2);
+      await save(tab, before);
+      await expect.poll(() => chips(tab)).toEqual([`x ≥ ${from}`]);
+      await save(tab, after);
+      await expect.poll(() => tab.locator('.notice').allInnerTexts()).toEqual([GONE]);
+      expect(await chips(tab)).toEqual([]);
+      await tab.close();
+    }
   });
 
   test.concurrent('a new version waits until the menu closes', async ({ expect }) => {
@@ -1049,6 +1127,24 @@ export function testFile(name: BrowserName): void {
     await tab.close();
   });
 
+  test.concurrent('an order that is refused leaves the filters', async ({ expect }) => {
+    const tab = await open('two.RData', rdata({ ages: frame(4, ...AGES), other: numbers(3) }));
+    await line(tab, 'ages').click();
+    await header(tab, 'age').click();
+    await openMenu(tab, 'age');
+    await type(tab, 'From', '20');
+    await tab.keyboard.press('Escape');
+    await expect.poll(() => chips(tab)).toEqual(['age ≥ 20']);
+    await line(tab, 'other').click();
+    await expect.poll(() => status(tab)).toMatch(/^3 values/);
+    await tab.evaluate(() => page.refuse('arrange', 'tooMuch', 1));
+    await line(tab, 'ages').click();
+    await expect.poll(async () => (await rows(tab)).length).toBe(2);
+    expect(await tab.locator('[aria-sort]').count()).toBe(0);
+    expect(await tab.locator('.notice').count()).toBe(0);
+    await tab.close();
+  });
+
   test.concurrent('a table whose filters are refused is shown without them', async ({ expect }) => {
     const tab = await open('two.RData', rdata({ ages: frame(4, ...AGES), other: numbers(3) }));
     await line(tab, 'ages').click();
@@ -1060,7 +1156,7 @@ export function testFile(name: BrowserName): void {
     for (let i = 0; i < 2; i++) {
       await line(tab, 'other').click();
       await expect.poll(() => status(tab)).toMatch(/^3 values/);
-      await tab.evaluate(() => page.refuse('arrange', 'tooMuch', true));
+      await tab.evaluate(() => page.refuse('arrange', 'tooMuch', 2));
       await line(tab, 'ages').click();
       await expect.poll(async () => (await rows(tab)).length).toBe(4);
       expect(await chips(tab)).toEqual([]);

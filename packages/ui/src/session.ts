@@ -5,6 +5,7 @@ import type {
   Element,
   Explorer,
   Failure,
+  Filter,
   Questions,
   View,
 } from '@rdata-viewer/engine';
@@ -268,8 +269,10 @@ export class Session {
     };
     const place = this.places.get(element) ?? start;
     const wanted = wantedIn(place);
-    const same = await this.arrange(element, place, wanted);
-    if (same.ok) return same;
+    for (const view of [wanted, { ...wanted, sort: null }]) {
+      const same = await this.arrange(element, place, view);
+      if (same.ok) return same;
+    }
     const hasLost = place.hasLost || wanted.filters.length > 0;
     return this.arrange(element, { ...place, hasLost }, AS_IN_FILE);
   }
@@ -294,13 +297,13 @@ export class Session {
     return undefined;
   }
 
-  /** The same place, where the columns may have moved. Its filters may not fit them any more. */
+  /** The same place, where the columns may have moved. */
   private async follow(element: Element, place: TablePlace): Promise<TablePlace> {
     const columns = new Map<number, Column>();
-    const find = async (index: number | undefined) => {
+    const find = async (index: number | undefined, fits = (_old: Column, _now: Column) => true) => {
       const old = index !== undefined && place.columns.get(index);
       const found = old && (await this.findColumn(element, old.name.text, index));
-      if (!found) return undefined;
+      if (!found || !fits(old, found.column)) return undefined;
       columns.set(found.index, found.column);
       return found.index;
     };
@@ -315,6 +318,11 @@ export class Session {
     const first = x > 0 ? await find(Math.floor(x)) : 0;
     const column = await find(cell?.column);
     const sorted = await find(sort?.column);
+    const kept: Filter[] = [];
+    for (const filter of filters) {
+      const column = await find(filter.column, hasSameValues);
+      if (column !== undefined) kept.push({ ...filter, column });
+    }
     return {
       ...place,
       x: first === undefined ? x : first + (x % 1),
@@ -323,11 +331,11 @@ export class Session {
       header: await find(place.header),
       view: {
         sort: sort && sorted !== undefined ? { ...sort, column: sorted } : null,
-        filters: [],
+        filters: kept,
       },
       asked: [],
       columns,
-      hasLost: place.hasLost || filters.length > 0,
+      hasLost: place.hasLost || kept.length < filters.length,
     };
   }
 
@@ -366,4 +374,9 @@ export class Session {
     }
     return found;
   }
+}
+
+/** What was typed for the first one means the same for the other. */
+function hasSameValues(a: Column, b: Column): boolean {
+  return a.class.join() === b.class.join() && a.zone === b.zone && a.unit === b.unit;
 }

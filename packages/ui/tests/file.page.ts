@@ -53,11 +53,12 @@ const page = {
     for (const go of waiting) go();
     return waiting.length;
   },
-  /** From now on, or only once, the engine fails to answer this question. */
-  refuse(question: keyof Questions, kind: Failure['kind'], isOnce = false) {
+  /** From now on, or only a few times, the engine fails to answer this question. */
+  refuse(question: keyof Questions, kind: Failure['kind'], times = Infinity) {
     accepted = { ...shown };
+    let left = times;
     shown[question] = async () => {
-      if (isOnce) page.accept();
+      if (--left === 0) page.accept();
       return { ok: false, failure: { kind, message: 'no room' } };
     };
   },
