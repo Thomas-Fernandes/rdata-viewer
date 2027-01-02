@@ -1,12 +1,15 @@
 //! The rows of a table in another order, the one of `order()`.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 
-use rdata::Error;
+use rdata::TextEncoding;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::file::Kind;
 use crate::vector::Vector;
+use crate::{Error, Result};
 
 /// How somebody looks at the rows of a table.
 #[derive(Debug, Clone, Default, PartialEq, TS)]
@@ -67,28 +70,48 @@ impl Rows {
 }
 
 /// The rows, sorted by a column.
-pub fn sort(column: &Vector, is_down: bool) -> rdata::Result<Vec<u32>> {
-    let rows = u32::try_from(column.len()).map_err(|_| Error::TooLarge)?;
-    let key = |row: u32, part| {
-        let key = column.key(row as usize, part)?;
-        Some(if is_down { !key } else { key })
-    };
-    let mut known = with_room(rows)?;
-    let mut order = with_room(rows)?;
+pub fn sort(column: &Vector, is_down: bool) -> Result<Vec<u32>> {
+    let keys = Keys::of(column)?;
+    let rows = u32::try_from(column.len()).map_err(|_| rdata::Error::TooLarge)?;
+    let direction = if is_down { u64::MAX } else { 0 };
+    let mut known = with_room(column.len())?;
+    let mut order = with_room(column.len())?;
     for row in 0..rows {
-        match key(row, 0) {
-            Some(key) => known.push((key, row)),
+        match keys.get(row as usize, 0) {
+            Some(key) => known.push((key ^ direction, row)),
             None => order.push(row),
         }
     }
     let missing = order.len();
-    known.sort_unstable();
-    if column.has_parts() {
-        for ties in known.chunk_by_mut(|a, b| a.0 == b.0) {
-            for (next, row) in ties.iter_mut() {
-                *next = key(*row, 1).unwrap_or_default();
+    // Rows that are equal so far, and where what can tell them apart starts.
+    let mut equal = vec![(0..known.len(), 0)];
+    while let Some((range, mut at)) = equal.pop() {
+        let start = range.start;
+        let Some(rows) = known.get_mut(range) else {
+            continue;
+        };
+        if at > 0 {
+            // Once: when short texts leave one by one, long ones would be read each time.
+            if at == 8 {
+                at = keys.skip_same(rows, at);
             }
-            ties.sort_unstable();
+            for (key, row) in rows.iter_mut() {
+                *key = keys.get(*row as usize, at).unwrap_or_default() ^ direction;
+            }
+        }
+        rows.sort_unstable();
+        let mut end = start;
+        for same in rows.chunk_by(|a, b| a.0 == b.0) {
+            let start = end;
+            end += same.len();
+            if let [(key, _), _, ..] = same
+                && keys.has_more(key ^ direction, at)
+            {
+                equal
+                    .try_reserve(1)
+                    .map_err(|_| rdata::Error::OutOfMemory)?;
+                equal.push((start..end, at + 8));
+            }
         }
     }
     order.extend(known.iter().map(|(_, row)| row));
@@ -96,9 +119,76 @@ pub fn sort(column: &Vector, is_down: bool) -> rdata::Result<Vec<u32>> {
     Ok(order)
 }
 
-fn with_room<T>(count: u32) -> rdata::Result<Vec<T>> {
+/// What `order()` compares, 8 bytes at a time: as a number that is larger for what
+/// it puts later. The next bytes count only between elements that are equal so far.
+enum Keys<'a> {
+    Numbers(&'a Vector<'a>),
+    Texts(Vec<Option<Cow<'a, str>>>),
+}
+
+impl<'a> Keys<'a> {
+    fn of(column: &'a Vector) -> Result<Self> {
+        if column.kind() != Kind::Character {
+            return Ok(Keys::Numbers(column));
+        }
+        let mut texts = with_room(column.len())?;
+        for i in 0..column.len() {
+            let text = column.string(i).map(|text| match text.encoding {
+                TextEncoding::Latin1 => text.text.ok_or(rdata::Error::OutOfMemory.into()),
+                _ => text.text.ok_or(Error::UncertainText(i)),
+            });
+            texts.push(text.transpose()?);
+        }
+        Ok(Keys::Texts(texts))
+    }
+
+    /// The 8 bytes from `at`, or nothing for what is missing.
+    fn get(&self, i: usize, at: usize) -> Option<u64> {
+        match self {
+            Keys::Numbers(column) => column.key(i, at / 8),
+            Keys::Texts(texts) => {
+                let bytes = texts.get(i)?.as_ref()?.as_bytes().get(at..)?;
+                let mut key = [0; 8];
+                key.iter_mut().zip(bytes).for_each(|(to, &byte)| *to = byte);
+                Some(u64::from_be_bytes(key))
+            }
+        }
+    }
+
+    /// Where these rows stop to be the same, from `at`.
+    fn skip_same(&self, rows: &[(u64, u32)], at: usize) -> usize {
+        let Keys::Texts(texts) = self else {
+            return at;
+        };
+        let rest = |&(_, row): &(u64, u32)| {
+            let text = texts.get(row as usize).and_then(Option::as_deref);
+            text.and_then(|text| text.as_bytes().get(at..))
+                .unwrap_or_default()
+        };
+        let mut rests = rows.iter().map(rest);
+        let mut same = rests.next().unwrap_or_default();
+        for rest in rests {
+            if !rest.starts_with(same) {
+                let count = same.iter().zip(rest).take_while(|(a, b)| a == b).count();
+                same = same.get(..count).unwrap_or_default();
+            }
+        }
+        at + same.len()
+    }
+
+    /// Whether elements with this key can differ in the next 8 bytes.
+    fn has_more(&self, key: u64, at: usize) -> bool {
+        match self {
+            Keys::Numbers(column) => at == 0 && column.kind() == Kind::Complex,
+            // No text holds a zero byte: one here comes after the end.
+            Keys::Texts(_) => key & 0xff != 0,
+        }
+    }
+}
+
+fn with_room<T>(count: usize) -> Result<Vec<T>> {
     let mut all = Vec::new();
-    let room = all.try_reserve_exact(count as usize);
-    room.map_err(|_| Error::OutOfMemory)?;
+    let room = all.try_reserve_exact(count);
+    room.map_err(|_| rdata::Error::OutOfMemory)?;
     Ok(all)
 }

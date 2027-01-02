@@ -1,2 +1,2 @@
 [["",{"class":["factor"],"type":"integer","length":3,"table":{"rows":["[1]","[2]","[3]"],"names":[""],"columns":[["x",null,"x"]],"orders":[[[1,3,2],[2,1,3]]]},"children":[
-["levels",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["x",null]],"orders":[null]}}]]}]]
+["levels",{"class":["character"],"type":"character","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["x",null]],"orders":[[[1,2],[1,2]]]}}]]}]]

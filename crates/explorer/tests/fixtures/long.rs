@@ -83,6 +83,19 @@ fn a_sort_reads_the_file_once() {
     assert_eq!(count.get(), 1);
 }
 
+#[test]
+fn long_texts_that_differ_at_their_end_are_sorted() {
+    let start = "x".repeat(4_000_000);
+    let texts = ["b", "", "c", "a", "b"].map(|end| format!("{start}{end}"));
+    let (explorer, _) = open(written::file(&list([strings(texts)])));
+    let path = "0".parse().expect("a path");
+    in_time(|| {
+        let rows = explorer.rows(&path, 0..5, 0..0, &sorted(0, true));
+        let rows = rows.expect("rows");
+        assert!(rows.iter().map(|x| x.row).eq([2, 0, 4, 3, 1]));
+    });
+}
+
 /// They would take gigabytes, and this file has 200 bytes.
 #[test]
 fn too_many_rows_are_not_sorted() {

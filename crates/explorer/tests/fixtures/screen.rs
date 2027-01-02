@@ -547,3 +547,19 @@ fn some_columns_cannot_be_sorted() {
     assert!(matches!(refused("posixlt-utc", 0), Err(Error::NotSortable)));
     assert!(matches!(refused("data-frame", 3), Err(Error::NotFound)));
 }
+
+#[test]
+fn texts_that_r_may_read_in_another_way_are_not_sorted() {
+    // R rounds these numbers in a way that we cannot foresee.
+    let numbers = open("altrep-strings-from-doubles-doubtful");
+    // The second text is marked as bytes.
+    let texts = strings(["a", "é"]).replace("262153\n2\n", "8201\n2\n");
+    let bytes = crate::open(written::file(&list([texts])), "UTC").expect("a file");
+    for (explorer, path, row) in [(numbers, Path::default(), 1), (bytes, path("0"), 2)] {
+        let failure = explorer.arrange(&path, &sorted(0, false), None);
+        assert_eq!(
+            failure.expect_err("a failure").to_string(),
+            format!("the text of row {row} is not certain: its column cannot be sorted")
+        );
+    }
+}

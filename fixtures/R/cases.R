@@ -672,6 +672,10 @@ add_shown("sorted", packages = c("bit64", "haven", "hms", "zoo"), {
   x$labelled <- haven::labelled_spss(again(c(3, 99, 1, NA, 2)), c(No = 1, Refused = 99), na_values = 99)
   x$tagged <- haven::labelled(again(c(3, haven::tagged_na("a"), 1)), c(Unknown = haven::tagged_na("a")))
   x$unknown <- structure(numbers, class = "unknown")
+  x$text <- again(c("b", "", NA, "a", "B", "é", marked(0xe9, "latin1"), marked(0x80, "latin1"), "\U1F600", "NA", "a b"))
+  # The same in their first 8 bytes, or 16.
+  x$long <- again(c("patient 12", "patient", "patient ", NA, "patient number 12", "patient number 1", "patient number 102"))
+  x$answer <- haven::labelled(again(c("y", NA, "n")), c(Yes = "y"))
   x
 })
 add_shown("nested-columns", {

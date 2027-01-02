@@ -1,4 +1,4 @@
 [["",{"class":["pairlist"],"type":"pairlist","length":3,"children":[
 ["a",{"class":["integer"],"type":"integer","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["1"]],"orders":[[[1],[1]]]}}],
-["[[2]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["no tag"]],"orders":[null]}}],
+["[[2]]",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["no tag"]],"orders":[[[1],[1]]]}}],
 ["b",{"class":["NULL"],"type":"NULL","length":0}]]}]]

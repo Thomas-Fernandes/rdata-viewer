@@ -1,5 +1,5 @@
 [["",{"class":["ddiMatrix"],"type":"S4","dim":[3,3],"children":[
-["diag",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["U"]],"orders":[null]}}],
+["diag",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["U"]],"orders":[[[1],[1]]]}}],
 ["Dim",{"class":["integer"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["3","3"]],"orders":[[[1,2],[1,2]]]}}],
 ["Dimnames",{"class":["list"],"type":"list","length":2,"children":[
 ["[[1]]",{"class":["NULL"],"type":"NULL","length":0}],

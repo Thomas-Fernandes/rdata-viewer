@@ -1,2 +1,2 @@
 [["",{"class":["POSIXct","POSIXt"],"type":"integer","length":2,"table":{"rows":["[1]","[2]"],"names":[""],"columns":[["1970-01-01 UTC",null]],"orders":[[[1,2],[1,2]]]},"children":[
-["tzone",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["UTC"]],"orders":[null]}}]]}]]
+["tzone",{"class":["character"],"type":"character","length":1,"table":{"rows":["[1]"],"names":[""],"columns":[["UTC"]],"orders":[[[1],[1]]]}}]]}]]

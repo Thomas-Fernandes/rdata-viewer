@@ -3,8 +3,8 @@
   {
    "name": null,
    "class": ["data.frame"],
-   "dim": [61,15],
-   "length": 15,
+   "dim": [61,18],
+   "length": 18,
    "value": {
     "type": "list",
     "attributes": [
@@ -13,13 +13,13 @@
       "name": "names",
       "value": {
        "type": "character",
-       "length": 15,
-       "values": ["numbers","whole","logical","factor","ordered","complex","date","time","duration","clock","month","large","labelled","tagged","unknown"]
+       "length": 18,
+       "values": ["numbers","whole","logical","factor","ordered","complex","date","time","duration","clock","month","large","labelled","tagged","unknown","text","long","answer"]
       }
      },
      {"name": "row.names", "value": {"type": "integer", "length": 2, "values": [null,-61]}}
     ],
-    "length": 15,
+    "length": 18,
     "values": [
      {
       "type": "double",
@@ -177,6 +177,38 @@
       ],
       "length": 61,
       "values": ["2","NaN","1","NA","-0","0","Inf","-1.5","-Inf","1.0000000000000002","4.9406564584124654e-324","-4.9406564584124654e-324","1.0000000000000001e+300","2","NaN","1","NA","-0","0","Inf","-1.5","-Inf","1.0000000000000002","4.9406564584124654e-324","-4.9406564584124654e-324","1.0000000000000001e+300","2","NaN","1","NA","-0","0","Inf","-1.5","-Inf","1.0000000000000002","4.9406564584124654e-324","-4.9406564584124654e-324","1.0000000000000001e+300","2","NaN","1","NA","-0","0","Inf","-1.5","-Inf","1.0000000000000002","4.9406564584124654e-324","-4.9406564584124654e-324","1.0000000000000001e+300","2","NaN","1","NA","-0","0","Inf","-1.5","-Inf"]
+     },
+     {
+      "type": "character",
+      "length": 61,
+      "values": ["b","",null,"a","B",{"encoding":"unknown","bytes":"c3a9","text":"é"},{"encoding":"latin1","bytes":"e9","text":"é"},{"encoding":"latin1","bytes":"80","text":"€"},"😀","NA","a b","b","",null,"a","B",{"encoding":"unknown","bytes":"c3a9","text":"é"},{"encoding":"latin1","bytes":"e9","text":"é"},{"encoding":"latin1","bytes":"80","text":"€"},"😀","NA","a b","b","",null,"a","B",{"encoding":"unknown","bytes":"c3a9","text":"é"},{"encoding":"latin1","bytes":"e9","text":"é"},{"encoding":"latin1","bytes":"80","text":"€"},"😀","NA","a b","b","",null,"a","B",{"encoding":"unknown","bytes":"c3a9","text":"é"},{"encoding":"latin1","bytes":"e9","text":"é"},{"encoding":"latin1","bytes":"80","text":"€"},"😀","NA","a b","b","",null,"a","B",{"encoding":"unknown","bytes":"c3a9","text":"é"},{"encoding":"latin1","bytes":"e9","text":"é"},{"encoding":"latin1","bytes":"80","text":"€"},"😀","NA","a b","b","",null,"a","B",{"encoding":"unknown","bytes":"c3a9","text":"é"}]
+     },
+     {
+      "type": "character",
+      "length": 61,
+      "values": ["patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12","patient number 1","patient number 102","patient 12","patient","patient ",null,"patient number 12"]
+     },
+     {
+      "type": "character",
+      "attributes": [
+       {
+        "name": "class",
+        "value": {"type": "character", "length": 3, "values": ["haven_labelled","vctrs_vctr","character"]}
+       },
+       {
+        "name": "labels",
+        "value": {
+         "type": "character",
+         "attributes": [
+          {"name": "names", "value": {"type": "character", "length": 1, "values": ["Yes"]}}
+         ],
+         "length": 1,
+         "values": ["y"]
+        }
+       }
+      ],
+      "length": 61,
+      "values": ["y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y",null,"n","y"]
      }
     ]
    }

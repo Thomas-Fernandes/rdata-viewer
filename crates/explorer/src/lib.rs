@@ -49,7 +49,8 @@ pub struct Explorer {
 /// Elements, or columns, that can be asked for at once.
 const MOST_ELEMENTS: u64 = 10_000;
 const MOST_CELLS: u64 = 100_000;
-/// Rows that can be sorted. Each takes 20 bytes, and a tiny file can have billions.
+/// Rows that can be sorted. Each takes at least 20 bytes, and a tiny file can have
+/// billions.
 const MOST_SORTED: u64 = 100_000_000;
 
 /// Why something cannot be shown, in words for the person who asked.
@@ -60,6 +61,8 @@ pub enum Error {
     NotATable,
     NotCode,
     NotSortable,
+    /// In this row, from 0. R may read it in another way: the column cannot be sorted.
+    UncertainText(usize),
     /// Too many things, or too large ones: tiny files can announce billions.
     TooLarge,
 }
@@ -94,7 +97,7 @@ impl Error {
             Error::NotFound => Kind::NotFound,
             Error::NotATable => Kind::NotATable,
             Error::NotCode => Kind::NotCode,
-            Error::NotSortable => Kind::NotSortable,
+            Error::NotSortable | Error::UncertainText(_) => Kind::NotSortable,
             Error::TooLarge => Kind::TooMuch,
         }
     }
@@ -120,6 +123,13 @@ impl fmt::Display for Error {
             Error::NotATable => write!(f, "this element cannot be shown as a table"),
             Error::NotCode => write!(f, "this element is not code"),
             Error::NotSortable => write!(f, "this column cannot be sorted here"),
+            Error::UncertainText(row) => {
+                let row = rdata::grouped(*row as u64 + 1);
+                write!(
+                    f,
+                    "the text of row {row} is not certain: its column cannot be sorted"
+                )
+            }
             Error::TooLarge => write!(f, "this is too much to show at once"),
         }
     }

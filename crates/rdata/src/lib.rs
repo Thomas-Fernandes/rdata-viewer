@@ -27,7 +27,7 @@ use std::io::{self, Read};
 
 use kept::Kept;
 
-pub use error::{Error, Path, Result, Step};
+pub use error::{Error, Path, Result, Step, grouped};
 pub use on_demand::Skipped;
 pub use sexp::{Cell, Document, Environment, Format, RObject, Value, sexptype};
 pub use text::{Name, Strings, Text, TextEncoding};
