@@ -4,7 +4,7 @@ import { type Cell, Grid, type Header, type Source } from './grid/Grid';
 import { Notice } from './Message';
 import { Status } from './Status';
 import type { Screen, Session } from './session';
-import { adviceOf, countOf, isText, reasonOf, typeOf } from './words';
+import { adviceOf, countOf, reasonOf, typeOf } from './words';
 
 interface Props {
   session: Session;
@@ -169,7 +169,7 @@ async function askCell(
     value: {
       place: session.nameOfCell(element, header, cell),
       // A line break is written `\n`, as R prints it.
-      shown: isText(header) ? mark(inTable, header) : exact,
+      shown: header.isNumber ? exact : mark(inTable, header),
       note: NOTES[exact.state],
       copied: exact.state === 'cut' ? `${exact.text}…` : exact.text,
     },

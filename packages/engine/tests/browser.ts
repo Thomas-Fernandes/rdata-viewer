@@ -124,11 +124,11 @@ export function testPackage(name: BrowserName): void {
 
   test.each([
     ['hostile/not-r.rds', 'notR', 'this is not an R data file'],
-    ['hostile/truncated-gzip.rds', 'incomplete', 'it ends after 4216 bytes'],
-    ['hostile/corrupted-bzip2.rds', 'damaged', 'the file'],
-    ['hostile/lzma.rds', 'unsupported', 'the old .lzma compression'],
+    ['hostile/truncated-gzip.rds', 'incomplete', 'it ends after 4,216 bytes'],
+    ['hostile/corrupted-bzip2.rds', 'damaged', 'bzip2: invalid data'],
+    ['hostile/lzma.rds', 'unsupported', 'cannot read the old .lzma compression (byte 0)'],
   ])('%s is refused: %s', async (path, kind, message) => {
-    const failure = { kind, message: expect.stringContaining(message) };
+    const failure = { kind, message };
     expect(await browser.open(fixture(path))).toEqual({ ok: false, failure });
   });
 

@@ -8,17 +8,22 @@ use crate::code::{self, Origin};
 use crate::file::{Elements, FIRST, File, Kind, LONG};
 use crate::number::{NumberFormat, PRECISE, SHOWN, alone, is_na};
 use crate::object::{self, NA, resolve};
-use crate::shown::{Shown, State, escape};
+use crate::shown::{Joined, LONGEST, Shown, State, escape};
 use crate::vector::{Format, Vector, complex, is_plain};
 
-pub fn cell(file: &File, object: &RObject) -> rdata::Result<Shown> {
+/// At most this many characters.
+pub fn cell(file: &File, object: &RObject, longest: usize) -> rdata::Result<Shown> {
     let object = resolve(object);
     let content = Content::of(object);
     if !content.is_whole || content.size() > LONG {
         return Ok(summary(file, object));
     }
-    let is_preview = false;
-    Writer { file, is_preview }.cell(object, content)
+    let writer = Writer {
+        file,
+        is_preview: false,
+        longest,
+    };
+    writer.cell(object, content)
 }
 
 /// The start of the cell of a list, without reading what is long: numbers only
@@ -30,8 +35,12 @@ pub fn preview(file: &File, list: &RObject) -> rdata::Result<Shown> {
         return Ok(summary(file, list));
     }
     let count: u64 = content.parts.iter().copied().map(count).sum();
-    let is_preview = true;
-    let mut shown = Writer { file, is_preview }.cell(list, content)?;
+    let writer = Writer {
+        file,
+        is_preview: true,
+        longest: LONGEST,
+    };
+    let mut shown = writer.cell(list, content)?;
     if count > FIRST {
         shown.state = State::Cut;
     }
@@ -129,6 +138,7 @@ struct Writer<'a> {
     file: &'a File,
     /// Only looks at the first elements of each vector.
     is_preview: bool,
+    longest: usize,
 }
 
 impl<'a> Writer<'a> {
@@ -138,14 +148,22 @@ impl<'a> Writer<'a> {
             Value::Expression(_) => content.are_factors(),
             _ => false,
         };
+        let most = if self.is_preview {
+            FIRST as usize
+        } else {
+            usize::MAX
+        };
+        let mut all = Joined::new(", ", self.longest, most);
         if is_list {
             // R forgets its class.
-            return Ok(Shown::join(self.together(content)?, ", "));
+            self.together(content, &mut all)?;
+            return Ok(all.end());
         }
         let (mut shown, has_unknown_class) = match &object.value {
             _ if is_vector(object) => {
                 let vector = self.vector(object)?;
-                (Shown::join(texts(&vector)?, ", "), vector.has_unknown_class)
+                texts(&vector, &mut all)?;
+                (all.end(), vector.has_unknown_class)
             }
             Value::S4 => return Ok(self.other(object)),
             _ => {
@@ -178,16 +196,17 @@ impl<'a> Writer<'a> {
         } else {
             Vector::whole(self.file, object)?
         };
-        Ok(vector.in_one_cell())
+        Ok(vector.in_one_cell(self.longest))
     }
 
     /// R gives the same type to everything, the one that can hold it all. What is
     /// not a vector prevents it, and each element is then written alone.
-    fn together(&self, content: Content<'a>) -> rdata::Result<Vec<Shown>> {
+    fn together(&self, content: Content<'a>, all: &mut Joined) -> rdata::Result<()> {
         let are_factors = content.are_factors();
         let mut parts = content.parts;
         if parts.is_empty() {
-            return Ok(vec![Shown::value("NULL")]);
+            all.push(Shown::value("NULL"));
+            return Ok(());
         }
         let has_others = !parts.iter().all(|part| is_vector(part));
         let kinds = parts.iter().map(|part| Elements::first(part).kind());
@@ -200,39 +219,36 @@ impl<'a> Writer<'a> {
                 is_first
             });
         }
-        let mut all = Vec::new();
-        if has_others {
-            for part in parts {
-                if is_vector(part) {
-                    all.extend(strings(&self.elements(part)?, SHOWN));
-                } else {
-                    all.push(self.other(part));
-                }
-            }
-        } else if are_factors {
-            for part in parts {
-                all.extend(texts(&self.vector(part)?)?);
-            }
-        } else {
+        if !has_others && !are_factors {
             let parts = parts.into_iter().map(|part| self.elements(part));
-            all = combined(kind, &parts.collect::<rdata::Result<Vec<_>>>()?);
+            combined(kind, &parts.collect::<rdata::Result<Vec<_>>>()?, all);
+            return Ok(());
         }
-        if self.is_preview {
-            all.truncate(FIRST as usize);
+        for part in parts {
+            if all.is_full() {
+                break;
+            }
+            if !is_vector(part) {
+                all.push(self.other(part));
+            } else if has_others {
+                strings(&self.elements(part)?, SHOWN, all);
+            } else {
+                texts(&self.vector(part)?, all)?;
+            }
         }
-        Ok(all)
+        Ok(())
     }
 
     /// What is not a vector.
     fn other(&self, object: &RObject) -> Shown {
         match &object.value {
-            Value::Symbol(name) => Shown::name(name),
-            Value::S4 => Shown::value(s4(self.file, object)).cut(),
+            Value::Symbol(name) => Shown::start_of_name(name, self.longest),
+            Value::S4 => Shown::value(s4(self.file, object)).cut(self.longest),
             _ if object::type_of(object) == "environment" => {
                 Shown::value(code::environment(object))
             }
             _ => {
-                let code = code::deparse(self.file, object, code::SHORT);
+                let code = code::deparse(self.file, object, 2 * self.longest);
                 Shown {
                     text: escape(code.text.replace('\n', ", ").chars(), None),
                     state: match code.origin {
@@ -240,25 +256,29 @@ impl<'a> Writer<'a> {
                         _ => State::Value,
                     },
                 }
-                .cut()
+                .cut(self.longest)
             }
         }
     }
 }
 
-fn texts(vector: &Vector) -> rdata::Result<Vec<Shown>> {
-    let cell = |i| {
+/// The elements of a vector.
+fn texts(vector: &Vector, all: &mut Joined) -> rdata::Result<()> {
+    for i in 0..vector.len() {
+        if all.is_full() {
+            break;
+        }
         let cell = vector.cell(i)?;
-        Ok(match cell.state {
+        all.push(match cell.state {
             State::Missing if cell.text == "<NA>" => Shown::missing("NA"),
             _ => cell,
-        })
-    };
-    (0..vector.len()).map(cell).collect()
+        });
+    }
+    Ok(())
 }
 
 /// The elements of some vectors, as if they were all of this kind.
-fn combined(kind: Kind, parts: &[Elements]) -> Vec<Shown> {
+fn combined(kind: Kind, parts: &[Elements], all: &mut Joined) {
     match kind {
         Kind::Logical | Kind::Integer | Kind::Real => {
             let numbers: Vec<f64> = parts.iter().flat_map(reals).collect();
@@ -269,7 +289,7 @@ fn combined(kind: Kind, parts: &[Elements]) -> Vec<Shown> {
                 Kind::Integer => Shown::value(x.to_string()),
                 _ => Shown::value(format.write(x)),
             };
-            numbers.into_iter().map(text).collect()
+            all.extend(numbers.into_iter().map(text));
         }
         Kind::Complex => {
             let numbers: Vec<[f64; 2]> = parts.iter().flat_map(complexes).collect();
@@ -280,17 +300,14 @@ fn combined(kind: Kind, parts: &[Elements]) -> Vec<Shown> {
                 }
                 _ => Shown::missing("NA"),
             };
-            numbers.into_iter().map(text).collect()
+            all.extend(numbers.into_iter().map(text));
         }
-        _ => {
-            let texts = parts.iter().flat_map(|part| strings(part, PRECISE));
-            texts.collect()
-        }
+        _ => parts.iter().for_each(|part| strings(part, PRECISE, all)),
     }
 }
 
 /// Like `as.character()`, with at most this many digits.
-fn strings(elements: &Elements, digits: usize) -> Vec<Shown> {
+fn strings(elements: &Elements, digits: usize, all: &mut Joined) {
     let shown = |text: Option<String>| text.map_or_else(|| Shown::missing("NA"), Shown::value);
     let integer = |&x: &i32| shown((x != NA).then(|| x.to_string()));
     let logical = |&x: &i32| shown((x != NA).then(|| if x == 0 { "FALSE" } else { "TRUE" }.into()));
@@ -302,17 +319,18 @@ fn strings(elements: &Elements, digits: usize) -> Vec<Shown> {
     };
     let raw = |x: &u8| Shown::value(format!("{x:02x}"));
     match elements.kind() {
-        Kind::Raw => elements.bytes().iter().map(raw).collect(),
-        Kind::Logical => elements.integers().iter().map(logical).collect(),
-        Kind::Integer => elements.integers().iter().map(integer).collect(),
-        Kind::Real => elements.reals().iter().map(real).collect(),
-        Kind::Complex => elements.complexes().iter().map(complex).collect(),
+        Kind::Raw => all.extend(elements.bytes().iter().map(raw)),
+        Kind::Logical => all.extend(elements.integers().iter().map(logical)),
+        Kind::Integer => all.extend(elements.integers().iter().map(integer)),
+        Kind::Real => all.extend(elements.reals().iter().map(real)),
+        Kind::Complex => all.extend(elements.complexes().iter().map(complex)),
         _ => {
+            let longest = all.longest;
             let text = |i| match elements.string(i) {
-                Some(string) => Shown::string(Some(string)),
+                Some(string) => Shown::start_of(Some(string), longest),
                 None => Shown::missing("NA"),
             };
-            (0..elements.len()).map(text).collect()
+            all.extend((0..elements.len()).map(text));
         }
     }
 }

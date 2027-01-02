@@ -7,8 +7,8 @@ use std::rc::Rc;
 
 use explorer::{Code, Explorer, Origin, Path, Row, State};
 
-use crate::support::{content, in_time};
-use crate::written::{self, doubles, frame, integers, list, logicals, strings, with};
+use crate::support::{content, in_time, with_limits};
+use crate::written::{self, doubles, expression, frame, integers, list, logicals, strings, with};
 
 const ROWS: u64 = 30_000;
 
@@ -315,6 +315,58 @@ fn cells_that_hold_long_vectors_are_summed_up() {
     assert_eq!(cells[5].text, "list,20000");
     assert!(cells.iter().all(|cell| cell.state == State::Cut));
     assert_eq!(count.get(), 1);
+}
+
+#[test]
+fn a_cell_that_holds_a_list_is_exact_to_its_end() {
+    let words: Vec<String> = (0..500).map(|i| format!("word{i}")).collect();
+    let paragraphs = ["x".repeat(3000), "y\n".repeat(600)];
+    let levels = [("levels", strings(&words)), ("class", strings(["factor"]))];
+    let name = "z".repeat(1500);
+    let cells = list([
+        list([format!("1\n262153\n1500\n{name}\n")]),
+        strings(&words),
+        list([strings(&words), integers([1])]),
+        with(&integers(1..=500), levels),
+        strings(&paragraphs),
+        list([strings(&paragraphs), expression([strings(&words)])]),
+    ]);
+    let (explorer, _) = open(written::file(&frame(6, [cells])));
+    let words = words.join(", ");
+    let paragraphs = paragraphs.join(", ").replace('\n', "\\n");
+    let expected = [
+        name,
+        words.clone(),
+        format!("{words}, 1"),
+        words.clone(),
+        paragraphs.clone(),
+        format!("{paragraphs}, {words}"),
+    ];
+    let rows = explorer.rows(&Path::default(), 0..6, 0..1).expect("rows");
+    for (i, expected) in (0..).zip(expected) {
+        let exact = explorer.cell(&Path::default(), i, 0).expect("a cell");
+        assert_eq!((exact.text, exact.state), (expected, State::Value), "{i}");
+        let shown = &rows[i as usize].cells[0];
+        assert_eq!((shown.text.len(), shown.state), (1000, State::Cut), "{i}");
+    }
+}
+
+#[test]
+fn a_cell_that_holds_a_list_does_not_take_all_the_memory() {
+    with_limits(
+        "long::a_cell_that_holds_a_list_does_not_take_all_the_memory",
+        || {
+            let level = strings(["x".repeat(1 << 20)]);
+            let levels = [("levels", level), ("class", strings(["factor"]))];
+            let factor = with(&integers(vec![1; 9_000]), levels);
+            let cells = list([list([factor.clone()]), factor]);
+            let (explorer, _) = open(written::file(&frame(2, [cells])));
+            for row in 0..2 {
+                let exact = explorer.cell(&Path::default(), row, 0).expect("a cell");
+                assert_eq!((exact.text.len(), exact.state), (1 << 20, State::Cut));
+            }
+        },
+    );
 }
 
 #[test]

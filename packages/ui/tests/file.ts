@@ -61,8 +61,11 @@ const rdata = (objects: Record<string, Lines>): Bytes =>
 /** A text of 1,500 characters: a cell shows 1,000. */
 const LONG_TEXT = rds(texts(`${'x'.repeat(1499)}y`));
 
-/** `matrix(list(1:400), 1, 1)` */
-const LONG_CELL = rds([531, 1, ...numbers(400), ...attribute('dim', [13, 2, 1, 1]), 254]);
+/** `matrix(list(1:400, 1:10001), 2, 1)` */
+const LONG_CELLS = rds([
+  ...[531, 2, ...numbers(400), ...numbers(10_001)],
+  ...[...attribute('dim', [13, 2, 2, 1]), 254],
+]);
 
 /** `list("caf\xe9")`, by a program that does not say its encoding. */
 const UNREADABLE = rds([19, 1, 16, 1, 9, 4, 'caf\\351']);
@@ -328,12 +331,19 @@ export function testFile(name: BrowserName): void {
     await tab.close();
   });
 
-  test.concurrent('a list that is too long to be copied whole says it', async ({ expect }) => {
-    const tab = await open('cells.rds', LONG_CELL);
-    await tab.locator('.grid-cell.is-cut').click();
+  test.concurrent('a list is copied whole, or says that it is too long', async ({ expect }) => {
+    const tab = await open('cells.rds', LONG_CELLS);
+    const cells = tab.locator('.grid-cell.is-cut');
+    await cells.first().click();
+    await expect.poll(() => status(tab)).toMatch(/cells\[1, 1\] 1, 2, 3, /);
+    expect(await tab.locator('.status .is-cut').count()).toBe(1);
+    expect(await status(tab)).not.toContain('only its start');
+    await tab.keyboard.press('Control+c');
+    await expect.poll(() => clipboard(tab)).toMatch(/^1, 2, 3, .*, 399, 400$/);
+    await cells.last().click();
     await expect.poll(() => status(tab)).toContain('only its start');
     await tab.keyboard.press('Control+c');
-    await expect.poll(() => clipboard(tab)).toMatch(/^1, 2, 3, .*…$/);
+    await expect.poll(() => clipboard(tab)).toBe('integer,10001…');
     await tab.close();
   });
 

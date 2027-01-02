@@ -10,7 +10,7 @@ export interface Failure {
    * `notStarted`, no file can be read here.
    */
   kind: Kind | 'notStarted' | 'stopped' | 'closed';
-  /** For the person who opens the file. */
+  /** The reason, for the person who opens the file. */
   message: string;
 }
 

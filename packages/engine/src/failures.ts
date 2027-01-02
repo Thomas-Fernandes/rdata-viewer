@@ -9,7 +9,7 @@ export const NOT_STARTED: Failure = {
 /** The module had no memory left, or an error that nobody foresaw. */
 export const STOPPED: Failure = {
   kind: 'stopped',
-  message: 'the file cannot be read: it is too large, or damaged in an unexpected way',
+  message: 'it is too large, or damaged in an unexpected way',
 };
 
 export const CLOSED: Failure = { kind: 'closed', message: 'the file is closed' };

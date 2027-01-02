@@ -12,7 +12,7 @@ use crate::file::{Elements, FIRST, File, Kind};
 use crate::list;
 use crate::number::{NumberFormat, SHOWN, exact, is_na};
 use crate::object::{self, NA, attribute, strings};
-use crate::shown::{Shown, State};
+use crate::shown::{LONGEST, LONGEST_EXACT, Shown, State};
 use crate::zone::Zone;
 
 /// Elements of a vector, and how to write them.
@@ -26,6 +26,8 @@ pub struct Vector<'a> {
     format: Format,
     /// Whether date-times say their zone.
     has_zone: bool,
+    /// Characters of a string at most.
+    longest: usize,
 }
 
 /// What the class of a vector says about its elements.
@@ -97,6 +99,7 @@ impl<'a> Vector<'a> {
             has_unknown_class,
             format,
             has_zone: true,
+            longest: LONGEST,
         })
     }
 
@@ -119,12 +122,14 @@ impl<'a> Vector<'a> {
             has_unknown_class,
             format,
             has_zone: true,
+            longest: LONGEST,
         })
     }
 
-    /// As R writes the elements that share a cell: without a zone nor labels, and
-    /// not aligned.
-    pub fn in_one_cell(mut self) -> Self {
+    /// As R writes the elements that share a cell of at most this many characters:
+    /// without a zone nor labels, and not aligned.
+    pub fn in_one_cell(mut self, longest: usize) -> Self {
+        self.longest = longest;
         self.has_zone = false;
         if let Format::Complex(_, _, width) = &mut self.format {
             *width = 0;
@@ -197,7 +202,8 @@ impl<'a> Vector<'a> {
         Ok(match &self.meaning {
             Meaning::Stored if self.kind() == Kind::List => {
                 let object = self.elements.objects().get(i);
-                return object.map_or(Ok(missing), |object| list::cell(self.file, object));
+                let longest = if is_exact { LONGEST_EXACT } else { LONGEST };
+                return object.map_or(Ok(missing), |x| list::cell(self.file, x, longest));
             }
             Meaning::Stored => self.stored(i, is_exact),
             Meaning::Hidden(why) => Shown::unreadable(why),
@@ -205,7 +211,7 @@ impl<'a> Vector<'a> {
                 None => missing,
                 Some(code) if code >= 1.0 && code <= object::elements(levels) as f64 => {
                     let levels = self.file.elements(levels)?;
-                    string(levels.string(code as usize - 1), is_exact)
+                    string(levels.string(code as usize - 1), is_exact, self.longest)
                 }
                 Some(code) => Shown::unreadable(format!("{code} has no level")),
             },
@@ -257,7 +263,7 @@ impl<'a> Vector<'a> {
                 Some(version) if object::elements(version) > 0 => {
                     let parts = self.file.elements(version)?;
                     let parts = parts.integers().iter();
-                    Shown::join(parts.map(|x| Shown::value(x.to_string())), ".")
+                    Shown::join(parts.map(|x| Shown::value(x.to_string())), ".", LONGEST)
                 }
                 _ => missing,
             },
@@ -302,7 +308,7 @@ impl<'a> Vector<'a> {
                 Some(x) => Shown::value(format!("{x:02x}")),
                 None => missing,
             },
-            _ => string(elements.string(i), is_exact),
+            _ => string(elements.string(i), is_exact, self.longest),
         }
     }
 
@@ -378,11 +384,11 @@ pub fn needs(object: &RObject) -> Vec<&RObject> {
     object::levels(object).into_iter().collect()
 }
 
-fn string(string: Option<Text>, is_exact: bool) -> Shown {
+fn string(string: Option<Text>, is_exact: bool, longest: usize) -> Shown {
     if is_exact {
         return Shown::whole_string(string);
     }
-    Shown::string(string)
+    Shown::start_of(string, longest)
 }
 
 /// `None` for `NA`, which is not `NaN`.
@@ -743,7 +749,7 @@ impl<'a> Labels<'a> {
         let position = self.values.find(elements, i);
         let name = position.and_then(|j| self.names.as_ref()?.string(j));
         if let Some(name) = name {
-            let name = string(Some(name), is_exact);
+            let name = string(Some(name), is_exact, LONGEST);
             shown.text.push_str(&format!(" [{}]", name.text));
             if shown.state == State::Value {
                 shown.state = name.state;

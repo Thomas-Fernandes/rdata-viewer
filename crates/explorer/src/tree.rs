@@ -13,7 +13,7 @@ use crate::file::{Elements, FIRST, File, Kind};
 use crate::list;
 use crate::object::{self, Attribute, resolve};
 use crate::path::{Path, Step};
-use crate::shown::{Shown, State};
+use crate::shown::{LONGEST, Shown, State};
 use crate::table;
 use crate::vector::Vector;
 
@@ -409,7 +409,7 @@ fn joined(first: impl IntoIterator<Item = Shown>, count: u64) -> Shown {
     if count == 0 {
         return Shown::value("empty");
     }
-    let mut joined = Shown::join(first.into_iter().take(FIRST as usize), ", ");
+    let mut joined = Shown::join(first.into_iter().take(FIRST as usize), ", ", LONGEST);
     if count > FIRST {
         joined.state = State::Cut;
     }
@@ -423,5 +423,5 @@ fn first_line(code: Code) -> Shown {
     };
     let state = if is_cut { State::Cut } else { State::Value };
     let text = line.to_owned();
-    Shown { text, state }.cut()
+    Shown { text, state }.cut(LONGEST)
 }

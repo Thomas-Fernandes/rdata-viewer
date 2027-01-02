@@ -30,7 +30,10 @@ pub enum State {
 }
 
 /// Characters shown of one text. Nobody reads more in a cell.
-const LONGEST: usize = 1000;
+pub const LONGEST: usize = 1000;
+/// Characters of the exact value of a cell that holds a list: some hold all their
+/// data.
+pub const LONGEST_EXACT: usize = 1 << 20;
 
 impl Shown {
     pub fn value(text: impl Into<String>) -> Self {
@@ -56,20 +59,25 @@ impl Shown {
 
     /// Like in a printed data frame, where strings have no quotes.
     pub fn string(string: Option<Text>) -> Self {
+        Self::start_of(string, LONGEST)
+    }
+
+    /// The same, with at most this many characters.
+    pub fn start_of(string: Option<Text>, longest: usize) -> Self {
         let Some(string) = string else {
             return Shown::missing("<NA>");
         };
         // One more, so that `cut` knows that there are others.
-        let longest = LONGEST + 1;
+        let count = longest + 1;
         match &string.text {
-            Some(text) => Shown::value(escape(text.chars().take(longest), None)),
+            Some(text) => Shown::value(escape(text.chars().take(count), None)),
             // A character takes four bytes at most.
             None => {
-                let start = string.bytes.get(..4 * longest).unwrap_or(string.bytes);
+                let start = string.bytes.get(..4 * count).unwrap_or(string.bytes);
                 bytes(string.encoding, start)
             }
         }
-        .cut()
+        .cut(longest)
     }
 
     /// A string with its line breaks, and with its end.
@@ -83,40 +91,91 @@ impl Shown {
         }
     }
 
-    /// Several texts in one. When one of them is cut, or cannot be read, the whole
-    /// is too.
-    pub fn join(texts: impl IntoIterator<Item = Shown>, separator: &str) -> Self {
-        let mut all = Shown::value("");
-        for (i, shown) in texts.into_iter().enumerate() {
-            // A character takes four bytes at most: what is next would be cut.
-            if all.text.len() > 4 * LONGEST {
-                break;
-            }
-            if i > 0 {
-                all.text.push_str(separator);
-            }
-            all.text.push_str(&shown.text);
-            if matches!(shown.state, State::Unreadable | State::Cut) {
-                all.state = shown.state;
-            }
-        }
-        all.cut()
+    /// Several texts in one.
+    pub fn join(
+        texts: impl IntoIterator<Item = Shown>,
+        separator: &'static str,
+        longest: usize,
+    ) -> Self {
+        let mut all = Joined::new(separator, longest, usize::MAX);
+        all.extend(texts);
+        all.end()
     }
 
     pub fn name(name: &Name) -> Self {
+        Self::start_of_name(name, LONGEST)
+    }
+
+    pub fn start_of_name(name: &Name, longest: usize) -> Self {
         match name {
-            Name::Text(text) => Shown::value(escape(text.chars(), None)).cut(),
+            Name::Text(text) => Shown::value(escape(text.chars(), None)).cut(longest),
             Name::Unreadable { .. } => Shown::unreadable(name.to_string()),
         }
     }
 
     /// Keeps the start of a text that is too long for a cell.
-    pub fn cut(mut self) -> Self {
-        if let Some((end, _)) = self.text.char_indices().nth(LONGEST) {
+    pub fn cut(mut self, longest: usize) -> Self {
+        if let Some((end, _)) = self.text.char_indices().nth(longest) {
             self.text.truncate(end);
             self.state = State::Cut;
         }
         self
+    }
+}
+
+/// Several texts in one. When one of them is cut, or cannot be read, the whole is
+/// too. Once it is full, nothing is kept of the rest: a small file can hold texts
+/// that take all the memory.
+pub struct Joined {
+    all: Shown,
+    separator: &'static str,
+    pub longest: usize,
+    count: usize,
+    most: usize,
+}
+
+impl Joined {
+    /// At most this many characters, from this many texts.
+    pub fn new(separator: &'static str, longest: usize, most: usize) -> Self {
+        Joined {
+            all: Shown::value(""),
+            separator,
+            longest,
+            count: 0,
+            most,
+        }
+    }
+
+    pub fn is_full(&self) -> bool {
+        // A character takes four bytes at most: what is next would be cut.
+        self.count >= self.most || self.all.text.len() > 4 * self.longest
+    }
+
+    pub fn push(&mut self, shown: Shown) {
+        if self.is_full() {
+            return;
+        }
+        if self.count > 0 {
+            self.all.text.push_str(self.separator);
+        }
+        self.count += 1;
+        self.all.text.push_str(&shown.text);
+        if matches!(shown.state, State::Unreadable | State::Cut) {
+            self.all.state = shown.state;
+        }
+    }
+
+    pub fn extend(&mut self, texts: impl IntoIterator<Item = Shown>) {
+        let mut texts = texts.into_iter();
+        while !self.is_full()
+            && let Some(shown) = texts.next()
+        {
+            self.push(shown);
+        }
+    }
+
+    pub fn end(self) -> Shown {
+        self.all.cut(self.longest)
     }
 }
 

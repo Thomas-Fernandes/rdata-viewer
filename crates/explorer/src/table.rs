@@ -14,7 +14,7 @@ use crate::cut;
 use crate::file::{Elements, File, Kind};
 use crate::object::{self, attribute, side_names};
 use crate::path::{Path, Step};
-use crate::shown::Shown;
+use crate::shown::{LONGEST, Shown};
 use crate::tree::{Place, is_vector};
 use crate::vector::{self, Vector};
 
@@ -487,7 +487,7 @@ impl Group<'_> {
             .filter(|(i, x)| *i == 0 || !x.text.is_empty());
         let mut names: Vec<Shown> = names.map(|(_, name)| name).collect();
         if names.len() > 1 {
-            return Ok(Shown::join(names.into_iter().rev(), "."));
+            return Ok(Shown::join(names.into_iter().rev(), ".", LONGEST));
         }
         Ok(names.pop().unwrap_or_else(|| Shown::value("")))
     }

@@ -65,10 +65,6 @@ export function typeOf({ class: [first = ''], typeOf }: Column): string {
   return TYPES[first] ?? (first || typeOf);
 }
 
-export function isText(column: Column): boolean {
-  return column.typeOf === 'character' || column.class.includes('factor');
-}
-
 /** The place of a cell, as R writes it. The screen shows one slice of an array. */
 export function placeOf(
   name: string,
@@ -112,10 +108,6 @@ export function reasonOf(failure: Failure): string {
 /** What the title of a failure does not say. */
 export function adviceOf({ kind, message }: Failure): string {
   if (kind === 'notR') return 'It may be another kind of file, in spite of its name.';
-  const reason = message.replace(/^the file (is|cannot be) \w+: /, '');
-  const text = `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`.replace(
-    /\d+(?= bytes)/,
-    (count) => Number(count).toLocaleString('en')
-  );
+  const text = `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
   return kind === 'incomplete' ? `${text} Download it or save it again.` : text;
 }

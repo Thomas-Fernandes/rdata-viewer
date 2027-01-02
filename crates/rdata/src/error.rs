@@ -4,7 +4,8 @@ use std::rc::Rc;
 
 use crate::text::Name;
 
-/// Why a file is refused, in words for the person who opens it.
+/// Why a file is refused. In words, it is only the reason, for the person who
+/// opens it.
 #[derive(Debug)]
 pub enum Error {
     /// The bytes could not be obtained or decompressed.
@@ -44,22 +45,35 @@ impl From<io::Error> for Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::Io(error) => write!(f, "the file cannot be read: {error}"),
+            Error::Io(error) => write!(f, "{error}"),
             Error::UnexpectedEof { offset } => {
-                write!(f, "the file is incomplete: it ends after {offset} bytes")
+                write!(f, "it ends after {} bytes", grouped(*offset))
             }
             Error::NotSerialized => write!(f, "this is not an R data file"),
             Error::TooLarge | Error::OutOfMemory => {
                 write!(f, "opening this file takes too much memory")
             }
             Error::Unsupported { what, path, offset } => {
-                write!(f, "cannot read {what}{path} (byte {offset})")
+                write!(f, "cannot read {what}{path} (byte {})", grouped(*offset))
             }
             Error::Malformed { msg, path, offset } => {
-                write!(f, "the file is damaged: {msg}{path} (byte {offset})")
+                write!(f, "{msg}{path} (byte {})", grouped(*offset))
             }
         }
     }
+}
+
+/// Written like `4,216`.
+pub fn grouped(number: u64) -> String {
+    let digits = number.to_string();
+    let mut text = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    text
 }
 
 /// One level of an object.
