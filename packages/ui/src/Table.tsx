@@ -1,10 +1,12 @@
 import type { Answer, Element, Shown, View } from '@rdata-viewer/engine';
 import { useLayoutEffect, useState } from 'preact/hooks';
+import { ColumnMenu } from './ColumnMenu';
 import { type Cell, Grid } from './grid/Grid';
 import { Notice } from './Message';
 import { mark, Rows, type TableScreen } from './rows';
 import { Status } from './Status';
 import type { Session } from './session';
+import { Title } from './Title';
 import { adviceOf, countOf, reasonOf } from './words';
 
 interface Props {
@@ -18,12 +20,13 @@ export function Table({ session, screen, size }: Props) {
   const { element, table } = screen;
   const [, redraw] = useState({});
   const [rows] = useState(() => new Rows(session, screen, () => redraw({})));
+  const [menu, openMenu] = useState<{ column: number; button: HTMLElement }>();
   const { place, failure, refusal } = rows;
   const corner = [table.rowTitle, table.columnTitle].map((title) => title?.text).filter(Boolean);
   return (
     <>
       {failure && <Notice>These cells cannot be shown. {adviceOf(failure)}</Notice>}
-      {refusal && <Notice>The order has not changed. {adviceOf(refusal)}</Notice>}
+      {refusal && <Notice>{refusal}</Notice>}
       {rows.hasUnreadable && !failure && (
         <Notice>Some text cannot be read yet. Those cells are marked.</Notice>
       )}
@@ -38,8 +41,24 @@ export function Table({ session, screen, size }: Props) {
           getSelection()?.removeAllRanges();
           redraw({});
         }}
-        onSort={(column, name) => rows.sort(column, name)}
+        onSort={(column) => rows.turn(column)}
+        drawHeader={(header, column, hasLabel) => (
+          <Title
+            header={header}
+            hasLabel={hasLabel}
+            onMenu={(button) => openMenu({ column, button })}
+          />
+        )}
       />
+      {menu && (
+        <ColumnMenu
+          key={menu}
+          {...menu}
+          rows={rows}
+          // The browser says it late: another menu may be open.
+          onClose={() => openMenu((now) => (now === menu ? undefined : now))}
+        />
+      )}
       <Status count={countOf(element, table)} size={size}>
         {place.cell && (
           <Exact session={session} element={element} cell={place.cell} view={place.view} />

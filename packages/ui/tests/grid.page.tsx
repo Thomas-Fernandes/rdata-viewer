@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { Grid, type Place, type Source } from '../src/grid/Grid';
+import { Title } from '../src/Title';
 
 export interface Options {
   rows: number;
@@ -56,7 +57,16 @@ const range = (start: number, end: number) =>
 
 let place: Place = { x: 0, y: 0, widths: new Map() };
 /** `questions` is how many waited for their answer at the same time. */
-const seen = { wrong: 0, empty: 0, scrolls: 0, reads: 0, questions: 0, sorts: 0, selected: '' };
+const seen = {
+  wrong: 0,
+  empty: 0,
+  scrolls: 0,
+  reads: 0,
+  questions: 0,
+  sorts: 0,
+  menus: 0,
+  selected: '',
+};
 let waiting = 0;
 let isStopped = false;
 let scrollEnd = 0;
@@ -173,6 +183,9 @@ function show(options: Options, sort?: Sort) {
         place = { ...place, y: 0, cell: cell && row !== undefined ? { ...cell, row } : undefined };
         show(options, { column, isDown });
       }}
+      drawHeader={(header, _, hasLabel) => (
+        <Title header={header} hasLabel={hasLabel} onMenu={() => seen.menus++} />
+      )}
     />,
     document.body
   );

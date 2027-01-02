@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { followBars, putBars } from './bars';
 import type { Cell, Spot } from './keys';
@@ -18,16 +19,21 @@ interface Props {
   corner: string;
   /** The user has chosen a cell, or a header. */
   onSelect(): void;
-  onSort(column: number, name: string): void;
+  onSort(column: number): void;
+  /** Draws what is above a column. Alt+↓ presses its button. */
+  drawHeader(header: Header | undefined, column: number, hasLabels: boolean): ComponentChildren;
 }
 
 /** Shows a table of any size. To show another one, give it another `key`. */
-export function Grid({ source, place, label, corner, onSelect, onSort }: Props) {
+export function Grid(props: Props) {
+  const { source, place, label, corner, onSelect, onSort, drawHeader } = props;
   const id = useId();
   const grid = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
   /** As high as a row. */
   const height = useRef<HTMLDivElement>(null);
+  /** The column whose button is pressed once on the screen, unless the user does something else. */
+  const opening = useRef<number | undefined>(undefined);
   const [, redraw] = useState({});
   const [sheet] = useState(() => new Sheet(source, place, rulerOf(grid), () => redraw({})));
   useLayoutEffect(() => {
@@ -41,9 +47,23 @@ export function Grid({ source, place, label, corner, onSelect, onSort }: Props) 
       unwatch();
     };
   }, [sheet]);
+  useLayoutEffect(() => {
+    const unused = new AbortController();
+    const forget = () => {
+      opening.current = undefined;
+    };
+    for (const act of ['keydown', 'pointerdown', 'wheel']) {
+      addEventListener(act, forget, { capture: true, signal: unused.signal });
+    }
+    return () => unused.abort();
+  }, []);
   useLayoutEffect(() => sheet.turnTo(source, place), [place]);
   useLayoutEffect(() => {
     if (grid.current) putBars(grid.current, sheet);
+    const button = document.querySelector<HTMLElement>(`#${id}-header-${opening.current} button`);
+    if (!button) return;
+    opening.current = undefined;
+    button.click();
   });
 
   function click({ target }: MouseEvent) {
@@ -56,16 +76,19 @@ export function Grid({ source, place, label, corner, onSelect, onSort }: Props) 
     const spot = sheet.spotFrom(event);
     if (!spot) return;
     event.preventDefault();
-    select(spot);
+    if (!select(spot) || !event.altKey) return;
+    opening.current = spot.column;
+    redraw({});
   }
   function sort(column: number) {
-    const header = sheet.headerOf(column);
-    if (header?.canSort) onSort(column, header.name.text);
+    if (sheet.headerOf(column)?.canSort) onSort(column);
   }
-  function select(spot: Spot) {
-    if (sheet.isTurning) return;
+  /** Not while the rows are about to change. */
+  function select(spot: Spot): boolean {
+    if (sheet.isTurning) return false;
     sheet.select(spot);
     onSelect();
+    return true;
   }
 
   const { picture, rows, columns, names, width, active } = sheet;
@@ -100,7 +123,9 @@ export function Grid({ source, place, label, corner, onSelect, onSort }: Props) 
               <Edge width={names} onDrag={(to) => sheet.resizeNames(to)} />
             </div>
             {shown.map((column) => (
-              <Head key={column} id={id} column={column} sheet={sheet} onSort={sort} />
+              <Head key={column} id={id} column={column} sheet={sheet} onSort={sort}>
+                {drawHeader(sheet.headerOf(column), column, sheet.hasLabels)}
+              </Head>
             ))}
           </div>
           <div class="grid-body" role="rowgroup" onClick={click}>
@@ -117,40 +142,31 @@ export function Grid({ source, place, label, corner, onSelect, onSort }: Props) 
   );
 }
 
-const ARROWS = { ascending: 'M5 8.5v-7M2 4.5l3-3 3 3', descending: 'M5 1.5v7M2 5.5l3 3 3-3' };
-
 interface HeadProps {
   id: string;
   column: number;
   sheet: Sheet;
+  children: ComponentChildren;
   onSort(column: number): void;
 }
 
 /** A click sorts, except on the edge. */
-function Head({ id, column, sheet, onSort }: HeadProps) {
-  const header = sheet.headerOf(column);
-  const label = header?.label?.text;
+function Head({ id, column, sheet, children, onSort }: HeadProps) {
+  const { name, type, label, canSort, sort } = sheet.headerOf(column) ?? {};
+  const texts = [name, type, label].flatMap((text) => text?.text ?? []);
   const isActive = column === sheet.picture.place.header;
   return (
     <div
       id={`${id}-header-${column}`}
-      class={`grid-head${header?.canSort ? ' can-sort' : ''}${isActive ? ' is-active' : ''}`}
+      class={`grid-head${canSort ? ' can-sort' : ''}${isActive ? ' is-active' : ''}`}
       role="columnheader"
+      aria-label={texts.join(' ')}
       aria-colindex={column + 2}
-      aria-sort={header?.sort}
+      aria-sort={sort}
       onClick={() => onSort(column)}
-      title={label ? `${header.name.text}\n${label}` : header?.name.text}
+      title={label ? `${name?.text}\n${label.text}` : name?.text}
     >
-      <div class="grid-top">
-        <span class={`grid-title is-${header?.name.state}`}>{header?.name.text}</span>
-        {header?.sort && (
-          <svg class="grid-sort" viewBox="0 0 10 10" aria-hidden="true">
-            <path d={ARROWS[header.sort]} />
-          </svg>
-        )}
-        <span class={`grid-type is-${header?.type.state}`}>{header?.type.text}</span>
-      </div>
-      {sheet.hasLabels && <div class="grid-label">{label}</div>}
+      {children}
       <Edge
         width={sheet.columns.axis.size(column)}
         onDrag={(to) => sheet.resizeColumn(column, to)}

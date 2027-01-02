@@ -468,6 +468,23 @@ export function testGrid(name: BrowserName): void {
     await tab.close();
   });
 
+  test.concurrent('the button of a menu stays in the narrowest column', async ({ expect }) => {
+    const tab = await open({ rows: 500, columns: 8 });
+    const head = tab.locator('.grid-head').first();
+    await head.click({ position: { x: 12, y: 10 } });
+    await tab.locator('[aria-sort]').waitFor();
+    const { x = 0, width = 0 } = (await head.boundingBox()) ?? {};
+    await tab.mouse.move(x + width - 3, 10);
+    await tab.mouse.down();
+    await tab.mouse.move(x, 10, { steps: 5 });
+    await tab.mouse.up();
+    const box = await head.boundingBox();
+    const button = await head.locator('button').boundingBox();
+    expect(button?.x).toBeGreaterThan(x);
+    expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThan(x + (box?.width ?? 0));
+    await tab.close();
+  });
+
   test.concurrent('the keys sort too', async ({ expect }) => {
     const tab = await open({ rows: 500, columns: 40 });
     await tab.focus('[role=grid]');
@@ -518,6 +535,9 @@ export function testGrid(name: BrowserName): void {
       .nth(3)
       .tap({ position: { x: 12, y: 10 } });
     await expect.poll(() => tab.evaluate(() => page.seen.sorts)).toBe(1);
+    await tab.locator('.title-menu').nth(3).tap();
+    await expect.poll(() => tab.evaluate(() => page.seen.menus)).toBe(1);
+    expect(await tab.evaluate(() => page.seen.sorts)).toBe(1);
     await tab.close();
   });
 }

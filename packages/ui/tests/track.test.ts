@@ -144,7 +144,8 @@ describe('a key', () => {
     expect(press(key, { ...alone, metaKey: true })).toEqual(cell(far));
   });
 
-  test('of VS Code does nothing here', () => {
+  test('with Alt stays there, or is for VS Code', () => {
+    expect(press('ArrowDown', { ...alone, altKey: true })).toEqual({ row: 50, column: 5 });
     expect(press('ArrowLeft', { ...alone, altKey: true })).toBeUndefined();
   });
 

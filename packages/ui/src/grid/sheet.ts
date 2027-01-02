@@ -144,7 +144,7 @@ export class Sheet {
     const last = { row: rows.axis.count - 1, column: columns.axis.count - 1 };
     if (last.row < 0 || last.column < 0) return undefined;
     const first = { row: rows.visible[0], column: columns.visible[0] };
-    if (!spot && event.key.startsWith('Arrow')) return first;
+    if (!spot && !event.altKey && event.key.startsWith('Arrow')) return first;
 
     const page = Math.max(1, Math.floor(rows.view / rows.axis.usual));
     const from = spot ?? first;
@@ -176,7 +176,7 @@ export class Sheet {
     for (const [i, header] of loaded.headers.entries()) {
       if (axis.hasSize(loaded.left + i)) continue;
       const cells = loaded.rows.map((row) => row.cells[i]?.text ?? '');
-      const [least, most] = axis.count === 1 ? [300, 900] : [112, 300];
+      const [least, most] = axis.count === 1 ? [300, 900] : [112, 330];
       const width = Math.max(ruler.header(header), ruler.cells(cells));
       axis.resize(loaded.left + i, Math.min(most, Math.max(least, width)));
     }

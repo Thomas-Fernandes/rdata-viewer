@@ -83,6 +83,21 @@ test('a sorted table', async () => {
   expect(await header.getAttribute('aria-sort')).toBe('descending');
 });
 
+test('the menu of a column', async () => {
+  const viewer = await open('people.rds');
+  const { keyboard } = viewer.page();
+  await cell(viewer, '31').click();
+  await keyboard.press('Alt+ArrowDown');
+  await viewer.getByRole('dialog', { name: 'age' }).waitFor();
+  await keyboard.press('Escape');
+  await keyboard.press('ArrowLeft');
+  await expect.poll(() => status(viewer)).toContain('name[1] Ana');
+  await keyboard.press('ArrowRight');
+  await keyboard.press('Alt+ArrowDown');
+  await keyboard.press('Enter');
+  await viewer.locator('[aria-sort=ascending]').waitFor();
+});
+
 test('a file in several parts', async () => {
   const viewer = await open('longer.rds');
   await cell(viewer, '7').click();
